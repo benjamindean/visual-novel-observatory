@@ -22,6 +22,8 @@ class AuthState {
   bool get isAuthenticated {
     return token != null && username != null && userId != null;
   }
+
+  bool get canWriteList => isAuthenticated && permissions.contains('listwrite');
 }
 
 class AuthNotifier extends AsyncNotifier<AuthState> {
@@ -50,9 +52,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   Future<void> disconnect() async {
-    await _clearAuth();
-
     state = const AsyncData(AuthState());
+
+    await _clearAuth();
   }
 
   static Future<AuthState> _loadStoredAuth() async {

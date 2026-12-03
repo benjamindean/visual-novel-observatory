@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
@@ -51,17 +50,22 @@ class VnDetailVoteSheet extends ConsumerStatefulWidget {
 class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
   int? tempVote;
 
+  void _saveVote(int? vote, int? originalVote) {
+    if (vote != originalVote) {
+      HapticFeedback.lightImpact();
+      ref.read(userUlistProvider.notifier).updateVote(widget.vn, vote);
+    }
+
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final ulistState = ref.watch(vnUlistProvider(widget.vn.id));
-    final originalVote = ulistState.entry?.vote != null
-        ? (ulistState.entry!.vote! / 10).round()
-        : null;
-
-    tempVote ??= originalVote;
-
-    final selectedVote = tempVote ?? 8;
-    final description = ratingDescriptions[selectedVote] ?? '';
+    final originalVote = ulistState.entry?.vote;
+    final selectedVote = tempVote ?? originalVote ?? 80;
+    final voteLabel = (selectedVote / 10).toStringAsFixed(1);
+    final description = ratingDescriptions[(selectedVote / 10).round()] ?? '';
     final theme = Theme.of(context);
 
     return Material(
@@ -104,7 +108,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                   ),
                   if (originalVote != null)
                     Text(
-                      'Current: $originalVote',
+                      'Current: ${(originalVote / 10).toStringAsFixed(1)}',
                       style: TextStyle(
                         color: context.appAccentTeal,
                         fontWeight: FontWeight.bold,
@@ -119,7 +123,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
               child: Column(
                 children: [
                   Text(
-                    '$selectedVote / 10',
+                    '$voteLabel / 10',
                     style: theme.textTheme.headlineLarge?.copyWith(
                       fontSize: 48,
                       fontWeight: FontWeight.w900,
@@ -142,17 +146,17 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
               child: Slider(
-                value: selectedVote.toDouble(),
+                value: selectedVote / 10,
                 min: 1.0,
                 max: 10.0,
-                divisions: 9,
+                divisions: 90,
                 activeColor: context.appAccentTeal,
                 inactiveColor: context.appSurface,
                 onChanged: (val) {
                   HapticFeedback.selectionClick();
 
                   setState(() {
-                    tempVote = val.round();
+                    tempVote = (val * 10).round();
                   });
                 },
               ),
@@ -172,14 +176,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                 ),
                 onPressed: ulistState.isLoading
                     ? null
-                    : () {
-                        HapticFeedback.lightImpact();
-
-                        ref
-                            .read(userUlistProvider.notifier)
-                            .updateVote(widget.vn, selectedVote * 10);
-                        context.pop();
-                      },
+                    : () => _saveVote(selectedVote, originalVote),
                 child: ulistState.isLoading
                     ? SizedBox(
                         width: 20,
@@ -213,14 +210,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                   ),
                   onPressed: ulistState.isLoading
                       ? null
-                      : () {
-                          HapticFeedback.lightImpact();
-
-                          ref
-                              .read(userUlistProvider.notifier)
-                              .updateVote(widget.vn, null);
-                          context.pop();
-                        },
+                      : () => _saveVote(null, originalVote),
                   child: const Text(
                     'Clear Vote',
                     style: TextStyle(

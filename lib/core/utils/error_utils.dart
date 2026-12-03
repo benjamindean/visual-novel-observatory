@@ -4,6 +4,7 @@ String cleanErrorMessage(dynamic error) {
   if (errorString.contains('Failed host lookup') ||
       errorString.contains('SocketException') ||
       errorString.contains('connection error') ||
+      errorString.contains('took longer than') ||
       errorString.contains('Connection timed out') ||
       errorString.contains('Network is unreachable') ||
       errorString.contains('DioExceptionType.connectionTimeout') ||

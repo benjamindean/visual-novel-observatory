@@ -1,0 +1,62 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
+import 'package:visual_novel_observatory/vn/models/vn_ulist_entry.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_detail_vote_sheet.dart';
+
+import '../../helpers/test_harness.dart';
+
+const _vn = VisualNovel(id: 'v17', title: 'Ever17');
+
+void main() {
+  testWidgets('saving an unchanged fractional vote makes no write', (
+    tester,
+  ) async {
+    final notifier = RecordingVoteNotifier();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [userUlistProvider.overrideWith(() => notifier)],
+        child: testMaterialApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showVnVoteSheet(context, _vn),
+              child: const Text('Open vote'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open vote'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('8.5 / 10'), findsOneWidget);
+
+    await tester.tap(find.text('Save Vote'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save Vote'), findsNothing);
+    expect(notifier.writes, isEmpty);
+  });
+}
+
+class RecordingVoteNotifier extends UserUlistNotifier {
+  final writes = <int?>[];
+
+  @override
+  Future<UserUlistState> build() async => const UserUlistState(
+    entries: {
+      'v17': VnUlistEntry(id: 'v17', vn: _vn, vote: 85),
+    },
+  );
+
+  @override
+  Future<bool> updateVote(VisualNovel vn, int? voteScore) async {
+    writes.add(voteScore);
+
+    return true;
+  }
+}

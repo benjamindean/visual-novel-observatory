@@ -9,14 +9,14 @@ class VnDetailUserActionButton extends StatelessWidget {
     required this.label,
     required this.isLoading,
     required this.onPressed,
-    this.count,
+    this.badge,
   });
 
   final IconData icon;
   final String label;
   final bool isLoading;
-  final VoidCallback onPressed;
-  final int? count;
+  final VoidCallback? onPressed;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -61,18 +61,18 @@ class VnDetailUserActionButton extends StatelessWidget {
               ),
             ),
           ),
-          if (count != null) ...[
+          if (badge != null) ...[
             const SizedBox(width: 8),
             Container(
-              width: 20,
-              height: 20,
+              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 5),
               decoration: BoxDecoration(
                 color: context.appAccentTeal,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
               child: Text(
-                '$count',
+                badge!,
                 style: TextStyle(
                   color: context.colorScheme.onPrimary,
                   fontSize: 11,

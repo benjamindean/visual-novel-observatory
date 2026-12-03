@@ -2,6 +2,7 @@
 
 Purpose
 - Provide concise, actionable rules for AI or human contributors to make changes consistently in this workspace.
+- **Branch State**: Before editing, check the current branch, working tree, and upstream divergence. Verify the intended remote branch tip when the task depends on GitHub, and preserve local changes separately when switching baselines.
 - **VNDB API Reference**: Always refer to the official VNDB API documentation at https://api.vndb.org/kana whenever modifying VNDB client code, query parameters, filters, or models.
 
 ## Application Overview

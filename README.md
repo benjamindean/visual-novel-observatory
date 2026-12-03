@@ -39,8 +39,7 @@ Visual novel tracking and discovery client for Android and iOS syncing seamlessl
 ## Getting Started
 
 ### Prerequisites
-- Flutter SDK (latest stable release)
-- Dart SDK
+- Flutter SDK with Dart 3.14.0 or newer (validated with Flutter 3.50.1)
 
 ### Installation
 

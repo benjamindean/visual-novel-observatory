@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/utils/error_utils.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_label.dart';
 import '../../../providers/vn_providers.dart';
@@ -17,9 +18,23 @@ class LibraryTabView extends ConsumerWidget {
 
   final VndbLabel label;
 
+  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(userUlistProvider.notifier).fetchAllEntries();
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(cleanErrorMessage(error))),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isLoading = ref.watch(userUlistIsLoadingProvider);
+    final isLoading = ref.watch(
+      userUlistProvider.select((list) => list.isLoading && !list.hasValue),
+    );
     final vns = ref.watch(libraryVnsByLabelProvider(label.id));
 
     if (isLoading) {
@@ -32,7 +47,7 @@ class LibraryTabView extends ConsumerWidget {
 
     return RefreshIndicator(
       key: ValueKey('refresh_${label.id}'),
-      onRefresh: () => ref.read(userUlistProvider.notifier).fetchAllEntries(),
+      onRefresh: () => _refresh(context, ref),
       color: context.appAccentTeal,
       backgroundColor: context.appSurface,
       child: vns.isEmpty

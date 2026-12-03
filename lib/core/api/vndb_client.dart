@@ -8,7 +8,17 @@ class VndbClient {
   static const String _baseUrl = 'https://api.vndb.org/kana';
   final Dio _dio;
 
-  VndbClient({Dio? dio, String? token}) : _dio = dio ?? Dio() {
+  VndbClient({
+    Dio? dio,
+    String? token,
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(seconds: 25),
+             ),
+           ) {
     _dio.options.baseUrl = _baseUrl;
     _dio.options.headers = {
       'Content-Type': 'application/json',

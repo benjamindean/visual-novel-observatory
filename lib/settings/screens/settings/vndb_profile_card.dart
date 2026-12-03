@@ -20,12 +20,8 @@ class VndbProfileCard extends ConsumerWidget {
         ),
       ),
     );
-    final isUserListLoading = ref.watch(userUlistIsLoadingProvider);
-    final areTagsLoading = ref.watch(
-      localTagsProvider.select((state) => state.isLoading),
-    );
+    final isSyncing = ref.watch(userUlistIsLoadingProvider);
     final theme = Theme.of(context);
-    final isSyncing = isUserListLoading || areTagsLoading;
 
     return Container(
       padding: const EdgeInsets.all(20.0),

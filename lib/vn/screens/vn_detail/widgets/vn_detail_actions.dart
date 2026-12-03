@@ -22,11 +22,16 @@ class VnDetailActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isAuthenticated = ref.watch(
-      authProvider.select((state) => state.value?.isAuthenticated ?? false),
+    final auth = ref.watch(
+      authProvider.select(
+        (state) => (
+          isAuthenticated: state.value?.isAuthenticated ?? false,
+          canWriteList: state.value?.canWriteList ?? false,
+        ),
+      ),
     );
 
-    if (!isAuthenticated) {
+    if (!auth.isAuthenticated) {
       return Row(
         children: [
           const Expanded(
@@ -44,6 +49,7 @@ class VnDetailActions extends ConsumerWidget {
     final ulistState = ref.watch(vnUlistProvider(vn.id));
     final activeLabelsCount =
         ulistState.entry?.labels.where((id) => id != 0 && id != 7).length ?? 0;
+    final vote = ulistState.entry?.vote;
 
     ref.listen<VnUlistState>(vnUlistProvider(vn.id), (previous, next) {
       if (next.errorMessage != null &&
@@ -65,23 +71,23 @@ class VnDetailActions extends ConsumerWidget {
             label: ulistState.entry != null && activeLabelsCount > 0
                 ? 'Labels'
                 : 'My Labels',
-            count: ulistState.entry != null && activeLabelsCount > 0
-                ? activeLabelsCount
-                : null,
+            badge: activeLabelsCount > 0 ? '$activeLabelsCount' : null,
             isLoading: ulistState.isLoading,
-            onPressed: () => showVnLabelsSheet(context, vn),
+            onPressed: auth.canWriteList
+                ? () => showVnLabelsSheet(context, vn)
+                : null,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: VnDetailUserActionButton(
             icon: Icons.star_outline_rounded,
-            label: ulistState.entry?.vote != null ? 'Vote' : 'My Vote',
-            count: ulistState.entry?.vote != null
-                ? (ulistState.entry!.vote! / 10).toInt()
-                : null,
+            label: vote != null ? 'Vote' : 'My Vote',
+            badge: vote != null ? (vote / 10).toStringAsFixed(1) : null,
             isLoading: ulistState.isLoading,
-            onPressed: () => showVnVoteSheet(context, vn),
+            onPressed: auth.canWriteList
+                ? () => showVnVoteSheet(context, vn)
+                : null,
           ),
         ),
         const SizedBox(width: 12),

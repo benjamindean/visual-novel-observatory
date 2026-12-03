@@ -41,7 +41,7 @@ abstract class VnUlistEntry with _$VnUlistEntry {
 
           return e as int;
         })
-        .where((id) => id != 7)
+        .where((id) => id != 0 && id != 7)
         .toList();
 
     adjustedJson['labels'] = normalizedLabels;

@@ -9,7 +9,6 @@ import '../models/vn_ulist_entry.dart';
 import '../repository/vn_repository.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'vn_core_providers.dart';
-import 'vn_tags_providers.dart';
 import '../../core/utils/error_utils.dart';
 
 class VnUlistState {
@@ -36,48 +35,85 @@ class UserUlistState {
   final Map<String, VnUlistEntry> entries;
   final bool isLoading;
   final String? errorMessage;
+  final String? syncErrorMessage;
 
   const UserUlistState({
     this.entries = const {},
     this.isLoading = false,
     this.errorMessage,
+    this.syncErrorMessage,
   });
 
   UserUlistState copyWith({
     Map<String, VnUlistEntry>? entries,
     bool? isLoading,
     String? Function()? errorMessage,
+    String? Function()? syncErrorMessage,
   }) {
     return UserUlistState(
       entries: entries ?? this.entries,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
+      syncErrorMessage: syncErrorMessage != null
+          ? syncErrorMessage()
+          : this.syncErrorMessage,
     );
   }
 }
 
 class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
+  Future<void> _pendingOperation = Future<void>.value();
+
+  Future<T?> _serializeOperation<T>(Future<T> Function() operation) {
+    final session = _currentSession;
+    final result = _pendingOperation.then<T?>((_) async {
+      if (!ref.mounted) {
+        return null;
+      }
+
+      await future;
+
+      if (!_isCurrentSession(session)) {
+        return null;
+      }
+
+      return operation();
+    });
+
+    // Refreshes and optimistic writes share a queue to keep their snapshots consistent.
+    _pendingOperation = result.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {},
+    );
+
+    return result;
+  }
+
+  ({String? id, String? token}) get _currentSession {
+    final auth = ref.read(authProvider).value;
+
+    return (id: auth?.userId, token: auth?.token);
+  }
+
+  bool _isCurrentSession(({String? id, String? token}) session) {
+    return ref.mounted && _currentSession == session;
+  }
+
   @override
   Future<UserUlistState> build() async {
     final auth = await ref.watch(authProvider.future);
 
-    if (!auth.isAuthenticated) {
+    if (!auth.isAuthenticated || !ref.mounted) {
       return const UserUlistState();
     }
 
-    return _syncUserListAndData(
-      userId: auth.userId!,
-      shouldFetchTags: true,
-    );
+    return _syncUserList((id: auth.userId, token: auth.token));
   }
 
   Map<String, VnUlistEntry> _readCachedEntries() {
     try {
-      final box = AppStorage.libraryBox;
-      final cachedEntries = box.values.toList();
-
       return {
-        for (final entry in cachedEntries) entry.id: entry,
+        for (final entry in AppStorage.libraryBox.values) entry.id: entry,
       };
     } catch (error, stackTrace) {
       developer.log(
@@ -91,264 +127,240 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
     }
   }
 
-  Future<void> fetchAllEntries() async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
-      final auth = await ref.read(authProvider.future);
+  Future<void> fetchAllEntries() => syncUserListAndData();
 
-      if (!auth.isAuthenticated) {
+  Future<void> syncUserListAndData({bool showLoading = true}) async {
+    final refreshed = await _serializeOperation(() async {
+      final session = _currentSession;
+
+      if (session.id == null) {
         return const UserUlistState();
       }
 
-      return _syncUserListAndData(
-        userId: auth.userId!,
-        shouldFetchTags: true,
-      );
-    });
-  }
-
-  Future<Map<String, VnUlistEntry>> _fetchEntriesForUser(
-    String userId, {
-    VnRepository? repository,
-  }) async {
-    final VnRepository activeRepository =
-        repository ?? ref.read(vnRepositoryProvider);
-    final list = <VnUlistEntry>[];
-
-    int page = 1;
-    bool hasMore = true;
-
-    while (hasMore) {
-      final data = await activeRepository.getUserList(
-        user: userId,
-        page: page,
-      );
-
-      final results = data['results'] as List? ?? [];
-
-      for (final item in results) {
-        final entry = VnUlistEntry.fromJson(item as Map<String, dynamic>);
-
-        list.add(entry);
+      if (showLoading) {
+        state = AsyncData(
+          state.requireValue.copyWith(
+            isLoading: true,
+            syncErrorMessage: () => null,
+          ),
+        );
       }
 
-      hasMore = data['more'] as bool? ?? false;
-      page++;
-    }
+      final result = await _syncUserList(
+        session,
+        fallbackEntries: state.requireValue.entries,
+      );
 
-    return {
-      for (final entry in list) entry.id: entry,
-    };
-  }
-
-  Future<void> syncUserListAndData({
-    bool showLoading = true,
-  }) async {
-    if (showLoading) {
-      state = const AsyncValue.loading();
-    }
-
-    state = await AsyncValue.guard(() async {
-      final auth = await ref.read(authProvider.future);
-
-      if (!auth.isAuthenticated) {
-        return const UserUlistState();
+      if (_isCurrentSession(session)) {
+        state = AsyncData(result);
       }
 
-      return _syncUserListAndData(
-        userId: auth.userId!,
-        shouldFetchTags: true,
-      );
+      return result;
     });
-
-    if (state.hasError) {
-      throw state.error!;
-    }
-
-    final errorMessage = state.value?.errorMessage;
+    final errorMessage = refreshed?.syncErrorMessage;
 
     if (errorMessage != null) {
       throw Exception(errorMessage);
     }
   }
 
-  Future<UserUlistState> _syncUserListAndData({
-    required String userId,
-    required bool shouldFetchTags,
+  Future<UserUlistState> _syncUserList(
+    ({String? id, String? token}) session, {
+    Map<String, VnUlistEntry>? fallbackEntries,
   }) async {
-    final cachedEntries = _readCachedEntries();
+    if (!_isCurrentSession(session)) {
+      return const UserUlistState();
+    }
+
+    final cachedEntries = fallbackEntries ?? _readCachedEntries();
     final repository = ref.read(vnRepositoryProvider);
+    final entries = <String, VnUlistEntry>{};
 
     try {
       final labels = await repository.getUserListLabels();
 
-      if (!ref.mounted) {
-        return UserUlistState(entries: cachedEntries);
+      var page = 1;
+      var hasMore = true;
+
+      while (hasMore && _isCurrentSession(session)) {
+        final data = await repository.getUserList(
+          user: session.id!,
+          page: page,
+        );
+        final results = data['results'] as List? ?? [];
+
+        for (final item in results) {
+          final entry = VnUlistEntry.fromJson(item as Map<String, dynamic>);
+
+          entries[entry.id] = entry;
+        }
+
+        hasMore = data['more'] as bool? ?? false;
+        page++;
       }
 
-      if (!_isCurrentAuthenticatedUser(userId)) {
+      if (!_isCurrentSession(session)) {
         return const UserUlistState();
       }
 
       final labelsBox = AppStorage.labelsBox;
-
-      await labelsBox.clear();
-      await labelsBox.putAll({
+      final cachedLabels = {
         for (final label in labels) label.id.toString(): label,
-      });
+      };
+      final removedLabels = labelsBox.keys
+          .where(
+            (key) => !cachedLabels.containsKey(key),
+          )
+          .toList();
 
-      ref.invalidate(ulistLabelsProvider);
+      await labelsBox.putAll(cachedLabels);
 
-      final entriesMap = await _fetchEntriesForUser(
-        userId,
-        repository: repository,
-      );
-
-      if (!ref.mounted) {
-        return UserUlistState(entries: cachedEntries);
-      }
-
-      if (!_isCurrentAuthenticatedUser(userId)) {
+      if (!_isCurrentSession(session)) {
         return const UserUlistState();
       }
 
-      await _saveEntriesToCache(entriesMap);
+      await labelsBox.deleteAll(removedLabels);
 
-      final tagsCache = AppStorage.mainBox.get('vndb_tags_cache') as String?;
-
-      if (shouldFetchTags && (tagsCache == null || tagsCache.isEmpty)) {
-        if (!ref.mounted) {
-          return UserUlistState(entries: cachedEntries);
-        }
-
-        await ref.read(localTagsProvider.notifier).fetchAndCacheAllTags();
+      if (!_isCurrentSession(session)) {
+        return const UserUlistState();
       }
 
-      if (!ref.mounted) {
-        return UserUlistState(entries: cachedEntries);
-      }
+      ref.invalidate(ulistLabelsProvider);
+      await _saveEntriesToCache(entries, session);
 
-      return UserUlistState(entries: entriesMap);
-    } catch (e) {
-      if (cachedEntries.isNotEmpty) {
-        return UserUlistState(
-          entries: cachedEntries,
-          errorMessage: cleanErrorMessage(e),
-        );
+      return _isCurrentSession(session)
+          ? UserUlistState(entries: entries)
+          : const UserUlistState();
+    } catch (error) {
+      if (!_isCurrentSession(session)) {
+        return const UserUlistState();
       }
 
       return UserUlistState(
-        errorMessage: cleanErrorMessage(e),
+        entries: cachedEntries,
+        syncErrorMessage: cleanErrorMessage(error),
       );
     }
   }
 
-  bool _isCurrentAuthenticatedUser(String userId) {
-    final auth = ref.read(authProvider).value ?? const AuthState();
-
-    return auth.isAuthenticated && auth.userId == userId;
-  }
-
-  Future<void> _saveEntriesToCache(Map<String, VnUlistEntry> entries) async {
+  Future<void> _saveEntriesToCache(
+    Map<String, VnUlistEntry> entries,
+    ({String? id, String? token}) session,
+  ) async {
     try {
       final box = AppStorage.libraryBox;
+      final removedKeys = box.keys
+          .where(
+            (key) => !entries.containsKey(key),
+          )
+          .toList();
 
-      await box.clear();
-      await box.putAll({for (final entry in entries.values) entry.id: entry});
+      await box.putAll({
+        for (final entry in entries.entries)
+          if (box.get(entry.key) != entry.value) entry.key: entry.value,
+      });
+
+      if (_isCurrentSession(session)) {
+        await box.deleteAll(removedKeys);
+      }
     } catch (error, stackTrace) {
-      developer.log(
-        'Failed to save user list cache.',
-        name: 'UserUlistNotifier',
-        error: error,
-        stackTrace: stackTrace,
-      );
+      _logCacheWriteError(error, stackTrace);
     }
   }
 
-  Future<void> updateVote(VisualNovel vn, int? voteScore) async {
-    final currentState = state.value ?? const UserUlistState();
-    final oldEntries = currentState.entries;
-    final currentEntry = oldEntries[vn.id];
-    final currentLabels = currentEntry?.labels ?? const [];
-    final added = currentEntry?.added ?? _currentUnixTimestamp();
-
-    final newEntry = VnUlistEntry(
-      id: vn.id,
-      added: added,
-      vote: voteScore,
-      labels: currentLabels,
-      vn: vn,
-    );
-
-    final updatedEntries = Map<String, VnUlistEntry>.from(oldEntries);
-
-    updatedEntries[vn.id] = newEntry;
-    state = AsyncValue.data(currentState.copyWith(entries: updatedEntries));
-
-    await _saveEntriesToCache(updatedEntries);
-
-    final repository = ref.read(vnRepositoryProvider);
-
-    try {
-      await repository.updateUserListEntry(
+  Future<bool> updateVote(VisualNovel vn, int? voteScore) {
+    return _updateEntry(
+      vn.id,
+      change: (entry) => entry.copyWith(vote: voteScore, vn: vn),
+      save: (repository) => repository.updateUserListEntry(
         vnId: vn.id,
         vote: voteScore,
         updateVote: true,
-      );
-    } catch (e) {
-      state = AsyncValue.data(
-        currentState.copyWith(
-          entries: oldEntries,
-          errorMessage: () => cleanErrorMessage(e),
-        ),
-      );
-      await _saveEntriesToCache(oldEntries);
-    }
+      ),
+    );
   }
 
-  Future<void> updateLabels(
+  Future<bool> updateLabels(
     String vnId,
     List<int> labels, {
     VisualNovel? vn,
-  }) async {
-    final currentState = state.value ?? const UserUlistState();
-    final oldEntries = currentState.entries;
-    final currentEntry = oldEntries[vnId];
-    final currentVote = currentEntry?.vote;
-    final currentVn = vn ?? currentEntry?.vn;
-    final added = currentEntry?.added ?? _currentUnixTimestamp();
+  }) {
+    final requestedLabels = List<int>.from(labels);
 
-    final newEntry = VnUlistEntry(
-      id: vnId,
-      added: added,
-      vote: currentVote,
-      labels: labels,
-      vn: currentVn,
-    );
-
-    final updatedEntries = Map<String, VnUlistEntry>.from(oldEntries);
-
-    updatedEntries[vnId] = newEntry;
-    state = AsyncValue.data(currentState.copyWith(entries: updatedEntries));
-    await _saveEntriesToCache(updatedEntries);
-
-    final repository = ref.read(vnRepositoryProvider);
-
-    try {
-      await repository.updateUserListEntry(
+    return _updateEntry(
+      vnId,
+      change: (entry) => entry.copyWith(
+        labels: requestedLabels,
+        vn: vn ?? entry.vn,
+      ),
+      save: (repository) => repository.updateUserListEntry(
         vnId: vnId,
-        labels: labels,
+        labels: requestedLabels,
         updateLabels: true,
-      );
-    } catch (e) {
-      state = AsyncValue.data(
+      ),
+    );
+  }
+
+  Future<bool> _updateEntry(
+    String vnId, {
+    required VnUlistEntry Function(VnUlistEntry entry) change,
+    required Future<void> Function(VnRepository repository) save,
+  }) async {
+    final saved = await _serializeOperation(() async {
+      if (ref.read(authProvider).value?.canWriteList != true) {
+        return false;
+      }
+
+      final session = _currentSession;
+      final repository = ref.read(vnRepositoryProvider);
+      final currentState = state.requireValue;
+      final currentEntry =
+          currentState.entries[vnId] ??
+          VnUlistEntry(id: vnId, added: _currentUnixTimestamp());
+      final entry = change(currentEntry);
+
+      state = AsyncData(
         currentState.copyWith(
-          entries: oldEntries,
-          errorMessage: () => cleanErrorMessage(e),
+          entries: {...currentState.entries, vnId: entry},
+          errorMessage: () => null,
         ),
       );
-      await _saveEntriesToCache(oldEntries);
-    }
+
+      try {
+        await save(repository);
+      } catch (error) {
+        if (_isCurrentSession(session)) {
+          state = AsyncData(
+            currentState.copyWith(errorMessage: () => cleanErrorMessage(error)),
+          );
+        }
+
+        return false;
+      }
+
+      if (!_isCurrentSession(session)) {
+        return false;
+      }
+
+      try {
+        await AppStorage.libraryBox.put(vnId, entry);
+      } catch (error, stackTrace) {
+        _logCacheWriteError(error, stackTrace);
+      }
+
+      return _isCurrentSession(session);
+    });
+
+    return saved ?? false;
+  }
+
+  void _logCacheWriteError(Object error, StackTrace stackTrace) {
+    developer.log(
+      'Failed to save user list cache.',
+      name: 'UserUlistNotifier',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 }
 
@@ -356,6 +368,20 @@ final userUlistProvider =
     AsyncNotifierProvider<UserUlistNotifier, UserUlistState>(
       UserUlistNotifier.new,
     );
+
+final librarySyncErrorProvider = Provider.autoDispose<String?>((ref) {
+  return ref.watch(
+    userUlistProvider.select((list) {
+      final value = list.value;
+
+      if (value != null && value.entries.isEmpty) {
+        return value.syncErrorMessage;
+      }
+
+      return list.hasError ? cleanErrorMessage(list.error!) : null;
+    }),
+  );
+});
 
 final vnUlistProvider = Provider.autoDispose.family<VnUlistState, String>((
   ref,
@@ -421,10 +447,31 @@ final libraryVnCountByLabelProvider = Provider.autoDispose.family<int, int>((
   labelId,
 ) {
   return ref.watch(
-    libraryVnsByLabelProvider(labelId).select((vns) {
-      return vns.length;
-    }),
+    _libraryLabelCountsProvider.select((counts) => counts[labelId] ?? 0),
   );
+});
+
+final _libraryLabelCountsProvider = Provider.autoDispose<Map<int, int>>((ref) {
+  final entries = ref.watch(
+    userUlistProvider.select((list) => list.value?.entries),
+  );
+  final counts = <int, int>{};
+
+  if (entries == null) {
+    return counts;
+  }
+
+  for (final entry in entries.values) {
+    if (entry.vn == null) {
+      continue;
+    }
+
+    for (final labelId in entry.labels.toSet()) {
+      counts.update(labelId, (count) => count + 1, ifAbsent: () => 1);
+    }
+  }
+
+  return counts;
 });
 
 final ulistLabelsProvider = Provider.autoDispose<List<VndbLabel>>((ref) {

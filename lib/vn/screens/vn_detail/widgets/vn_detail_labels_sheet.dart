@@ -195,7 +195,9 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                   ),
                   elevation: 0,
                 ),
-                onPressed: () => _save(ulistState),
+                onPressed: ulistState.isLoading
+                    ? null
+                    : () => _save(ulistState),
                 child: const Text(
                   'Save',
                   style: TextStyle(

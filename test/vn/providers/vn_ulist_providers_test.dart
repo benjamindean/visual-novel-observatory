@@ -8,12 +8,13 @@ import 'package:visual_novel_observatory/vn/screens/library/widgets/library_labe
 
 void main() {
   group('VnUlistEntry', () {
-    test('normalizes nested labels and removes the VNDB voted label', () {
+    test('normalizes nested labels and removes VNDB virtual labels', () {
       final entry = VnUlistEntry.fromJson({
         'id': 'v17',
         'labels': [
           {'id': 1},
           {'id': 7},
+          {'id': 0},
           3,
         ],
         'vn': {'title': 'Ever17'},
