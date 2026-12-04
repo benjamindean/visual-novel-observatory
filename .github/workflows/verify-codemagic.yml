@@ -1,0 +1,40 @@
+name: Verify Codemagic Android release build
+
+on:
+  push:
+    branches: [verify/codemagic-mobile-releases]
+    paths: [.github/workflows/verify-codemagic.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Validate the merge trigger and shell syntax
+        run: |
+          ruby -ryaml -e 'w=YAML.load_file(".github/workflows/mobile-releases.yml"); t=(w["on"] || w[true]).fetch("pull_request_target"); abort "Expected main and closed only" unless t["branches"]==["main"] && t["types"]==["closed"]; abort "Missing merged PR guard" unless w.fetch("jobs").values.all? {|job| job["if"]=="github.event.pull_request.merged == true"}'
+          bash -n tool/codemagic_release.sh
+
+      - name: Build and verify a signed APK without publishing
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          CODEMAGIC_APP_ID: '6a2e55c86ddff4d7cf773113'
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          sed -e 's/branch: "main"/branch: "verify\/codemagic-mobile-releases"/' -e 's/{OBSERVATORY_RELEASE_COMMIT: $commit}/{}/' tool/codemagic_release.sh > "$RUNNER_TEMP/verify-codemagic-build.sh"
+          bash "$RUNNER_TEMP/verify-codemagic-build.sh" 6b1263eeabd962ecd3c92026 "$RUNNER_TEMP/observatory.apk"
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0"
+          "$sdk/apksigner" verify --print-certs "$RUNNER_TEMP/observatory.apk" |
+            grep -Fx 'Signer #1 certificate SHA-256 digest: 2cbf4b3015a4ff38bcc24cba1369edc516f008c1e4ebb9bc0ce8fc954bb963d5'
+          "$sdk/aapt2" dump badging "$RUNNER_TEMP/observatory.apk" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.example.visual_novel_observatory'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/apk-badging.txt"
+          version_code=$(sed -nE "s/^package:.* versionCode='([0-9]+)'.*/\1/p" "$RUNNER_TEMP/apk-badging.txt")
+          test "$version_code" -gt 1
