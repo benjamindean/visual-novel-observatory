@@ -1,0 +1,102 @@
+name: Mobile releases
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+
+env:
+  CODEMAGIC_APP_ID: '6a2e55c86ddff4d7cf773113'
+  RELEASE_COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+
+jobs:
+  ios:
+    name: iOS TestFlight
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    concurrency:
+      group: codemagic-ios-release
+      queue: max
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+
+      - name: Build and upload to TestFlight
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+        run: bash tool/codemagic_release.sh 6a2e55c86ddff4d7cf773112
+
+  android:
+    name: Android GitHub Release
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    concurrency:
+      group: codemagic-android-release
+      queue: max
+    permissions:
+      contents: write
+    env:
+      PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+      APK_NAME: visual-novel-observatory.apk
+      ANDROID_CERTIFICATE_SHA256: 2cbf4b3015a4ff38bcc24cba1369edc516f008c1e4ebb9bc0ce8fc954bb963d5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+
+      - name: Identify the release for this merge
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(awk -F '[:+ ]+' '/^version:/ {print $2; exit}' pubspec.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$PULL_REQUEST_NUMBER" =~ ^[0-9]+$ ]]
+          tag="v$version+android.$PULL_REQUEST_NUMBER"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if release=$(gh release view "$tag" --json isDraft,assets 2>/dev/null); then
+            jq -e --arg name "$APK_NAME" '(.isDraft | not) and any(.assets[]; .name == $name)' <<< "$release"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$RELEASE_COMMIT"
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and download the universal APK
+        if: steps.release.outputs.published != 'true'
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+        run: bash tool/codemagic_release.sh 6b1263eeabd962ecd3c92026 "$RUNNER_TEMP/$APK_NAME"
+
+      - name: Verify the Android release and publish it to GitHub
+        if: steps.release.outputs.published != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          APP_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0"
+          apk="$RUNNER_TEMP/$APK_NAME"
+          "$sdk/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/apk-signature.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $ANDROID_CERTIFICATE_SHA256" "$RUNNER_TEMP/apk-signature.txt"
+          "$sdk/aapt2" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.example.visual_novel_observatory'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "versionName='$APP_VERSION'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/apk-badging.txt"
+          version_code=$(sed -nE "s/^package:.* versionCode='([0-9]+)'.*/\1/p" "$RUNNER_TEMP/apk-badging.txt")
+          test "$version_code" -gt 1
+          if tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha 2>/dev/null); then
+            test "$tag_commit" = "$RELEASE_COMMIT"
+          fi
+          gh release create "$RELEASE_TAG" "$apk" --target "$RELEASE_COMMIT" --latest \
+            --title "Visual Novel Observatory $APP_VERSION for Android (PR #$PULL_REQUEST_NUMBER)" \
+            --notes "Android APK built from merged pull request #$PULL_REQUEST_NUMBER."
+          gh release download "$RELEASE_TAG" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/published"
+          cmp "$apk" "$RUNNER_TEMP/published/$APK_NAME"
