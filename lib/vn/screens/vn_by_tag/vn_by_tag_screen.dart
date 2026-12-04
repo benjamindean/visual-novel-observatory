@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers/vn_providers.dart';
+import 'widgets/tag_profile_header.dart';
 import '../../widgets/vn_card.dart';
 import '../../../theme/app_theme.dart';
 import '../../../core/widgets/sliver_loading_indicator.dart';
@@ -64,6 +65,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
           controller: _scrollController,
           physics: const BouncingScrollPhysics(),
           slivers: [
+            SliverToBoxAdapter(child: TagProfileHeader(tagId: widget.tagId)),
             if (listState.isLoading)
               SliverFillRemaining(
                 child: Center(

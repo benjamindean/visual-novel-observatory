@@ -13,12 +13,18 @@ class VnRepository {
     required String query,
     required int page,
     int resultsPerPage = 15,
+    List<dynamic> filters = const [],
+    String sort = 'searchrank',
+    bool reverse = false,
     bool disableExplicitContentFilter = false,
   }) {
     return _client.searchVisualNovels(
       query: query,
       page: page,
       resultsPerPage: resultsPerPage,
+      filters: filters,
+      sort: sort,
+      reverse: reverse,
       disableExplicitContentFilter: disableExplicitContentFilter,
     );
   }

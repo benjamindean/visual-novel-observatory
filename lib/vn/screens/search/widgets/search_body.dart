@@ -17,8 +17,11 @@ class SearchBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final query = ref.watch(searchScreenQueryProvider);
+    final filters = ref.watch(
+      searchOptionsProvider.select((options) => options.filters),
+    );
 
-    if (query.trim().isEmpty) {
+    if (query.trim().isEmpty && filters == defaultSearchOptions.filters) {
       final recentVns = ref.watch(recentlyOpenedSearchProvider);
 
       if (recentVns.isEmpty) {

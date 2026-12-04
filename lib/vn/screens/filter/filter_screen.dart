@@ -14,9 +14,12 @@ import 'filter_platforms_tile.dart';
 import 'filter_release_date_range_tile.dart';
 import 'filter_sort_row.dart';
 import 'filter_tags_tile.dart';
+import 'filter_discovery_options.dart';
 
 class FilterScreen extends ConsumerStatefulWidget {
-  const FilterScreen({super.key});
+  const FilterScreen({super.key, this.forSearch = false});
+
+  final bool forSearch;
 
   @override
   ConsumerState<FilterScreen> createState() => _FilterScreenState();
@@ -32,6 +35,7 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
   String? _releasedFrom;
   String? _releasedTo;
   List<VnTag> _selectedTags = [];
+  VnFilterState _discovery = const VnFilterState();
   String _selectedSortField = 'rating';
   bool _selectedSortDescending = true;
 
@@ -39,9 +43,14 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
   void initState() {
     super.initState();
 
-    final currentFilters = ref.read(vnFilterProvider);
+    final searchOptions = ref.read(searchOptionsProvider);
+    final currentFilters = widget.forSearch
+        ? searchOptions.filters
+        : ref.read(vnFilterProvider);
     final settings = ref.read(settingsProvider);
-    final currentSort = ref.read(vnSortProvider);
+    final currentSort = widget.forSearch
+        ? searchOptions.sort
+        : ref.read(vnSortProvider);
     final tags = currentFilters.tags;
 
     _selectedLangs = List<String>.from(currentFilters.lang);
@@ -54,6 +63,13 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
     _releasedTo = currentFilters.releasedTo;
     _selectedSortField = currentSort.field;
     _selectedSortDescending = currentSort.descending;
+    _discovery = currentFilters.copyWith(
+      excludedTags: settings.blurSexualContent
+          ? currentFilters.excludedTags
+                .where((tag) => tag.category != 'ero')
+                .toList()
+          : currentFilters.excludedTags,
+    );
 
     if (settings.blurSexualContent) {
       _selectedTags = tags.where((tag) => tag.category != 'ero').toList();
@@ -68,13 +84,14 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
       _selectedPlatforms = const [];
       _selectedLengths = const [];
       _selectedDevStatuses = const [];
-      _minRating = 7.0;
-      _minVotes = 50;
+      _minRating = widget.forSearch ? 0 : 7.0;
+      _minVotes = widget.forSearch ? 0 : 50;
+      _discovery = const VnFilterState();
       _releasedFrom = null;
       _releasedTo = null;
       _selectedTags = const [];
-      _selectedSortField = 'rating';
-      _selectedSortDescending = true;
+      _selectedSortField = widget.forSearch ? 'searchrank' : 'rating';
+      _selectedSortDescending = !widget.forSearch;
     });
   }
 
@@ -84,28 +101,39 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
         ? _selectedTags.where((tag) => tag.category != 'ero').toList()
         : _selectedTags;
 
-    ref
-        .read(vnFilterProvider.notifier)
-        .update(
-          VnFilterState(
-            lang: _selectedLangs,
-            platform: _selectedPlatforms,
-            length: _selectedLengths,
-            devStatus: _selectedDevStatuses,
-            minRating: _minRating,
-            minVotes: _minVotes,
-            releasedFrom: _releasedFrom,
-            releasedTo: _releasedTo,
-            tags: tags,
-          ),
-        );
+    final filters = VnFilterState(
+      lang: _selectedLangs,
+      platform: _selectedPlatforms,
+      length: _selectedLengths,
+      devStatus: _selectedDevStatuses,
+      minRating: _minRating,
+      minVotes: _minVotes,
+      releasedFrom: _releasedFrom,
+      releasedTo: _releasedTo,
+      tags: tags,
+      originalLanguages: _discovery.originalLanguages,
+      excludedTags: _discovery.excludedTags,
+      releaseTypes: _discovery.releaseTypes,
+      matchSameRelease: _discovery.matchSameRelease,
+    );
 
-    ref
-        .read(vnSortProvider.notifier)
-        .updateSort(
+    if (widget.forSearch) {
+      ref.read(searchOptionsProvider.notifier).update((
+        filters: filters,
+        sort: VnSortState(
           field: _selectedSortField,
           descending: _selectedSortDescending,
-        );
+        ),
+      ));
+    } else {
+      ref.read(vnFilterProvider.notifier).update(filters);
+      ref
+          .read(vnSortProvider.notifier)
+          .updateSort(
+            field: _selectedSortField,
+            descending: _selectedSortDescending,
+          );
+    }
 
     context.pop();
   }
@@ -143,7 +171,8 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
               // Sort Section
               const FilterSectionHeader(title: 'Sort By'),
               FilterSortRow(
-                items: const {
+                items: {
+                  if (widget.forSearch) 'searchrank': 'Relevance',
                   'rating': 'Rating',
                   'votecount': 'Votes',
                   'released': 'Release Date',
@@ -189,6 +218,11 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
                 },
               ),
               const SizedBox(height: 20.0),
+
+              FilterDiscoveryOptions(
+                filters: _discovery,
+                onChanged: (filters) => setState(() => _discovery = filters),
+              ),
 
               // Length Section
               const FilterSectionHeader(title: 'Play Time'),

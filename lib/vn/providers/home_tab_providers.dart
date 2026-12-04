@@ -337,8 +337,13 @@ class HomeVnListNotifier extends Notifier<VnListState> {
       },
     );
 
-    ref.listen<bool>(
-      settingsProvider.select((settings) => settings.disableExplicitContent),
+    ref.listen(
+      settingsProvider.select(
+        (settings) => (
+          settings.disableExplicitContent,
+          settings.blurSexualContent,
+        ),
+      ),
       (previous, next) {
         _requestGeneration++;
         Future.microtask(() => resetAndFetch());
@@ -380,6 +385,7 @@ class HomeVnListNotifier extends Notifier<VnListState> {
     );
     final apiFilters = tab.filters.buildApiFilters(
       spoilerLevel: spoilerLevel,
+      hideSexualContent: ref.read(settingsProvider).blurSexualContent,
     );
 
     try {

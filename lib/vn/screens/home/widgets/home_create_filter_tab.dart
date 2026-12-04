@@ -6,6 +6,7 @@ import '../../../../theme/app_theme.dart';
 import '../../../models/vn_tag.dart';
 import '../../../providers/vn_providers.dart';
 import '../../filter/filter_chip_row.dart';
+import '../../filter/filter_discovery_options.dart';
 import '../../filter/filter_languages_tile.dart';
 import '../../filter/filter_platforms_tile.dart';
 import '../../filter/filter_release_date_range_tile.dart';
@@ -42,6 +43,7 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
   String? _releasedFrom;
   String? _releasedTo;
   List<VnTag> _selectedTags = [];
+  VnFilterState _discovery = const VnFilterState();
   String _selectedSortField = 'rating';
   bool _selectedSortDescending = true;
 
@@ -82,19 +84,27 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
   }
 
   void _applyFieldsFromTab(HomeTabDefinition? tab) {
-    final filters = tab?.filters;
+    final filters = tab?.filters ?? const VnFilterState();
+    final blurSexual = ref.read(settingsProvider).blurSexualContent;
     final sort = tab?.sort;
 
     _nameController.text = tab?.title ?? '';
-    _selectedLangs = List<String>.from(filters?.lang ?? const []);
-    _selectedPlatforms = List<String>.from(filters?.platform ?? const []);
-    _selectedLengths = List<int>.from(filters?.length ?? const []);
-    _selectedDevStatuses = List<int>.from(filters?.devStatus ?? const []);
-    _minRating = filters?.minRating ?? 7.0;
-    _minVotes = filters?.minVotes ?? 50;
-    _releasedFrom = filters?.releasedFrom;
-    _releasedTo = filters?.releasedTo;
-    _selectedTags = List<VnTag>.from(filters?.tags ?? const []);
+    _selectedLangs = filters.lang;
+    _selectedPlatforms = filters.platform;
+    _selectedLengths = filters.length;
+    _selectedDevStatuses = filters.devStatus;
+    _minRating = filters.minRating;
+    _minVotes = filters.minVotes;
+    _releasedFrom = filters.releasedFrom;
+    _releasedTo = filters.releasedTo;
+    _selectedTags = filters.tags
+        .where((tag) => !blurSexual || tag.category != 'ero')
+        .toList();
+    _discovery = filters.copyWith(
+      excludedTags: filters.excludedTags
+          .where((tag) => !blurSexual || tag.category != 'ero')
+          .toList(),
+    );
     _selectedSortField = sort?.field ?? 'rating';
     _selectedSortDescending = sort?.descending ?? true;
   }
@@ -127,6 +137,10 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
       releasedFrom: _releasedFrom,
       releasedTo: _releasedTo,
       tags: tags,
+      originalLanguages: _discovery.originalLanguages,
+      excludedTags: _discovery.excludedTags,
+      releaseTypes: _discovery.releaseTypes,
+      matchSameRelease: _discovery.matchSameRelease,
     );
     final sort = VnSortState(
       field: _selectedSortField,
@@ -236,6 +250,16 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
                           },
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 12.0),
+                  HomeFilterFormSection(
+                    title: 'Release and Tag Filters',
+                    icon: Icons.filter_alt_outlined,
+                    child: FilterDiscoveryOptions(
+                      filters: _discovery,
+                      onChanged: (filters) =>
+                          setState(() => _discovery = filters),
                     ),
                   ),
                   const SizedBox(height: 12.0),

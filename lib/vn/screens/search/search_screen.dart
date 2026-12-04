@@ -24,6 +24,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     final query = ref.read(searchScreenQueryProvider);
 
+    ref.read(vnSearchProvider.notifier);
+
     _searchController.text = query;
   }
 
@@ -35,9 +37,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    final query = ref.read(searchScreenQueryProvider);
-
-    if (query.trim().isEmpty || notification.metrics.axis != Axis.vertical) {
+    if (notification.metrics.axis != Axis.vertical) {
       return false;
     }
 

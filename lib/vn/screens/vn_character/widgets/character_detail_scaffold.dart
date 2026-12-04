@@ -7,6 +7,8 @@ import '../../../models/vn_character.dart';
 import '../../../models/vn_staff.dart';
 import '../../../utils/vndb_content_sensitivity.dart';
 import 'character_about_section.dart';
+import 'character_appearances.dart';
+import 'character_voice_actors.dart';
 import 'character_fact.dart';
 import 'character_fact_grid.dart';
 import 'character_header_section.dart';
@@ -41,13 +43,23 @@ class CharacterDetailScaffold extends ConsumerWidget {
       blurSexualContent: contentSettings.blurSexualContent,
       blurViolentContent: contentSettings.blurViolentContent,
     );
+    final visibleAppearances = character.vns
+        .where(
+          (appearance) =>
+              (appearance.spoiler ?? 0) <= contentSettings.spoilerLevel,
+        )
+        .toList();
     final facts = CharacterFact.fromCharacter(
-      character: character,
+      character: character.copyWith(vns: visibleAppearances),
       staff: staff,
       vnId: vnId,
     );
     final activeTraits = character.traits
-        .where((trait) => trait.spoiler <= contentSettings.spoilerLevel)
+        .where(
+          (trait) =>
+              trait.spoiler <= contentSettings.spoilerLevel &&
+              (!contentSettings.blurSexualContent || !trait.sexual),
+        )
         .toList();
     final description = character.description ?? '';
 
@@ -85,10 +97,16 @@ class CharacterDetailScaffold extends ConsumerWidget {
                     const SizedBox(height: 24),
                     CharacterAboutSection(description: description),
                   ],
+                  if (vnId case final String id)
+                    CharacterVoiceActors(vnId: id, characterId: character.id),
                   if (activeTraits.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     CharacterTraitsSection(traits: activeTraits),
                   ],
+                  CharacterAppearances(
+                    characterId: character.id,
+                    currentVnId: vnId,
+                  ),
                 ],
               ),
             ),

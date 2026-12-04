@@ -74,6 +74,13 @@ class VnListNotifier extends Notifier<VnListState> {
       _requestGeneration++;
       Future.microtask(() => resetAndFetch());
     });
+    ref.listen(
+      settingsProvider.select((settings) => settings.blurSexualContent),
+      (_, _) {
+        _requestGeneration++;
+        Future.microtask(() => resetAndFetch());
+      },
+    );
 
     ref.listen<VnSortState>(vnSortProvider, (previous, next) {
       _requestGeneration++;
@@ -137,7 +144,10 @@ class VnListNotifier extends Notifier<VnListState> {
       }
 
       apiFilters.addAll(
-        filtersState.buildApiFilters(spoilerLevel: spoilerLevel),
+        filtersState.buildApiFilters(
+          spoilerLevel: spoilerLevel,
+          hideSexualContent: ref.read(settingsProvider).blurSexualContent,
+        ),
       );
 
       final response = await repository.getVisualNovels(

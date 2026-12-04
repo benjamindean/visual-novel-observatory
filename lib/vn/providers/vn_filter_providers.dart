@@ -25,6 +25,10 @@ class VnFilterState {
   final String? releasedFrom;
   final String? releasedTo;
   final List<VnTag> tags;
+  final List<String> originalLanguages;
+  final List<VnTag> excludedTags;
+  final List<String> releaseTypes;
+  final bool matchSameRelease;
 
   const VnFilterState({
     this.lang = const [],
@@ -36,6 +40,10 @@ class VnFilterState {
     this.releasedFrom,
     this.releasedTo,
     this.tags = const [],
+    this.originalLanguages = const [],
+    this.excludedTags = const [],
+    this.releaseTypes = const [],
+    this.matchSameRelease = false,
   });
 
   VnFilterState copyWith({
@@ -48,6 +56,10 @@ class VnFilterState {
     String? Function()? releasedFrom,
     String? Function()? releasedTo,
     List<VnTag>? tags,
+    List<String>? originalLanguages,
+    List<VnTag>? excludedTags,
+    List<String>? releaseTypes,
+    bool? matchSameRelease,
   }) {
     return VnFilterState(
       lang: lang ?? this.lang,
@@ -59,6 +71,10 @@ class VnFilterState {
       releasedFrom: releasedFrom != null ? releasedFrom() : this.releasedFrom,
       releasedTo: releasedTo != null ? releasedTo() : this.releasedTo,
       tags: tags ?? this.tags,
+      originalLanguages: originalLanguages ?? this.originalLanguages,
+      excludedTags: excludedTags ?? this.excludedTags,
+      releaseTypes: releaseTypes ?? this.releaseTypes,
+      matchSameRelease: matchSameRelease ?? this.matchSameRelease,
     );
   }
 
@@ -71,7 +87,11 @@ class VnFilterState {
       minVotes == 50 &&
       releasedFrom == null &&
       releasedTo == null &&
-      tags.isEmpty;
+      tags.isEmpty &&
+      originalLanguages.isEmpty &&
+      excludedTags.isEmpty &&
+      releaseTypes.isEmpty &&
+      !matchSameRelease;
 
   Map<String, dynamic> toJson() {
     return {
@@ -83,6 +103,10 @@ class VnFilterState {
       'minVotes': minVotes,
       'releasedFrom': releasedFrom,
       'releasedTo': releasedTo,
+      'originalLanguages': originalLanguages,
+      'excludedTags': excludedTags.map((tag) => tag.toJson()).toList(),
+      'releaseTypes': releaseTypes,
+      'matchSameRelease': matchSameRelease,
       'tags': tags
           .map(
             (t) => t.toJson(),
@@ -101,6 +125,16 @@ class VnFilterState {
       minVotes: json['minVotes'] as int? ?? 50,
       releasedFrom: json['releasedFrom'] as String?,
       releasedTo: json['releasedTo'] as String?,
+      originalLanguages: List<String>.from(json['originalLanguages'] ?? []),
+      excludedTags:
+          (json['excludedTags'] as List?)
+              ?.map(
+                (tag) => VnTag.fromJson(Map<String, dynamic>.from(tag as Map)),
+              )
+              .toList() ??
+          const [],
+      releaseTypes: List<String>.from(json['releaseTypes'] ?? []),
+      matchSameRelease: json['matchSameRelease'] == true,
       tags:
           (json['tags'] as List?)
               ?.map(
@@ -115,11 +149,32 @@ class VnFilterState {
 
   List<dynamic> buildApiFilters({
     int spoilerLevel = 0,
+    bool hideSexualContent = false,
   }) {
     final filters = <dynamic>[];
     final tagSpoilerLevel = _normalizedSpoilerLevel(spoilerLevel);
 
-    if (lang.isNotEmpty) {
+    final releaseFilters = <List<dynamic>>[
+      if (matchSameRelease && lang.isNotEmpty) _oneOf('lang', lang),
+      if (matchSameRelease && platform.isNotEmpty) _oneOf('platform', platform),
+      if (releaseTypes.isNotEmpty) _oneOf('rtype', releaseTypes),
+    ];
+
+    if (releaseFilters.isNotEmpty) {
+      filters.add([
+        'release',
+        '=',
+        releaseFilters.length == 1
+            ? releaseFilters.single
+            : ['and', ...releaseFilters],
+      ]);
+    }
+
+    if (originalLanguages.isNotEmpty) {
+      filters.add(_oneOf('olang', originalLanguages));
+    }
+
+    if (!matchSameRelease && lang.isNotEmpty) {
       if (lang.length == 1) {
         filters.add(
           [
@@ -144,7 +199,7 @@ class VnFilterState {
       }
     }
 
-    if (platform.isNotEmpty) {
+    if (!matchSameRelease && platform.isNotEmpty) {
       if (platform.length == 1) {
         filters.add(
           [
@@ -259,7 +314,9 @@ class VnFilterState {
       );
     }
 
-    for (final tag in tags) {
+    for (final tag in tags.where(
+      (tag) => !hideSexualContent || tag.category != 'ero',
+    )) {
       filters.add(
         [
           'tag',
@@ -273,8 +330,25 @@ class VnFilterState {
       );
     }
 
+    for (final tag in excludedTags.where(
+      (tag) => !hideSexualContent || tag.category != 'ero',
+    )) {
+      filters.add([
+        'tag',
+        '!=',
+        [tag.id, tagSpoilerLevel, 0],
+      ]);
+    }
+
     return filters;
   }
+
+  List<dynamic> _oneOf(String field, List<String> values) => values.length == 1
+      ? [field, '=', values.single]
+      : [
+          'or',
+          for (final value in values) [field, '=', value],
+        ];
 
   int _normalizedSpoilerLevel(int spoilerLevel) {
     if (spoilerLevel < 0) {
@@ -303,7 +377,11 @@ class VnFilterState {
         other.minVotes == minVotes &&
         other.releasedFrom == releasedFrom &&
         other.releasedTo == releasedTo &&
-        listEquals(other.tags, tags);
+        listEquals(other.tags, tags) &&
+        listEquals(other.originalLanguages, originalLanguages) &&
+        listEquals(other.excludedTags, excludedTags) &&
+        listEquals(other.releaseTypes, releaseTypes) &&
+        other.matchSameRelease == matchSameRelease;
   }
 
   @override
@@ -318,6 +396,10 @@ class VnFilterState {
       releasedFrom,
       releasedTo,
       Object.hashAll(tags),
+      Object.hashAll(originalLanguages),
+      Object.hashAll(excludedTags),
+      Object.hashAll(releaseTypes),
+      matchSameRelease,
     );
   }
 }
@@ -360,16 +442,27 @@ final vnFilterProvider = NotifierProvider<VnFilterNotifier, VnFilterState>(
 final hasActiveHomeFiltersProvider = Provider<bool>((ref) {
   final filters = ref.watch(vnFilterProvider);
 
-  return filters.lang.isNotEmpty ||
-      filters.platform.isNotEmpty ||
-      filters.length.isNotEmpty ||
-      filters.devStatus.isNotEmpty ||
-      filters.minRating != 7.0 ||
-      filters.minVotes != 50 ||
-      filters.releasedFrom != null ||
-      filters.releasedTo != null ||
-      filters.tags.isNotEmpty;
+  return !filters.isEmpty;
 });
+
+typedef SearchOptions = ({VnFilterState filters, VnSortState sort});
+
+const defaultSearchOptions = (
+  filters: VnFilterState(minRating: 0, minVotes: 0),
+  sort: VnSortState(field: 'searchrank', descending: false),
+);
+
+class SearchOptionsNotifier extends Notifier<SearchOptions> {
+  @override
+  SearchOptions build() => defaultSearchOptions;
+
+  void update(SearchOptions options) => state = options;
+}
+
+final searchOptionsProvider =
+    NotifierProvider<SearchOptionsNotifier, SearchOptions>(
+      SearchOptionsNotifier.new,
+    );
 
 class VnSortState {
   final String field;

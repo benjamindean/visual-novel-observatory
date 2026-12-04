@@ -108,6 +108,52 @@ void main() {
       expect(VnFilterState.fromJson(original.toJson()), original);
     });
 
+    test(
+      'matches release constraints together and excludes only visible tags',
+      () {
+        const state = VnFilterState(
+          lang: ['en'],
+          platform: ['win', 'swi'],
+          originalLanguages: ['ja'],
+          releaseTypes: ['complete'],
+          matchSameRelease: true,
+          excludedTags: [
+            VnTag(id: 'g505', name: 'Excluded', category: 'cont'),
+            VnTag(id: 'g506', name: 'Hidden', category: 'ero'),
+          ],
+          minRating: 0,
+          minVotes: 0,
+        );
+
+        expect(
+          state.buildApiFilters(spoilerLevel: 1, hideSexualContent: true),
+          [
+            [
+              'release',
+              '=',
+              [
+                'and',
+                ['lang', '=', 'en'],
+                [
+                  'or',
+                  ['platform', '=', 'win'],
+                  ['platform', '=', 'swi'],
+                ],
+                ['rtype', '=', 'complete'],
+              ],
+            ],
+            ['olang', '=', 'ja'],
+            [
+              'tag',
+              '!=',
+              ['g505', 1, 0],
+            ],
+          ],
+        );
+        expect(VnFilterState.fromJson(state.toJson()), state);
+      },
+    );
+
     test('copyWith can explicitly clear nullable dates', () {
       const original = VnFilterState(
         releasedFrom: '2020',

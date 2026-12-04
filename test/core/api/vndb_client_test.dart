@@ -61,6 +61,8 @@ void main() {
     expect(body['page'], 3);
     expect(body['results'], 20);
     expect(body['count'], isTrue);
+    expect(body['sort'], 'searchrank');
+    expect(body['reverse'], isFalse);
     expect(result['hasMore'], isTrue);
     expect(vns.single.id, 'v17');
     expect(vns.single.rating, 8.5);
@@ -92,6 +94,151 @@ void main() {
       ),
     );
   });
+
+  test('search combines text with a single nested release filter', () async {
+    adapter.enqueueJson({'results': [], 'more': false});
+    final client = VndbClient(dio: dio);
+    final releaseFilter = [
+      'release',
+      '=',
+      [
+        'and',
+        ['lang', '=', 'en'],
+        ['platform', '=', 'swi'],
+      ],
+    ];
+
+    await client.searchVisualNovels(
+      query: 'Ever17',
+      filters: [releaseFilter],
+      sort: 'rating',
+      reverse: true,
+      page: 1,
+    );
+
+    final body = adapter.requests.single.data as Map<String, dynamic>;
+
+    expect(body['filters'], [
+      'and',
+      ['search', '=', 'Ever17'],
+      releaseFilter,
+    ]);
+    expect(body['sort'], 'rating');
+    expect(body['reverse'], isTrue);
+  });
+
+  test(
+    'cast includes unvoiced characters and checks the requested VN spoiler',
+    () async {
+      adapter.enqueueJson({
+        'results': [
+          {
+            'id': 'c1',
+            'name': 'Visible character',
+            'vns': [
+              {'id': 'v17', 'role': 'main', 'spoiler': 2},
+              {'id': 'v17', 'role': 'side', 'spoiler': 0},
+            ],
+          },
+          {
+            'id': 'c2',
+            'name': 'Hidden character',
+            'vns': [
+              {'id': 'v17', 'role': 'main', 'spoiler': 2},
+              {'id': 'v2', 'role': 'side', 'spoiler': 0},
+            ],
+          },
+        ],
+        'more': true,
+      });
+      final client = VndbClient(dio: dio);
+
+      final cast = await client.getCharacters(
+        vnId: 'v17',
+        spoilerLevel: 0,
+        disableExplicitContent: false,
+      );
+      final request = adapter.requests.single;
+
+      expect(request.path, '/character');
+      expect(request.data['filters'], [
+        'vn',
+        '=',
+        ['id', '=', 'v17'],
+      ]);
+      expect(cast.entries.single.id, 'c1');
+      expect(cast.entries.single.roleForVn('v17'), 'side');
+      expect(cast.hasMore, isTrue);
+    },
+  );
+
+  test('credits decode edition, role, and actor associations', () async {
+    adapter.enqueueJson({
+      'results': [
+        {
+          'id': 'v17',
+          'editions': [
+            {'eid': 2, 'name': 'English', 'lang': 'en'},
+          ],
+          'staff': [
+            {'id': 's1', 'name': 'Writer', 'role': 'scenario', 'eid': 2},
+          ],
+          'va': [
+            {
+              'staff': {'id': 's2', 'name': 'Actor'},
+              'character': {'id': 'c1', 'name': 'Character'},
+            },
+          ],
+        },
+      ],
+    });
+    final client = VndbClient(dio: dio);
+
+    final credits = await client.getCredits('v17');
+
+    expect(credits.editions.single.eid, 2);
+    expect(credits.staff.single.person.name, 'Writer');
+    expect(credits.staff.single.role, 'scenario');
+    expect(credits.staff.single.eid, 2);
+    expect(credits.voices.single.staff?.id, 's2');
+    expect(credits.voices.single.character.id, 'c1');
+  });
+
+  test(
+    'random discovery applies safe content filters to both requests',
+    () async {
+      adapter.enqueueJson({
+        'results': [
+          {'id': 'v20'},
+        ],
+      });
+      adapter.enqueueJson({
+        'results': [
+          {'id': 'v20', 'title': 'Random'},
+        ],
+      });
+      final client = VndbClient(dio: dio);
+
+      final novel = await client.getRandomNovel(disableExplicitContent: true);
+
+      expect(novel.id, 'v20');
+      expect(adapter.requests, hasLength(2));
+      expect(adapter.requests.first.data['reverse'], isTrue);
+      for (final request in adapter.requests) {
+        expect(
+          request.data['filters'],
+          contains(
+            equals([
+              'tag',
+              '=',
+              ['g235', 2, 0],
+            ]),
+          ),
+        );
+      }
+      expect(adapter.requests.last.data['filters'][1][1], '>=');
+    },
+  );
 
   test('details reports a missing visual novel', () async {
     adapter.enqueueJson({'results': []});

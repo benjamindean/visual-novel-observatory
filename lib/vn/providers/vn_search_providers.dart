@@ -8,6 +8,7 @@ import '../../core/storage/app_storage.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/visual_novel.dart';
 import 'vn_core_providers.dart';
+import 'vn_filter_providers.dart';
 import 'vn_list_providers.dart';
 import '../../core/utils/error_utils.dart';
 
@@ -32,17 +33,23 @@ class VnSearchNotifier extends Notifier<VnListState> {
     ref.listen<String>(searchScreenQueryProvider, (previous, next) {
       _requestGeneration++;
       _debounceTimer?.cancel();
+      state = VnListState.initial().copyWith(isLoading: true);
       _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+        _debounceTimer = null;
         resetAndFetch();
       });
     });
 
-    ref.listen<bool>(
-      settingsProvider.select((settings) => settings.disableExplicitContent),
-      (previous, next) {
-        _requestGeneration++;
-        Future.microtask(() => resetAndFetch());
-      },
+    ref.listen(searchOptionsProvider, (_, _) => resetAndFetch());
+    ref.listen(
+      settingsProvider.select(
+        (settings) => (
+          settings.disableExplicitContent,
+          settings.spoilerLevel,
+          settings.blurSexualContent,
+        ),
+      ),
+      (_, _) => resetAndFetch(),
     );
 
     ref.onDispose(() {
@@ -53,13 +60,17 @@ class VnSearchNotifier extends Notifier<VnListState> {
   }
 
   Future<void> fetchVns() async {
-    if (state.isLoading || state.isLoadMore || !state.hasMore) {
+    if (_debounceTimer != null ||
+        state.isLoading ||
+        state.isLoadMore ||
+        !state.hasMore) {
       return;
     }
 
-    final query = ref.read(searchScreenQueryProvider);
+    final query = ref.read(searchScreenQueryProvider).trim();
+    final options = ref.read(searchOptionsProvider);
 
-    if (query.trim().isEmpty) {
+    if (query.isEmpty && options.filters == defaultSearchOptions.filters) {
       return;
     }
 
@@ -74,15 +85,19 @@ class VnSearchNotifier extends Notifier<VnListState> {
 
     final currentPage = state.page;
     final repository = ref.read(publicVnRepositoryProvider);
-    final disableExplicitContent = ref.read(
-      settingsProvider.select((settings) => settings.disableExplicitContent),
-    );
+    final settings = ref.read(settingsProvider);
 
     try {
       final response = await repository.searchVisualNovels(
         query: query,
         page: currentPage,
-        disableExplicitContentFilter: disableExplicitContent,
+        disableExplicitContentFilter: settings.disableExplicitContent,
+        filters: options.filters.buildApiFilters(
+          spoilerLevel: settings.spoilerLevel,
+          hideSexualContent: settings.blurSexualContent,
+        ),
+        sort: options.sort.field,
+        reverse: options.sort.descending,
       );
 
       if (requestGeneration != _requestGeneration) {
@@ -113,6 +128,8 @@ class VnSearchNotifier extends Notifier<VnListState> {
   }
 
   Future<void> resetAndFetch() async {
+    _debounceTimer?.cancel();
+    _debounceTimer = null;
     _requestGeneration++;
     state = VnListState.initial();
     await fetchVns();

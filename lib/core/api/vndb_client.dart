@@ -1,12 +1,19 @@
+import 'dart:math';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../vn/models/visual_novel.dart';
+import '../../vn/models/vn_character.dart';
+import '../../vn/models/vndb_catalog.dart';
 import '../../vn/utils/vndb_safe_content_filter.dart';
+
+part 'vndb_discovery_client.dart';
 
 class VndbClient {
   static const String _baseUrl = 'https://api.vndb.org/kana';
   final Dio _dio;
+  final Map<bool, int> _randomIdCeilings = {};
 
   VndbClient({
     Dio? dio,
@@ -58,11 +65,10 @@ class VndbClient {
       'developers{id,name,original},'
       'tags{id,name,spoiler,rating,category},'
       'screenshots{url,dims,thumbnail,sexual,violence},'
-      'relations{id,relation,relation_official,title,alttitle,image{url,dims,sexual,violence},rating},'
-      'va{character{id,name,image{url,sexual,violence},vns{id,role}}}';
+      'relations{id,relation,relation_official,title,alttitle,image{url,dims,sexual,violence},rating}';
 
   static const String _characterFields =
-      'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,role,spoiler},traits{id,name,spoiler}';
+      'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,role,spoiler},traits{id,name,group_name,sexual,spoiler}';
 
   /// Helper to send generic POST query to VNDB /vn endpoint
   Future<Map<String, dynamic>> _postVnQuery(Map<String, dynamic> body) async {
@@ -215,18 +221,25 @@ class VndbClient {
     required String query,
     required int page,
     int resultsPerPage = 15,
+    List<dynamic> filters = const [],
+    String sort = 'searchrank',
+    bool reverse = false,
     bool disableExplicitContentFilter = false,
   }) async {
+    final predicates = <List<dynamic>>[
+      if (query.isNotEmpty) ['search', '=', query],
+      ...filters.cast<List<dynamic>>(),
+    ];
+    final hasSearchRank = sort == 'searchrank' && query.isNotEmpty;
+
     final body = {
       'filters': applyVndbSafeContentFilters(
-        filters: [
-          'search',
-          '=',
-          query,
-        ],
+        filters: _discoveryFilters(predicates),
         disableExplicitContent: disableExplicitContentFilter,
       ),
       'fields': _vnFields,
+      'sort': hasSearchRank || sort != 'searchrank' ? sort : 'title',
+      'reverse': hasSearchRank ? false : reverse,
       'results': resultsPerPage,
       'page': page,
       'count': true,

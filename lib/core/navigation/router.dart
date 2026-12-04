@@ -19,6 +19,13 @@ import '../../vn/models/vn_voice_actor.dart';
 import '../../vn/screens/vn_character/character_screen.dart';
 import '../../vn/providers/vn_providers.dart';
 import 'invalid_route_screen.dart';
+import '../../vn/providers/vndb_discovery_providers.dart';
+import '../../vn/screens/catalog/catalog_directory_screen.dart';
+import '../../vn/screens/catalog/catalog_profile_screen.dart';
+import '../../vn/screens/catalog/catalog_works_screen.dart';
+import '../../vn/screens/vn_detail/random_vn_screen.dart';
+import '../../vn/screens/vn_quotes/vn_quotes_screen.dart';
+import '../../vn/screens/vn_staff_credits/vn_staff_credits_screen.dart';
 
 class ScaffoldWithNavBar extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
@@ -106,6 +113,76 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/filters',
       builder: (context, state) => const FilterScreen(),
+    ),
+    GoRoute(
+      path: '/search/filters',
+      builder: (context, state) => const FilterScreen(forSearch: true),
+    ),
+    GoRoute(
+      path: '/random',
+      builder: (context, state) => const RandomVnScreen(),
+    ),
+    GoRoute(
+      path: '/catalog',
+      builder: (context, state) {
+        final target = state.extra;
+
+        return CatalogDirectoryScreen(
+          target: target is CatalogDirectoryTarget ? target : null,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/catalog-profile',
+      builder: (context, state) {
+        final target = state.extra;
+
+        return target is CatalogProfileId
+            ? CatalogProfileScreen(target: target)
+            : const InvalidRouteScreen(
+                title: 'Entry unavailable',
+                message: 'Open this entry from the VNDB catalog.',
+              );
+      },
+    ),
+    GoRoute(
+      path: '/catalog-works',
+      builder: (context, state) {
+        final request = state.extra;
+
+        return request is CatalogWorksTarget
+            ? CatalogWorksScreen(request: request)
+            : const InvalidRouteScreen(
+                title: 'Entry unavailable',
+                message: 'Open a profile from the VNDB catalog.',
+              );
+      },
+    ),
+    GoRoute(
+      path: '/staff-credits',
+      builder: (context, state) {
+        final vnId = state.extra;
+
+        return vnId is String
+            ? VnStaffCreditsScreen(vnId: vnId)
+            : const InvalidRouteScreen(
+                title: 'Visual novel unavailable',
+                message: 'Open staff credits from a visual novel.',
+              );
+      },
+    ),
+    GoRoute(
+      path: '/quotes',
+      builder: (context, state) {
+        final vnId = state.extra;
+
+        return vnId is String
+            ? VnQuotesScreen(vnId: vnId)
+            : const InvalidRouteScreen(
+                title: 'Visual novel unavailable',
+                message: 'Open quotes from a visual novel.',
+              );
+      },
     ),
     GoRoute(
       path: '/home/create-filter',
