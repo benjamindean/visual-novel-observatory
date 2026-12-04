@@ -35,11 +35,12 @@ class HomeSliverAppBar extends StatelessWidget {
         ),
       ),
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: 'Random visual novel',
-          icon: const Icon(Icons.shuffle_rounded),
+          icon: Icons.shuffle_rounded,
           onPressed: () => context.push('/random'),
         ),
+        const SizedBox(width: 8),
         if (tab.isCustom)
           AppIconButton(
             icon: Icons.edit_rounded,

@@ -13,6 +13,10 @@ class CatalogProfileSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final language = entry.lang;
+    final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: context.appTextSecondary,
+      height: 1.5,
+    );
     final metadata = [
       if (entry.original case final String original when original != entry.name)
         original,
@@ -38,13 +42,14 @@ class CatalogProfileSummary extends StatelessWidget {
       children: [
         if (metadata.isNotEmpty)
           Text(
-            metadata.join(' • '),
-            style: TextStyle(color: context.appTextSecondary),
+            metadata.join(' \u2022 '),
+            style: textStyle,
           ),
         if (entry.description case final String description
             when description.trim().isNotEmpty)
-          SpoilerText(text: description),
-        if (aliases.isNotEmpty) Text('Also known as: ${aliases.join(', ')}'),
+          SpoilerText(text: description, style: textStyle),
+        if (aliases.isNotEmpty)
+          Text('Also known as ${aliases.join(', ')}', style: textStyle),
       ],
     );
   }

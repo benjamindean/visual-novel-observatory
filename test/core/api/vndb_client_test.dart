@@ -95,37 +95,41 @@ void main() {
     );
   });
 
-  test('search combines text with a single nested release filter', () async {
-    adapter.enqueueJson({'results': [], 'more': false});
-    final client = VndbClient(dio: dio);
-    final releaseFilter = [
-      'release',
-      '=',
-      [
-        'and',
-        ['lang', '=', 'en'],
-        ['platform', '=', 'swi'],
-      ],
-    ];
+  test(
+    'character browsing omits placeholder names and keeps real names',
+    () async {
+      adapter.enqueueJson({
+        'results': [
+          for (final (id, name) in [
+            ('c1', '???'),
+            ('c2', 'Unknown'),
+            ('c3', 'N/A'),
+            ('c4', 'Na'),
+            ('c5', '一ノ瀬'),
+            ('c6', '2B'),
+            ('c7', '？？？'),
+          ])
+            {
+              'id': id,
+              'name': name,
+              'vns': [
+                {'id': 'v17', 'role': 'side', 'spoiler': 0},
+              ],
+            },
+        ],
+        'more': true,
+      });
+      final client = VndbClient(dio: dio);
 
-    await client.searchVisualNovels(
-      query: 'Ever17',
-      filters: [releaseFilter],
-      sort: 'rating',
-      reverse: true,
-      page: 1,
-    );
+      final result = await client.getCharacters(
+        spoilerLevel: 0,
+        disableExplicitContent: false,
+      );
 
-    final body = adapter.requests.single.data as Map<String, dynamic>;
-
-    expect(body['filters'], [
-      'and',
-      ['search', '=', 'Ever17'],
-      releaseFilter,
-    ]);
-    expect(body['sort'], 'rating');
-    expect(body['reverse'], isTrue);
-  });
+      expect(result.entries.map((entry) => entry.id), ['c4', 'c5', 'c6']);
+      expect(result.hasMore, isTrue);
+    },
+  );
 
   test(
     'cast includes unvoiced characters and checks the requested VN spoiler',

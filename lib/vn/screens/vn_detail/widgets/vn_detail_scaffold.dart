@@ -14,10 +14,11 @@ import '../../../widgets/tags_section.dart';
 import '../../../widgets/vndb_source_note.dart';
 import 'vn_detail_actions.dart';
 import 'vn_cast_section.dart';
-import 'vn_catalog_actions.dart';
+import 'vn_staff_credits_link.dart';
 import 'vn_detail_status_notice.dart';
 import 'vn_relations_section.dart';
 import 'vn_releases_section.dart';
+import 'vn_quotes_section.dart';
 
 class VnDetailScaffold extends StatelessWidget {
   const VnDetailScaffold({super.key, required this.vn});
@@ -113,6 +114,7 @@ class VnDetailScaffold extends StatelessWidget {
                   ],
                 ),
               ),
+              VnCastSection(vnId: vn.id),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -121,9 +123,9 @@ class VnDetailScaffold extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        VnCastSection(vnId: vn.id),
                         VnReleasesSection(vnId: vn.id),
-                        VnCatalogActions(vn: vn),
+                        VnStaffCreditsLink(vnId: vn.id),
+                        VnQuotesSection(vnId: vn.id),
                       ],
                     ),
                   ),

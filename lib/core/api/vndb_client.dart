@@ -7,6 +7,7 @@ import '../../vn/models/visual_novel.dart';
 import '../../vn/models/vn_character.dart';
 import '../../vn/models/vndb_catalog.dart';
 import '../../vn/utils/vndb_safe_content_filter.dart';
+import '../../vn/utils/vndb_character_name.dart';
 
 part 'vndb_discovery_client.dart';
 
@@ -221,25 +222,16 @@ class VndbClient {
     required String query,
     required int page,
     int resultsPerPage = 15,
-    List<dynamic> filters = const [],
-    String sort = 'searchrank',
-    bool reverse = false,
     bool disableExplicitContentFilter = false,
   }) async {
-    final predicates = <List<dynamic>>[
-      if (query.isNotEmpty) ['search', '=', query],
-      ...filters.cast<List<dynamic>>(),
-    ];
-    final hasSearchRank = sort == 'searchrank' && query.isNotEmpty;
-
     final body = {
       'filters': applyVndbSafeContentFilters(
-        filters: _discoveryFilters(predicates),
+        filters: ['search', '=', query],
         disableExplicitContent: disableExplicitContentFilter,
       ),
       'fields': _vnFields,
-      'sort': hasSearchRank || sort != 'searchrank' ? sort : 'title',
-      'reverse': hasSearchRank ? false : reverse,
+      'sort': 'searchrank',
+      'reverse': false,
       'results': resultsPerPage,
       'page': page,
       'count': true,

@@ -126,6 +126,7 @@ extension VndbDiscoveryClient on VndbClient {
     return (
       entries: response.entries
           .map(VnCharacter.fromJson)
+          .where((character) => hasNamedCharacter(character.name))
           .where(
             (character) => character.vns.any(
               (appearance) =>
@@ -203,6 +204,7 @@ extension VndbDiscoveryClient on VndbClient {
       sort: 'score',
       reverse: true,
       page: page,
+      results: 5,
     );
 
     return (

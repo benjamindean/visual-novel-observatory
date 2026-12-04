@@ -445,25 +445,6 @@ final hasActiveHomeFiltersProvider = Provider<bool>((ref) {
   return !filters.isEmpty;
 });
 
-typedef SearchOptions = ({VnFilterState filters, VnSortState sort});
-
-const defaultSearchOptions = (
-  filters: VnFilterState(minRating: 0, minVotes: 0),
-  sort: VnSortState(field: 'searchrank', descending: false),
-);
-
-class SearchOptionsNotifier extends Notifier<SearchOptions> {
-  @override
-  SearchOptions build() => defaultSearchOptions;
-
-  void update(SearchOptions options) => state = options;
-}
-
-final searchOptionsProvider =
-    NotifierProvider<SearchOptionsNotifier, SearchOptions>(
-      SearchOptionsNotifier.new,
-    );
-
 class VnSortState {
   final String field;
   final bool descending;

@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_catalog.dart';
 import '../../../providers/vndb_discovery_providers.dart';
+import '../../../widgets/detail_section_status.dart';
+import '../../../widgets/detail_section_title.dart';
 import '../../../widgets/spoiler_text.dart';
 
 class CharacterVoiceActors extends ConsumerWidget {
@@ -11,60 +14,67 @@ class CharacterVoiceActors extends ConsumerWidget {
     super.key,
     required this.vnId,
     required this.characterId,
+    this.isInAppearance = false,
   });
 
   final String vnId;
   final String characterId;
+  final bool isInAppearance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = novelCreditsProvider(vnId);
+    final credits = ref.watch(provider);
+    final voices = credits.asData?.value.voices.where(
+      (credit) => credit.character.id == characterId && credit.staff != null,
+    );
 
-    return ref
-        .watch(provider)
-        .when(
-          data: (credits) {
-            final voices = credits.voices.where(
-              (credit) =>
-                  credit.character.id == characterId && credit.staff != null,
-            );
+    if (voices?.isEmpty == true) {
+      return const SizedBox.shrink();
+    }
 
-            if (voices.isEmpty) {
-              return const SizedBox.shrink();
-            }
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 20),
-                Text(
-                  'Voice actors',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                for (final voice in voices)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(voice.staff!.name),
-                    subtitle: voice.note == null
-                        ? null
-                        : SpoilerText(text: voice.note!),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push(
-                      '/catalog-profile',
-                      extra: (kind: CatalogKind.staff, id: voice.staff!.id),
+    return Padding(
+      padding: EdgeInsets.only(top: isInAppearance ? 12 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          if (!isInAppearance) const DetailSectionTitle('Voice actors'),
+          if (voices == null)
+            DetailSectionStatus(
+              message: credits.hasError
+                  ? 'Could not load voice actors.'
+                  : 'Loading voice actors',
+              onRetry: credits.hasError ? () => ref.invalidate(provider) : null,
+            )
+          else
+            Material(
+              color: context.appSurface,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final voice in voices)
+                    ListTile(
+                      leading: Icon(
+                        Icons.mic_none_rounded,
+                        color: context.appAccentTeal,
+                      ),
+                      title: Text(voice.staff!.name),
+                      subtitle: voice.note == null
+                          ? null
+                          : SpoilerText(text: voice.note!),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(
+                        '/catalog-profile',
+                        extra: (kind: CatalogKind.staff, id: voice.staff!.id),
+                      ),
                     ),
-                  ),
-              ],
-            );
-          },
-          loading: () => const Padding(
-            padding: EdgeInsets.only(top: 16),
-            child: LinearProgressIndicator(),
-          ),
-          error: (_, _) => TextButton(
-            onPressed: () => ref.invalidate(provider),
-            child: const Text('Retry voice actors'),
-          ),
-        );
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

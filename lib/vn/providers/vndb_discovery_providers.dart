@@ -17,9 +17,10 @@ typedef CatalogBrowseQuery = ({
 });
 
 typedef CatalogProfileId = ({CatalogKind kind, String id});
+typedef CatalogBrowsePage = ({List<CatalogEntry> entries, int? nextPage});
 
 final catalogDirectoryProvider = FutureProvider.autoDispose
-    .family<CatalogPage<CatalogEntry>, CatalogBrowseQuery>((
+    .family<CatalogBrowsePage, CatalogBrowseQuery>((
       ref,
       request,
     ) async {
@@ -27,33 +28,50 @@ final catalogDirectoryProvider = FutureProvider.autoDispose
       final settings = ref.watch(discoverySettingsProvider);
 
       if (request.kind == CatalogKind.character) {
-        final page = await client.getCharacters(
-          query: request.query,
-          traitId: request.traitId,
-          staffId: request.staffId,
-          spoilerLevel: settings.spoilerLevel,
-          disableExplicitContent: settings.disableExplicitContent,
-          page: request.page,
-        );
+        // Skip empty pages after filtering placeholders or hidden characters.
+        var sourcePage = request.page;
 
-        return (
-          entries: [
-            for (final character in page.entries)
-              CatalogEntry(
-                id: character.id,
-                name: character.name,
-                original: character.original,
-              ),
-          ],
-          hasMore: page.hasMore,
-        );
+        while (true) {
+          final page = await client.getCharacters(
+            query: request.query,
+            traitId: request.traitId,
+            staffId: request.staffId,
+            spoilerLevel: settings.spoilerLevel,
+            disableExplicitContent: settings.disableExplicitContent,
+            page: sourcePage,
+          );
+
+          if (page.entries.isNotEmpty ||
+              !page.hasMore ||
+              sourcePage >= request.page + 3 ||
+              !ref.mounted) {
+            return (
+              entries: [
+                for (final character in page.entries)
+                  CatalogEntry(
+                    id: character.id,
+                    name: character.name,
+                    original: character.original,
+                  ),
+              ],
+              nextPage: page.hasMore ? sourcePage + 1 : null,
+            );
+          }
+
+          sourcePage++;
+        }
       }
 
-      return client.getCatalogEntries(
+      final page = await client.getCatalogEntries(
         request.kind,
         query: request.query,
         page: request.page,
         hideSexualContent: settings.blurSexualContent,
+      );
+
+      return (
+        entries: page.entries,
+        nextPage: page.hasMore ? request.page + 1 : null,
       );
     });
 

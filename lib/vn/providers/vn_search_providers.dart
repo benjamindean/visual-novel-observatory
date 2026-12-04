@@ -8,7 +8,6 @@ import '../../core/storage/app_storage.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/visual_novel.dart';
 import 'vn_core_providers.dart';
-import 'vn_filter_providers.dart';
 import 'vn_list_providers.dart';
 import '../../core/utils/error_utils.dart';
 
@@ -40,15 +39,8 @@ class VnSearchNotifier extends Notifier<VnListState> {
       });
     });
 
-    ref.listen(searchOptionsProvider, (_, _) => resetAndFetch());
     ref.listen(
-      settingsProvider.select(
-        (settings) => (
-          settings.disableExplicitContent,
-          settings.spoilerLevel,
-          settings.blurSexualContent,
-        ),
-      ),
+      settingsProvider.select((settings) => settings.disableExplicitContent),
       (_, _) => resetAndFetch(),
     );
 
@@ -68,9 +60,8 @@ class VnSearchNotifier extends Notifier<VnListState> {
     }
 
     final query = ref.read(searchScreenQueryProvider).trim();
-    final options = ref.read(searchOptionsProvider);
 
-    if (query.isEmpty && options.filters == defaultSearchOptions.filters) {
+    if (query.isEmpty) {
       return;
     }
 
@@ -92,12 +83,6 @@ class VnSearchNotifier extends Notifier<VnListState> {
         query: query,
         page: currentPage,
         disableExplicitContentFilter: settings.disableExplicitContent,
-        filters: options.filters.buildApiFilters(
-          spoilerLevel: settings.spoilerLevel,
-          hideSexualContent: settings.blurSexualContent,
-        ),
-        sort: options.sort.field,
-        reverse: options.sort.descending,
       );
 
       if (requestGeneration != _requestGeneration) {

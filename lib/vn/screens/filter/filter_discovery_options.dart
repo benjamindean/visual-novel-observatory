@@ -4,8 +4,6 @@ import '../../../theme/app_theme.dart';
 import '../../providers/vn_filter_providers.dart';
 import 'filter_chip_row.dart';
 import 'filter_languages_tile.dart';
-import 'filter_section_header.dart';
-import 'filter_tags_tile.dart';
 
 class FilterDiscoveryOptions extends StatelessWidget {
   const FilterDiscoveryOptions({
@@ -19,18 +17,25 @@ class FilterDiscoveryOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelStyle = context.theme.textTheme.labelLarge?.copyWith(
+      color: context.appTextSecondary,
+      fontWeight: FontWeight.w700,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FilterSectionHeader(title: 'Original Language'),
+        Text('Original Language', style: labelStyle),
+        const SizedBox(height: 8),
         FilterLanguagesTile(
           selectedLanguages: filters.originalLanguages,
           onLanguagesChanged: (languages) {
             onChanged(filters.copyWith(originalLanguages: languages));
           },
         ),
-        const SizedBox(height: 20),
-        const FilterSectionHeader(title: 'Release Type'),
+        const SizedBox(height: 16),
+        Text('Release Type', style: labelStyle),
+        const SizedBox(height: 8),
         FilterChipRow<String>(
           items: const {
             'complete': 'Complete',
@@ -42,7 +47,7 @@ class FilterDiscoveryOptions extends StatelessWidget {
             filters.copyWith(releaseTypes: types),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Material(
           color: context.colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
@@ -50,7 +55,7 @@ class FilterDiscoveryOptions extends StatelessWidget {
           child: SwitchListTile(
             title: const Text('Match the same release'),
             subtitle: const Text(
-              'Language and platform must match one edition.',
+              'Match release language, platform and type together.',
             ),
             value: filters.matchSameRelease,
             onChanged: (value) => onChanged(
@@ -58,15 +63,6 @@ class FilterDiscoveryOptions extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 20),
-        const FilterSectionHeader(title: 'Exclude Tags'),
-        FilterTagsTile(
-          selectedTags: filters.excludedTags,
-          onTagsChanged: (tags) {
-            onChanged(filters.copyWith(excludedTags: tags));
-          },
-        ),
-        const SizedBox(height: 20),
       ],
     );
   }

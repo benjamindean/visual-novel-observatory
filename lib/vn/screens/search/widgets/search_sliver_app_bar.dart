@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../providers/vn_providers.dart';
 import '../../../widgets/app_settings_button.dart';
+import '../../../widgets/app_icon_button.dart';
 
 class SearchSliverAppBar extends ConsumerWidget {
   const SearchSliverAppBar({super.key});
@@ -36,18 +37,14 @@ class SearchSliverAppBar extends ConsumerWidget {
         ),
       ),
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: 'Browse VNDB catalog',
-          icon: const Icon(Icons.category_outlined),
+          icon: Icons.category_outlined,
           onPressed: () => context.push('/catalog'),
         ),
-        IconButton(
-          tooltip: 'Search filters',
-          icon: const Icon(Icons.tune_rounded),
-          onPressed: () => context.push('/search/filters'),
-        ),
+        const SizedBox(width: 8),
         const AppSettingsButton(),
-        const SizedBox(width: 12),
+        const SizedBox(width: 20),
       ],
     );
   }

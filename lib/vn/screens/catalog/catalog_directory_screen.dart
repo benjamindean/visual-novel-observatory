@@ -1,15 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
-import '../../models/vn_character.dart';
-import '../../models/vn_voice_actor.dart';
 import '../../models/vndb_catalog.dart';
-import '../../providers/vndb_discovery_providers.dart';
-import 'widgets/catalog_page_view.dart';
+import '../../widgets/app_search_input.dart';
+import 'widgets/catalog_directory_results.dart';
+import 'widgets/catalog_tab_bar.dart';
 
 typedef CatalogDirectoryTarget = ({
   String title,
@@ -17,23 +14,19 @@ typedef CatalogDirectoryTarget = ({
   String? staffId,
 });
 
-class CatalogDirectoryScreen extends ConsumerStatefulWidget {
+class CatalogDirectoryScreen extends StatefulWidget {
   const CatalogDirectoryScreen({super.key, this.target});
 
   final CatalogDirectoryTarget? target;
 
   @override
-  ConsumerState<CatalogDirectoryScreen> createState() =>
-      CatalogDirectoryScreenState();
+  State<CatalogDirectoryScreen> createState() => CatalogDirectoryScreenState();
 }
 
-class CatalogDirectoryScreenState
-    extends ConsumerState<CatalogDirectoryScreen> {
-  CatalogKind _kind = CatalogKind.character;
+class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
   final _controller = TextEditingController();
   Timer? _debounce;
   String _query = '';
-  int _page = 1;
 
   @override
   void dispose() {
@@ -43,111 +36,67 @@ class CatalogDirectoryScreenState
   }
 
   void _search(String text) {
+    final query = text.trim();
+
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () {
-      setState(() {
-        _query = text.trim();
-        _page = 1;
-      });
+      setState(() => _query = query);
     });
-  }
-
-  void _open(CatalogEntry entry) {
-    switch (_kind) {
-      case CatalogKind.character:
-        context.push(
-          '/character',
-          extra: VnVoiceActorAssociation(
-            character: VnCharacter(
-              id: entry.id,
-              name: entry.name,
-              original: entry.original,
-            ),
-          ),
-        );
-      case CatalogKind.tag:
-        context.push(
-          '/tag-list',
-          extra: {'tagId': entry.id, 'tagName': entry.name},
-        );
-      case CatalogKind.trait || CatalogKind.staff || CatalogKind.producer:
-        context.push(
-          '/catalog-profile',
-          extra: (kind: _kind, id: entry.id),
-        );
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final target = widget.target;
-    final provider = catalogDirectoryProvider((
-      kind: _kind,
-      query: _query,
-      traitId: target?.traitId,
-      staffId: target?.staffId,
-      page: _page,
-    ));
-    final result = ref.watch(provider);
 
-    return Scaffold(
-      backgroundColor: context.appBackground,
-      appBar: AppBar(title: Text(target?.title ?? 'VNDB Catalog')),
-      body: Column(
-        children: [
-          if (target == null)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                spacing: 8,
-                children: [
-                  for (final kind in CatalogKind.values)
-                    ChoiceChip(
-                      label: Text(kind.label),
-                      selected: kind == _kind,
-                      onSelected: (_) {
-                        _debounce?.cancel();
-                        setState(() {
-                          _kind = kind;
-                          _query = _controller.text.trim();
-                          _page = 1;
-                        });
-                      },
-                    ),
-                ],
+    return DefaultTabController(
+      length: CatalogKind.values.length,
+      child: Scaffold(
+        backgroundColor: context.appBackground,
+        appBar: AppBar(
+          title: Text(target?.title ?? 'VNDB Catalog'),
+          backgroundColor: context.appBackground,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            children: [
+              if (target == null) const CatalogTabBar(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                child: AppSearchInput(
+                  controller: _controller,
+                  hintText: target == null
+                      ? 'Search catalog...'
+                      : 'Search characters...',
+                  onChanged: _search,
+                ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              controller: _controller,
-              decoration: InputDecoration(
-                hintText: 'Search ${_kind.label.toLowerCase()}',
-                prefixIcon: const Icon(Icons.search_rounded),
+              Expanded(
+                child: target == null
+                    ? TabBarView(
+                        children: [
+                          for (final kind in CatalogKind.values)
+                            CatalogDirectoryResults(
+                              key: ValueKey((kind, _query)),
+                              kind: kind,
+                              query: _query,
+                            ),
+                        ],
+                      )
+                    : CatalogDirectoryResults(
+                        key: ValueKey(_query),
+                        kind: CatalogKind.character,
+                        query: _query,
+                        traitId: target.traitId,
+                        staffId: target.staffId,
+                      ),
               ),
-              onChanged: _search,
-            ),
+            ],
           ),
-          Expanded(
-            child: CatalogPageView<CatalogEntry>(
-              result: result,
-              page: _page,
-              onPageChanged: (page) => setState(() => _page = page),
-              onRetry: () => ref.invalidate(provider),
-              itemBuilder: (context, entry) {
-                final subtitle = entry.groupName ?? entry.original;
-
-                return ListTile(
-                  title: Text(entry.name),
-                  subtitle: subtitle == null ? null : Text(subtitle),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _open(entry),
-                );
-              },
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

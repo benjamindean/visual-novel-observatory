@@ -35,7 +35,7 @@ class FilterSortRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(entry.value),
-                  if (isSelected && entry.key != 'searchrank') ...[
+                  if (isSelected) ...[
                     const SizedBox(width: 4),
                     Icon(
                       isDescending
@@ -49,9 +49,7 @@ class FilterSortRow extends StatelessWidget {
               ),
               selected: isSelected,
               onSelected: (_) {
-                if (entry.key == 'searchrank') {
-                  onChanged(entry.key, false);
-                } else if (isSelected) {
+                if (isSelected) {
                   // Toggle direction on re-tap
                   onChanged(entry.key, !isDescending);
                 } else {

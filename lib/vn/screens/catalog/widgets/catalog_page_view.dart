@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/error_utils.dart';
+import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_catalog.dart';
 
 class CatalogPageView<T> extends StatelessWidget {
@@ -62,10 +63,17 @@ class CatalogPageView<T> extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
+            )
+          else
+            const SafeArea(top: false, child: SizedBox.shrink()),
         ],
       ),
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => Center(
+        child: CircularProgressIndicator(
+          color: context.appAccentTeal,
+          semanticsLabel: 'Loading results',
+        ),
+      ),
       error: (error, _) => CatalogLoadError(
         error: error,
         onRetry: onRetry,

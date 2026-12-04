@@ -249,17 +249,13 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
                             });
                           },
                         ),
+                        const SizedBox(height: 16),
+                        FilterDiscoveryOptions(
+                          filters: _discovery,
+                          onChanged: (filters) =>
+                              setState(() => _discovery = filters),
+                        ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 12.0),
-                  HomeFilterFormSection(
-                    title: 'Release and Tag Filters',
-                    icon: Icons.filter_alt_outlined,
-                    child: FilterDiscoveryOptions(
-                      filters: _discovery,
-                      onChanged: (filters) =>
-                          setState(() => _discovery = filters),
                     ),
                   ),
                   const SizedBox(height: 12.0),
@@ -351,6 +347,25 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
                           onTagsChanged: (tags) {
                             setState(() {
                               _selectedTags = tags;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Exclude Tags',
+                          style: context.theme.textTheme.labelLarge?.copyWith(
+                            color: context.appTextSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        FilterTagsTile(
+                          selectedTags: _discovery.excludedTags,
+                          onTagsChanged: (tags) {
+                            setState(() {
+                              _discovery = _discovery.copyWith(
+                                excludedTags: tags,
+                              );
                             });
                           },
                         ),

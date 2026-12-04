@@ -1,65 +1,76 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/app_theme.dart';
 import '../../../models/vn_character.dart';
 import '../../../models/vn_screenshot.dart';
-import 'character_detail_avatar.dart';
+import '../../../widgets/character_portrait.dart';
 
 class CharacterHeaderSection extends StatelessWidget {
   const CharacterHeaderSection({
     super.key,
     required this.character,
+    required this.role,
     required this.shouldBlur,
   });
 
   final VnCharacter character;
+  final String? role;
   final bool shouldBlur;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final original = character.original;
+    final role = this.role;
+    final imageUrl = character.imageUrl;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 16,
       children: [
-        GestureDetector(
-          onTap: character.imageUrl != null && !shouldBlur
-              ? () => _openImage(context)
-              : null,
-          child: CharacterDetailAvatar(
-            imageUrl: character.imageUrl,
-            shouldBlur: shouldBlur,
-            size: 128,
+        if (imageUrl != null)
+          Material(
+            color: context.appSurface,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: shouldBlur ? null : () => _openImage(context, imageUrl),
+              child: CharacterPortrait(
+                imageUrl: imageUrl,
+                shouldBlur: shouldBlur,
+                width: 104,
+                height: 128,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 16),
         Expanded(
           child: Column(
+            spacing: 4,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 character.name,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: context.appTextPrimary,
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
               ),
-              if (character.original != null &&
-                  character.original!.isNotEmpty) ...[
-                const SizedBox(height: 6),
+              if (original != null &&
+                  original.isNotEmpty &&
+                  original != character.name)
                 Text(
-                  character.original!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: context.appAccentTeal,
-                    fontWeight: FontWeight.w600,
+                  original,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: context.appTextSecondary,
+                    fontStyle: FontStyle.italic,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
+              if (role != null)
+                Text(
+                  role,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: context.appTextSecondary,
+                  ),
+                ),
             ],
           ),
         ),
@@ -67,13 +78,13 @@ class CharacterHeaderSection extends StatelessWidget {
     );
   }
 
-  void _openImage(BuildContext context) {
+  void _openImage(BuildContext context, String imageUrl) {
     context.push(
       '/gallery',
       extra: {
         'screenshots': [
           VnScreenshot(
-            url: character.imageUrl!,
+            url: imageUrl,
             sexual: character.imageSexual,
             violence: character.imageViolence,
           ),
