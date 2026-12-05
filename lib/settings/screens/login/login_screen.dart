@@ -1,4 +1,5 @@
 import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/content_bottom_padding.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,8 +90,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         scrolledUnderElevation: 0,
       ),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            contentBottomPadding(context),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../theme/app_theme.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -75,10 +76,10 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
         topRight: Radius.circular(24.0),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.only(
-          top: 16.0,
-          bottom: MediaQuery.of(context).padding.bottom,
+          top: 16,
+          bottom: contentBottomPadding(context),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -221,7 +222,6 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                 ),
               ),
             ],
-            const SizedBox(height: 24.0),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../models/vn_release.dart';
 import 'vn_release_tile.dart';
 
@@ -22,7 +23,7 @@ class VnReleasesSheet extends StatelessWidget {
           ? '1 release'
           : '${releases.length} releases',
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        padding: EdgeInsets.fromLTRB(20, 0, 20, contentBottomPadding(context)),
         itemCount: releases.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) => VnReleaseTile(

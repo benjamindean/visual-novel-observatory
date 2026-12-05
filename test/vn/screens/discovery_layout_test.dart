@@ -6,8 +6,10 @@ import 'package:visual_novel_observatory/vn/models/vn_character.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
 import 'package:visual_novel_observatory/core/widgets/app_bottom_sheet.dart';
+import 'package:visual_novel_observatory/core/widgets/app_pagination.dart';
 import 'package:visual_novel_observatory/vn/providers/search_category_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/search/search_screen.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_character/widgets/character_detail_content.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/character_preview_card.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_quotes_section.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/characters_section.dart';
@@ -66,6 +68,9 @@ void main() {
   ) async {
     var requests = 0;
 
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    addTearDown(tester.view.resetPadding);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -78,10 +83,14 @@ void main() {
             requests++;
 
             return (
-              entries: const [
-                VnQuote(id: 'q1', quote: 'An example quote', score: 2),
+              entries: [
+                VnQuote(
+                  id: 'q${request.$2}',
+                  quote: request.$2 == 1 ? 'An example quote' : 'Second page',
+                  score: 2,
+                ),
               ],
-              hasMore: false,
+              hasMore: request.$2 == 1,
             );
           }),
         ],
@@ -107,11 +116,99 @@ void main() {
     expect(find.text('Details below quotes'), findsOneWidget);
 
     expect(find.byType(AppListSheet), findsOneWidget);
+    expect(find.byType(AppPagination), findsOneWidget);
+    expect(find.text('Page 1'), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.byType(ListView)).dy,
+      tester.getBottomLeft(find.byType(AppListSheet)).dy,
+    );
+    expect(
+      tester.widget<AppPagination>(find.byType(AppPagination)).onPrevious,
+      isNull,
+    );
+
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 2'), findsOneWidget);
+    expect(find.text('Second page'), findsOneWidget);
+    expect(
+      tester.widget<AppPagination>(find.byType(AppPagination)).onNext,
+      isNull,
+    );
+
+    await tester.tap(find.byTooltip('Previous page'));
+    await tester.pumpAndSettle();
+    expect(find.text('An example quote'), findsOneWidget);
+
     await tester.fling(find.text('Quotes').last, const Offset(0, 340), 2200);
     await tester.pumpAndSettle();
 
     expect(find.byType(AppListSheet), findsNothing);
     expect(find.text('An example quote'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('expanded character traits stay open when scrolling back', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            () => TestSettingsNotifier(SettingsState()),
+          ),
+          visibleCharacterAppearancesProvider.overrideWith(
+            (ref, request) async => [
+              for (var index = 1; index <= 30; index++)
+                VnCharacterVn(id: 'v$index', title: 'Novel $index'),
+            ],
+          ),
+        ],
+        child: testMaterialApp(
+          CharacterDetailContent(
+            character: VnCharacter(
+              id: 'c1',
+              name: 'Coco',
+              traits: [
+                for (var index = 0; index < 65; index++)
+                  VnCharacterTrait(
+                    id: 'i$index',
+                    name: 'Character trait $index',
+                    spoiler: 0,
+                  ),
+              ],
+            ),
+            staff: null,
+            vnId: null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('59 more'));
+    await tester.pumpAndSettle();
+
+    final scroll = find.byType(Scrollable);
+    final position = tester.state<ScrollableState>(scroll).position;
+    final bottom = position.maxScrollExtent;
+
+    position.jumpTo(bottom);
+    await tester.pumpAndSettle();
+    await tester.drag(scroll, const Offset(0, 180));
+    await tester.pumpAndSettle();
+
+    expect(position.pixels, lessThan(bottom));
+    expect(position.maxScrollExtent, closeTo(bottom, 1));
+
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+
+    expect(find.text('59 more'), findsNothing);
+    expect(find.text('Show less'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

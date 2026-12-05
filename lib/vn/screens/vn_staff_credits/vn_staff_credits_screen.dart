@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/content_bottom_padding.dart';
 import '../../constants/vndb_languages.dart';
 import '../../models/vndb_catalog.dart';
 import '../../providers/vndb_discovery_providers.dart';
@@ -50,47 +51,50 @@ class VnStaffCreditsList extends ConsumerWidget {
             final ids = groups.keys.toList()
               ..sort((a, b) => (a ?? -1).compareTo(b ?? -1));
 
-            return ListView.builder(
-              padding: const EdgeInsets.only(bottom: 24),
-              itemCount: ids.length,
-              itemBuilder: (context, index) {
-                final id = ids[index];
-                final edition = editions[id];
-                final language = edition?.lang;
-                final label = id == null
-                    ? 'Original credits'
-                    : edition?.name ?? 'Edition $id';
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+              child: Column(
+                children: ids.indexed.map((entry) {
+                  final (index, id) = entry;
+                  final edition = editions[id];
+                  final language = edition?.lang;
 
-                return ExpansionTile(
-                  title: Text(label),
-                  initiallyExpanded: index == 0,
-                  subtitle: language == null
-                      ? null
-                      : Text(vndbLanguageById(language)?.label ?? language),
-                  children: [
-                    for (final credit in groups[id]!)
-                      ListTile(
-                        title: Text(credit.person.name),
-                        subtitle: SpoilerText(
-                          text: [
-                            _roleLabels[credit.role] ?? credit.role,
-                            if (credit.note case final String note
-                                when note.isNotEmpty)
-                              note,
-                          ].join(' • '),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => context.push(
-                          '/catalog-profile',
-                          extra: (
-                            kind: CatalogKind.staff,
-                            id: credit.person.id,
+                  return ExpansionTile(
+                    key: ValueKey(id),
+                    title: Text(
+                      id == null
+                          ? 'Original credits'
+                          : edition?.name ?? 'Edition $id',
+                    ),
+                    initiallyExpanded: index == 0,
+                    subtitle: language == null
+                        ? null
+                        : Text(vndbLanguageById(language)?.label ?? language),
+                    children: [
+                      for (final credit in groups[id]!)
+                        ListTile(
+                          title: Text(credit.person.name),
+                          subtitle: SpoilerText(
+                            text: [
+                              _roleLabels[credit.role] ?? credit.role,
+                              if (credit.note case final String note
+                                  when note.isNotEmpty)
+                                note,
+                            ].join(' • '),
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => context.push(
+                            '/catalog-profile',
+                            extra: (
+                              kind: CatalogKind.staff,
+                              id: credit.person.id,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                }).toList(),
+              ),
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),

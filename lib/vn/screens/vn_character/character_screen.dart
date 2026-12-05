@@ -30,6 +30,7 @@ class CharacterScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: character.when(
           data: (data) => CharacterDetailContent(
             character: data,

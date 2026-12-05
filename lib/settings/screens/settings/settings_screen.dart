@@ -1,4 +1,5 @@
 import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/content_bottom_padding.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,7 +83,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 32),
           const Center(child: VndbSourceNote()),
-          const SizedBox(height: 48),
+          SizedBox(height: contentBottomPadding(context)),
         ],
       ),
     );

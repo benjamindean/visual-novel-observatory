@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/error_utils.dart';
+import '../../../../core/widgets/app_paged_view.dart';
+import '../../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_catalog.dart';
 
@@ -33,62 +35,44 @@ class CatalogPageView<T> extends StatelessWidget {
     final data = result.asData?.value;
     final hasMore = data?.hasMore ?? false;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              key: ValueKey(page),
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                ?header,
-                if (data != null && data.entries.isNotEmpty)
-                  SliverList.builder(
-                    itemCount: data.entries.length,
-                    itemBuilder: (context, index) =>
-                        itemBuilder(context, data.entries[index]),
-                  )
-                else
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: result.when(
-                      skipLoadingOnRefresh: false,
-                      skipLoadingOnReload: false,
-                      data: (_) => Center(child: Text(emptyMessage)),
-                      loading: () => Center(
-                        child: CircularProgressIndicator(
-                          color: context.appAccentTeal,
-                          semanticsLabel: 'Loading results',
-                        ),
-                      ),
-                      error: (error, _) => CatalogLoadError(
-                        error: error,
-                        onRetry: onRetry,
-                      ),
+    return AppPagedView(
+      page: page,
+      hasNextPage: hasMore,
+      onPageChanged: onPageChanged,
+      bottomInset: bottomInset,
+      builder: (context, bottomPadding) => CustomScrollView(
+        key: ValueKey(page),
+        primary: false,
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          ?header,
+          if (data != null && data.entries.isNotEmpty) ...[
+            SliverList.builder(
+              itemCount: data.entries.length,
+              itemBuilder: (context, index) =>
+                  itemBuilder(context, data.entries[index]),
+            ),
+            SliverBottomPadding(height: bottomPadding),
+          ] else
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: bottomPadding),
+                child: result.when(
+                  skipLoadingOnRefresh: false,
+                  skipLoadingOnReload: false,
+                  data: (_) => Center(child: Text(emptyMessage)),
+                  loading: () => Center(
+                    child: CircularProgressIndicator(
+                      color: context.appAccentTeal,
+                      semanticsLabel: 'Loading results',
                     ),
                   ),
-              ],
-            ),
-          ),
-          if (data != null && (page > 1 || hasMore))
-            SafeArea(
-              top: false,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    tooltip: 'Previous page',
-                    icon: const Icon(Icons.chevron_left_rounded),
-                    onPressed: page > 1 ? () => onPageChanged(page - 1) : null,
+                  error: (error, _) => CatalogLoadError(
+                    error: error,
+                    onRetry: onRetry,
                   ),
-                  Text('Page $page'),
-                  IconButton(
-                    tooltip: 'Next page',
-                    icon: const Icon(Icons.chevron_right_rounded),
-                    onPressed: hasMore ? () => onPageChanged(page + 1) : null,
-                  ),
-                ],
+                ),
               ),
             ),
         ],

@@ -119,6 +119,7 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
             top: 16,
             left: 16,
             child: SafeArea(
+              bottom: false,
               child: CircleAvatar(
                 backgroundColor: Colors.black45,
                 radius: 24,

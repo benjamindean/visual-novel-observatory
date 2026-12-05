@@ -30,6 +30,7 @@ class CatalogProfileScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: profile.when(
           skipLoadingOnReload: false,
           data: (entry) => entry == null

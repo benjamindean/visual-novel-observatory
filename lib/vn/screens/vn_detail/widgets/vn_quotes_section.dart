@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../settings/providers/settings_provider.dart';
-import '../../../../theme/app_theme.dart';
 import 'vn_quote_list.dart';
+import 'vn_sheet_link.dart';
 
 class VnQuotesSection extends ConsumerWidget {
   const VnQuotesSection({super.key, required this.vnId});
@@ -21,27 +21,15 @@ class VnQuotesSection extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Material(
-        color: context.appSurface,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          leading: Icon(
-            Icons.format_quote_rounded,
-            color: context.appAccentTeal,
-          ),
-          title: const Text('Quotes'),
-          subtitle: const Text('May contain spoilers'),
-          trailing: const Icon(Icons.keyboard_arrow_up_rounded),
-          onTap: () => showAppBottomSheet<void>(
-            context,
-            builder: (context) => AppListSheet(
-              title: 'Quotes',
-              child: VnQuoteList(vnId: vnId),
-            ),
-          ),
+    return VnSheetLink(
+      icon: Icons.format_quote_rounded,
+      title: 'Quotes',
+      subtitle: 'May contain spoilers',
+      onTap: () => showAppBottomSheet<void>(
+        context,
+        builder: (context) => AppListSheet(
+          title: 'Quotes',
+          child: VnQuoteList(vnId: vnId),
         ),
       ),
     );

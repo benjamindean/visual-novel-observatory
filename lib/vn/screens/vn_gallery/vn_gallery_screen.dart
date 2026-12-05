@@ -5,6 +5,7 @@ import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/content_bottom_padding.dart';
 import 'widgets/vn_gallery_image_page.dart';
 import '../../models/vn_screenshot.dart';
 import '../../utils/vndb_content_sensitivity.dart';
@@ -240,11 +241,13 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
                           : Curves.easeOut,
                       child: SafeArea(
                         top: false,
-                        bottom: true,
+                        bottom: false,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16.0,
-                            vertical: 16.0,
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            16,
+                            16,
+                            contentBottomPadding(context, spacing: 16),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,

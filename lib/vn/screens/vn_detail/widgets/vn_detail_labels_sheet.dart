@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../theme/app_theme.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -86,8 +87,8 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsets.only(
-          top: 16.0,
-          bottom: MediaQuery.of(context).padding.bottom,
+          top: 16,
+          bottom: contentBottomPadding(context),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -144,6 +145,7 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
 
                 return ListView.builder(
                   shrinkWrap: true,
+                  padding: EdgeInsets.zero,
                   physics: const BouncingScrollPhysics(),
                   itemCount: filteredLabels.length,
                   itemBuilder: (context, index) {
@@ -207,7 +209,6 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 24.0),
           ],
         ),
       ),

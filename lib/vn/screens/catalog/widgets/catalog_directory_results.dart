@@ -59,7 +59,8 @@ class CatalogDirectoryResultsState
       onPageChanged: (page) => setState(() {
         if (page < _pageStarts.length) {
           _pageStarts.removeLast();
-        } else if (result.asData?.value.nextPage case final int next) {
+        } else if (result.asData?.value.nextPage case final int next
+            when page > _pageStarts.length) {
           _pageStarts.add(next);
         }
       }),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../providers/search_category_providers.dart';
 
@@ -24,7 +25,12 @@ class SearchCategoryButton extends ConsumerWidget {
           builder: (context) => AppListSheet(
             title: 'Search for',
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: EdgeInsets.fromLTRB(
+                8,
+                0,
+                8,
+                contentBottomPadding(context),
+              ),
               children: [
                 for (final category in SearchCategory.values)
                   ListTile(

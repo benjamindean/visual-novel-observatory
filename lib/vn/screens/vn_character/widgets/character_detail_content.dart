@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../settings/providers/settings_provider.dart';
 import '../../../models/vn_character.dart';
 import '../../../models/vn_staff.dart';
@@ -67,32 +68,36 @@ class CharacterDetailContent extends ConsumerWidget {
         (character.original?.isNotEmpty == true &&
             character.original != character.name);
 
-    return ListView(
+    // Keep expanded sections mounted as they move outside the viewport.
+    return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-      children: [
-        if (hasHeader)
-          CharacterHeaderSection(
-            character: character,
-            role: role == null ? null : VnCharacterVn.roleLabel(role),
-            shouldBlur: shouldBlur,
-          ),
-        if (facts.isNotEmpty) ...[
-          if (hasHeader) const SizedBox(height: 24),
-          CharacterFactGrid(facts: facts),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, contentBottomPadding(context)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (hasHeader)
+            CharacterHeaderSection(
+              character: character,
+              role: role == null ? null : VnCharacterVn.roleLabel(role),
+              shouldBlur: shouldBlur,
+            ),
+          if (facts.isNotEmpty) ...[
+            if (hasHeader) const SizedBox(height: 24),
+            CharacterFactGrid(facts: facts),
+          ],
+          if (description.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            CharacterAboutSection(description: description),
+          ],
+          if (vnId case final String id)
+            CharacterVoiceActors(vnId: id, characterId: character.id),
+          if (traits.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            CharacterTraitsSection(traits: traits),
+          ],
+          CharacterAppearances(characterId: character.id, currentVnId: vnId),
         ],
-        if (description.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          CharacterAboutSection(description: description),
-        ],
-        if (vnId case final String id)
-          CharacterVoiceActors(vnId: id, characterId: character.id),
-        if (traits.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          CharacterTraitsSection(traits: traits),
-        ],
-        CharacterAppearances(characterId: character.id, currentVnId: vnId),
-      ],
+      ),
     );
   }
 }

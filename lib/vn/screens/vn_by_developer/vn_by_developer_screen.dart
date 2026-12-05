@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../theme/app_theme.dart';
 import '../../providers/vn_providers.dart';
 import '../../widgets/vn_card.dart';
+import '../../../core/widgets/content_bottom_padding.dart';
+import '../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../core/widgets/sliver_loading_indicator.dart';
 
 class VnByDeveloperScreen extends ConsumerStatefulWidget {
@@ -146,12 +148,7 @@ class _VnByDeveloperScreenState extends ConsumerState<VnByDeveloperScreen> {
               )
             else ...[
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  32,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -172,6 +169,7 @@ class _VnByDeveloperScreenState extends ConsumerState<VnByDeveloperScreen> {
                 ),
               ),
               if (listState.hasMore) const SliverLoadingIndicator(),
+              SliverBottomPadding(height: contentBottomPadding(context)),
             ],
           ],
         ),

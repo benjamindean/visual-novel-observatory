@@ -8,6 +8,8 @@ import '../../providers/vn_providers.dart';
 import 'widgets/tag_profile_header.dart';
 import '../../widgets/vn_card.dart';
 import '../../../theme/app_theme.dart';
+import '../../../core/widgets/content_bottom_padding.dart';
+import '../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../core/widgets/sliver_loading_indicator.dart';
 
 class VnByTagScreen extends ConsumerStatefulWidget {
@@ -138,12 +140,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
               )
             else ...[
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  32,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -164,6 +161,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
                 ),
               ),
               if (listState.hasMore) const SliverLoadingIndicator(),
+              SliverBottomPadding(height: contentBottomPadding(context)),
             ],
           ],
         ),

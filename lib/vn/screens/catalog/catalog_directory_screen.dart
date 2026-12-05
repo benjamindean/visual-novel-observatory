@@ -59,6 +59,7 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Column(
           children: [
             Padding(
