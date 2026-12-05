@@ -5,11 +5,14 @@ import '../api/vndb_cache_interceptor.dart';
 const vndbConnectionMessage =
     'Connection failed. Please check your internet connection and try again.';
 
-String cleanErrorMessage(dynamic error) {
-  final String errorString = error.toString();
+bool isConnectionFailure(Object error) {
+  if (error is DioException) {
+    return isVndbConnectionError(error);
+  }
 
-  if ((error is DioException && isVndbConnectionError(error)) ||
-      errorString.contains('Failed host lookup') ||
+  final errorString = error.toString();
+
+  return errorString.contains('Failed host lookup') ||
       errorString.contains('SocketException') ||
       errorString.contains('connection error') ||
       errorString.contains('took longer than') ||
@@ -17,9 +20,15 @@ String cleanErrorMessage(dynamic error) {
       errorString.contains('Network is unreachable') ||
       errorString.contains('DioExceptionType.connectionTimeout') ||
       errorString.contains('DioExceptionType.receiveTimeout') ||
-      errorString.contains('DioExceptionType.sendTimeout')) {
+      errorString.contains('DioExceptionType.sendTimeout');
+}
+
+String cleanErrorMessage(Object error) {
+  if (isConnectionFailure(error)) {
     return vndbConnectionMessage;
   }
+
+  final errorString = error.toString();
 
   if (errorString.contains('401') ||
       errorString.contains('Unauthorized') ||

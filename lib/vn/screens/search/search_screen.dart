@@ -38,8 +38,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  bool _handleScrollNotification(ScrollNotification notification) {
-    if (notification.metrics.axis != Axis.vertical ||
+  bool _handleScrollNotification(ScrollUpdateNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axis != Axis.vertical ||
+        (notification.scrollDelta ?? 0) <= 0 ||
         ref.read(searchCategoryProvider) != SearchCategory.novels) {
       return false;
     }
@@ -70,7 +72,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       backgroundColor: context.appBackground,
       body: Stack(
         children: [
-          NotificationListener<ScrollNotification>(
+          NotificationListener<ScrollUpdateNotification>(
             onNotification: _handleScrollNotification,
             child: const SearchBody(),
           ),

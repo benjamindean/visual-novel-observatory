@@ -1,6 +1,12 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/core/api/network_notice_provider.dart';
+import 'package:visual_novel_observatory/vn/models/vn_release.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_releases_providers.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_cast_section.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_releases_section.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/vn_character.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
@@ -17,6 +23,70 @@ import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/characters
 import '../../helpers/test_harness.dart';
 
 void main() {
+  testWidgets('failed cast and releases wait for their own Retry buttons', (
+    tester,
+  ) async {
+    final offline = DioException.connectionError(
+      requestOptions: RequestOptions(path: '/kana'),
+      reason: 'Offline',
+    );
+    var castRequests = 0;
+    var releaseRequests = 0;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: retryVndbProvider,
+        overrides: [
+          settingsProvider.overrideWith(
+            () => TestSettingsNotifier(SettingsState()),
+          ),
+          novelCastProvider.overrideWith((ref, id) async {
+            if (++castRequests == 1) throw offline;
+
+            return const [VnCharacter(id: 'c1', name: 'Coco')];
+          }),
+          vnReleasesProvider.overrideWith((ref, id) async {
+            if (++releaseRequests == 1) throw offline;
+
+            return const [VnRelease(id: 'r1', title: 'Original edition')];
+          }),
+        ],
+        child: testMaterialApp(
+          const Column(
+            children: [
+              VnCastSection(vnId: 'v17'),
+              VnReleasesSection(vnId: 'v17'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 15));
+
+    expect(find.text('Could not load characters.'), findsOneWidget);
+    expect(find.text('Could not load releases.'), findsOneWidget);
+    expect(find.text('Retry'), findsNWidgets(2));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(castRequests, 1);
+    expect(releaseRequests, 1);
+
+    await tester.tap(find.text('Retry').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Coco'), findsOneWidget);
+    expect(find.text('Could not load releases.'), findsOneWidget);
+    expect(castRequests, 2);
+    expect(releaseRequests, 1);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 release'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    expect(releaseRequests, 2);
+  });
+
   testWidgets('cast scrolls edge to edge and keeps roles aligned', (
     tester,
   ) async {

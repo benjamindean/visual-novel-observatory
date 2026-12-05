@@ -32,8 +32,20 @@ class VnSearchNotifier extends Notifier<VnListState> {
   VnListState build() {
     ref.listen(searchCategoryProvider, (_, _) => resetAndFetch());
     ref.listen<String>(searchScreenQueryProvider, (previous, next) {
+      if (previous?.trim() == next.trim()) {
+        return;
+      }
+
       _requestGeneration++;
       _debounceTimer?.cancel();
+      _debounceTimer = null;
+
+      if (next.trim().isEmpty ||
+          ref.read(searchCategoryProvider) != SearchCategory.novels) {
+        state = VnListState.initial();
+        return;
+      }
+
       state = VnListState.initial().copyWith(isLoading: true);
       _debounceTimer = Timer(const Duration(milliseconds: 500), () {
         _debounceTimer = null;
@@ -58,6 +70,7 @@ class VnSearchNotifier extends Notifier<VnListState> {
         _debounceTimer != null ||
         state.isLoading ||
         state.isLoadMore ||
+        state.errorMessage != null ||
         !state.hasMore) {
       return;
     }
@@ -88,7 +101,7 @@ class VnSearchNotifier extends Notifier<VnListState> {
         disableExplicitContentFilter: settings.disableExplicitContent,
       );
 
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -103,7 +116,7 @@ class VnSearchNotifier extends Notifier<VnListState> {
         page: currentPage + 1,
       );
     } catch (e) {
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -113,6 +126,11 @@ class VnSearchNotifier extends Notifier<VnListState> {
         errorMessage: cleanErrorMessage(e),
       );
     }
+  }
+
+  Future<void> retry() {
+    state = state.copyWith(errorMessage: null);
+    return fetchVns();
   }
 
   Future<void> resetAndFetch() async {

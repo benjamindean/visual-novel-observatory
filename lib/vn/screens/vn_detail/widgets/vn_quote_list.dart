@@ -75,7 +75,7 @@ class VnQuoteListState extends ConsumerState<VnQuoteList> {
           ],
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => DetailSectionStatus(
+        error: (_, _) => DetailSectionStatus.error(
           message: 'Could not load quotes.',
           onRetry: () => ref.invalidate(provider),
         ),

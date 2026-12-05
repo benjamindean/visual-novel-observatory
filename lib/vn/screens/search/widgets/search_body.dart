@@ -55,7 +55,11 @@ class SearchBody extends ConsumerWidget {
       }).toList();
 
       return matches.isEmpty
-          ? const SearchStatusScrollView(child: SearchNoResults())
+          ? const SearchStatusScrollView(
+              child: SearchErrorView(
+                errorMessage: 'No saved results for this search.',
+              ),
+            )
           : SearchResultsGrid(
               searchState: searchState.copyWith(vns: matches, hasMore: false),
             );

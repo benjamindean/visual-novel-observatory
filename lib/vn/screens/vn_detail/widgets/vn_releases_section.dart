@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../providers/vn_providers.dart';
+import '../../../providers/vn_releases_providers.dart';
+import '../../../widgets/detail_section_status.dart';
 import 'vn_releases_content.dart';
-import 'vn_releases_loading.dart';
 
 class VnReleasesSection extends ConsumerWidget {
   const VnReleasesSection({
@@ -15,15 +15,23 @@ class VnReleasesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final releasesAsync = ref.watch(vnReleasesProvider(vnId));
+    final provider = vnReleasesProvider(vnId);
+    final releases = ref.watch(provider);
 
-    return releasesAsync.when(
-      data: (releases) => VnReleasesContent(
-        vnId: vnId,
-        releases: releases,
+    return releases.when(
+      skipLoadingOnRefresh: false,
+      data: (releases) => VnReleasesContent(vnId: vnId, releases: releases),
+      loading: () => const Padding(
+        padding: EdgeInsets.only(bottom: 24),
+        child: DetailSectionStatus.loading(message: 'Loading releases'),
       ),
-      loading: () => const VnReleasesLoading(),
-      error: (error, stackTrace) => const SizedBox.shrink(),
+      error: (_, _) => Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: DetailSectionStatus.error(
+          message: 'Could not load releases.',
+          onRetry: () => ref.invalidate(provider),
+        ),
+      ),
     );
   }
 }

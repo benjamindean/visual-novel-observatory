@@ -23,6 +23,7 @@ class VndbClient {
     String? token,
     VndbReadCache? readCache,
     void Function()? onConnectionFailure,
+    void Function()? onNetworkResponse,
   }) : _readCache = token == null ? readCache : null,
        _dio =
            dio ??
@@ -42,32 +43,37 @@ class VndbClient {
       VndbCacheInterceptor(
         cache: _readCache,
         onConnectionFailure: onConnectionFailure,
+        onNetworkResponse: onNetworkResponse,
       ),
     );
-    _dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) {
-          debugPrint('--> ${options.method} ${options.uri}');
+    if (kDebugMode) {
+      _dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            debugPrint('--> ${options.method} ${options.uri}');
 
-          return handler.next(options);
-        },
-        onResponse: (response, handler) {
-          debugPrint(
-            '<-- [${response.statusCode}] ${response.requestOptions.method} ${response.requestOptions.uri}',
-          );
+            return handler.next(options);
+          },
+          onResponse: (response, handler) {
+            debugPrint(
+              '<-- [${response.statusCode}] ${response.requestOptions.method} ${response.requestOptions.uri}',
+            );
 
-          return handler.next(response);
-        },
-        onError: (dioError, handler) {
-          debugPrint(
-            '<-- ERROR: ${dioError.message} for ${dioError.requestOptions.method} ${dioError.requestOptions.uri}',
-          );
+            return handler.next(response);
+          },
+          onError: (dioError, handler) {
+            debugPrint(
+              '<-- ERROR: ${dioError.message} for ${dioError.requestOptions.method} ${dioError.requestOptions.uri}',
+            );
 
-          return handler.next(dioError);
-        },
-      ),
-    );
+            return handler.next(dioError);
+          },
+        ),
+      );
+    }
   }
+
+  void close() => _dio.close(force: true);
 
   // VN fields for list queries and detail screens.
   static const String _vnFields =
@@ -82,74 +88,27 @@ class VndbClient {
   static const String _characterFields =
       'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,role,spoiler},traits{id,name,group_name,sexual,spoiler}';
 
-  /// Helper to send generic POST query to VNDB /vn endpoint
-  Future<Map<String, dynamic>> _postVnQuery(
+  Future<Map<String, dynamic>> _postQuery(
+    String path,
     Map<String, dynamic> body, {
     Options? options,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
-        '/vn',
+        path,
         data: body,
         options: options,
       );
+      final data = response.data;
 
-      if (response.statusCode == 200 && response.data != null) {
-        return response.data!;
-      } else {
-        throw Exception(
-          'Failed to query VNDB API: Code ${response.statusCode}\nBody: ${response.data}',
-        );
+      if (data == null) {
+        throw StateError('VNDB returned an empty response.');
       }
-    } on DioException catch (e) {
-      throw Exception(
-        'Failed to query VNDB API: ${e.message}\nBody: ${e.response?.data}',
-      );
-    }
-  }
 
-  Future<Map<String, dynamic>> _postReleaseQuery(
-    Map<String, dynamic> body,
-  ) async {
-    try {
-      final response = await _dio.post<Map<String, dynamic>>(
-        '/release',
-        data: body,
-      );
-
-      if (response.statusCode == 200 && response.data != null) {
-        return response.data!;
-      } else {
-        throw Exception(
-          'Failed to query VNDB API: Code ${response.statusCode}\nBody: ${response.data}',
-        );
-      }
-    } on DioException catch (e) {
-      throw Exception(
-        'Failed to query VNDB API: ${e.message}\nBody: ${e.response?.data}',
-      );
-    }
-  }
-
-  Future<Map<String, dynamic>> _postCharacterQuery(
-    Map<String, dynamic> body,
-  ) async {
-    try {
-      final response = await _dio.post<Map<String, dynamic>>(
-        '/character',
-        data: body,
-      );
-
-      if (response.statusCode == 200 && response.data != null) {
-        return response.data!;
-      } else {
-        throw Exception(
-          'Failed to query VNDB API: Code ${response.statusCode}\nBody: ${response.data}',
-        );
-      }
-    } on DioException catch (e) {
-      throw Exception(
-        'Failed to query VNDB API: ${e.message}\nBody: ${e.response?.data}',
+      return data;
+    } on DioException catch (error) {
+      throw error.copyWith(
+        message: 'Failed to query VNDB API at $path: ${error.message}',
       );
     }
   }
@@ -170,7 +129,9 @@ class VndbClient {
         );
       }
     } on DioException catch (e) {
-      throw Exception('Invalid API token or connection error: ${e.message}');
+      if (isVndbConnectionError(e)) rethrow;
+
+      throw Exception('Invalid API token: ${e.message}');
     }
   }
 
@@ -190,7 +151,7 @@ class VndbClient {
       'fields': _vnFields,
       'results': 1,
     };
-    final data = await _postVnQuery(body);
+    final data = await _postQuery('/vn', body);
     final results = data['results'] as List? ?? [];
 
     if (results.isEmpty) {
@@ -206,7 +167,7 @@ class VndbClient {
       'fields': _characterFields,
       'results': 1,
     };
-    final data = await _postCharacterQuery(body);
+    final data = await _postQuery('/character', body);
     final results = data['results'] as List? ?? [];
 
     if (results.isEmpty) {
@@ -229,7 +190,7 @@ class VndbClient {
       'results': 100,
     };
 
-    final data = await _postReleaseQuery(body);
+    final data = await _postQuery('/release', body);
     final results = data['results'] as List? ?? [];
 
     return results.map((e) => e as Map<String, dynamic>).toList();
@@ -255,7 +216,7 @@ class VndbClient {
       'count': true,
     };
 
-    final data = await _postVnQuery(body);
+    final data = await _postQuery('/vn', body);
 
     final results = data['results'] as List? ?? [];
 
@@ -295,7 +256,7 @@ class VndbClient {
       'count': true,
     };
 
-    final data = await _postVnQuery(body);
+    final data = await _postQuery('/vn', body);
 
     final results = data['results'] as List? ?? [];
 
@@ -333,7 +294,7 @@ class VndbClient {
       'count': true,
     };
 
-    final data = await _postVnQuery(body);
+    final data = await _postQuery('/vn', body);
 
     final results = data['results'] as List? ?? [];
 
@@ -379,7 +340,8 @@ class VndbClient {
       'count': true,
     };
 
-    final data = await _postVnQuery(
+    final data = await _postQuery(
+      '/vn',
       body,
       options: Options(
         extra: {
@@ -397,7 +359,7 @@ class VndbClient {
   }
 
   List<VisualNovel> readCachedVisualNovels(String key) {
-    final results = _readCache?.read(key)?.data['results'];
+    final results = _readCache?.read(key)?['results'];
     if (results is! List) {
       return const [];
     }

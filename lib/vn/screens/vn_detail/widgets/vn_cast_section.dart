@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../providers/vndb_discovery_providers.dart';
-import 'characters_section.dart';
 import '../../../widgets/detail_section_status.dart';
 import '../../../widgets/detail_section_title.dart';
+import 'characters_section.dart';
 
 class VnCastSection extends ConsumerWidget {
   const VnCastSection({super.key, required this.vnId});
@@ -33,12 +33,13 @@ class VnCastSection extends ConsumerWidget {
         spacing: 12,
         children: [
           const DetailSectionTitle('Characters'),
-          DetailSectionStatus(
-            message: cast.hasError
-                ? 'Could not load characters.'
-                : 'Loading characters',
-            onRetry: cast.hasError ? () => ref.invalidate(provider) : null,
-          ),
+          if (cast.hasError && !cast.isLoading)
+            DetailSectionStatus.error(
+              message: 'Could not load characters.',
+              onRetry: () => ref.invalidate(provider),
+            )
+          else
+            const DetailSectionStatus.loading(message: 'Loading characters'),
         ],
       ),
     );

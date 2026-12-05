@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:visual_novel_observatory/core/api/network_notice_provider.dart';
 import 'package:visual_novel_observatory/core/api/vndb_client.dart';
 import 'package:visual_novel_observatory/core/api/vndb_read_cache.dart';
 
@@ -280,6 +282,42 @@ void main() {
     expect(fallback['vns'], hasLength(1));
     expect(connectionFailures, 1);
     expect(client.readCachedVisualNovels('home:unfiltered'), isEmpty);
+  });
+
+  test('one notice per outage and cache hits do not signal recovery', () async {
+    final container = ProviderContainer.test(retry: retryVndbProvider);
+    final notices = <bool>[];
+    final monitor = container.read(networkNoticeProvider.notifier);
+    final client = VndbClient(
+      dio: dio,
+      readCache: VndbReadCache(),
+      onConnectionFailure: monitor.reportFailure,
+      onNetworkResponse: monitor.reportResponse,
+    );
+
+    container.listen(
+      networkNoticeProvider,
+      (_, offline) => notices.add(offline),
+    );
+
+    adapter.enqueueJson({'results': []});
+    await client.getQuotes('v17', 1);
+
+    adapter.failConnection = true;
+    await expectLater(client.getCredits('v17'), throwsA(isA<DioException>()));
+    await client.getQuotes('v17', 1);
+    await expectLater(client.getReleases('v17'), throwsA(isA<DioException>()));
+
+    expect(notices, [true]);
+
+    adapter.failConnection = false;
+    adapter.enqueueJson({'results': []});
+    await client.getReleases('v17');
+
+    adapter.failConnection = true;
+    await expectLater(client.getCredits('v18'), throwsA(isA<DioException>()));
+
+    expect(notices, [true, false, true]);
   });
 
   test('details reports a missing visual novel', () async {

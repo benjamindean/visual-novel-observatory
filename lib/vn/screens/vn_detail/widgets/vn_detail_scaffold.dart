@@ -71,8 +71,7 @@ class VnDetailScaffold extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // Synopsis Section (Expandable description)
-                  if (vn.description != null &&
-                      vn.description!.isNotEmpty) ...[
+                  if (vn.description != null && vn.description!.isNotEmpty) ...[
                     SynopsisSection(description: vn.description!),
                     const SizedBox(height: 24),
                   ],

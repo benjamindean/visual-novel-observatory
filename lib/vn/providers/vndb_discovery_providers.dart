@@ -95,7 +95,14 @@ final catalogProfileProvider = FutureProvider.autoDispose
 final novelCastProvider = FutureProvider.autoDispose
     .family<List<VnCharacter>, String>((ref, vnId) async {
       final client = ref.watch(publicVndbClientProvider);
-      final settings = ref.watch(discoverySettingsProvider);
+      final settings = ref.watch(
+        discoverySettingsProvider.select(
+          (settings) => (
+            spoilerLevel: settings.spoilerLevel,
+            disableExplicitContent: settings.disableExplicitContent,
+          ),
+        ),
+      );
       final characters = <VnCharacter>[];
       var page = 1;
       var hasMore = true;
@@ -128,7 +135,14 @@ final visibleCharacterAppearancesProvider = FutureProvider.autoDispose
     .family<List<VnCharacterVn>, (String, String?)>((ref, request) async {
       final (characterId, currentVnId) = request;
       final client = ref.watch(publicVndbClientProvider);
-      final settings = ref.watch(discoverySettingsProvider);
+      final settings = ref.watch(
+        discoverySettingsProvider.select(
+          (settings) => (
+            spoilerLevel: settings.spoilerLevel,
+            disableExplicitContent: settings.disableExplicitContent,
+          ),
+        ),
+      );
       final character = await ref.watch(
         vnCharacterProvider(characterId).future,
       );

@@ -84,17 +84,34 @@ class CatalogSearchRecents extends Notifier<List<CatalogEntry>> {
     ];
 
     state = entries;
-    await AppStorage.mainBox.put(
-      key,
-      jsonEncode(entries.map((entry) => entry.toJson()).toList()),
-    );
+    try {
+      await AppStorage.mainBox.put(
+        key,
+        jsonEncode(entries.map((entry) => entry.toJson()).toList()),
+      );
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not save recent catalog items.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   Future<void> clear() async {
     final key = _key(ref.read(discoverySettingsProvider));
 
     state = const [];
-    await AppStorage.mainBox.delete(key);
+
+    try {
+      await AppStorage.mainBox.delete(key);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not clear recent catalog items.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 }
 

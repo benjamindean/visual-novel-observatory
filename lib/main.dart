@@ -20,6 +20,7 @@ void main() async {
 
   runApp(
     const ProviderScope(
+      retry: retryVndbProvider,
       child: VisualNovelObservatoryApp(),
     ),
   );
@@ -51,8 +52,8 @@ class VisualNovelObservatoryApp extends ConsumerWidget {
       ),
     );
 
-    ref.listen(networkNoticeProvider, (_, notice) {
-      if (notice != null) {
+    ref.listen(networkNoticeProvider, (wasOffline, isOffline) {
+      if (isOffline && wasOffline != true) {
         final messenger = _messengerKey.currentState;
 
         messenger?.hideCurrentSnackBar();

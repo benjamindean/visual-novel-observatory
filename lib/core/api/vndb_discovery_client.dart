@@ -10,22 +10,14 @@ extension VndbDiscoveryClient on VndbClient {
     int page = 1,
     int results = 30,
   }) async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/$endpoint',
-      data: {
-        'fields': fields,
-        'filters': filters,
-        'sort': sort,
-        'reverse': reverse,
-        'page': page,
-        'results': results,
-      },
-    );
-    final data = response.data;
-
-    if (data == null) {
-      throw StateError('VNDB returned an empty response.');
-    }
+    final data = await _postQuery('/$endpoint', {
+      'fields': fields,
+      'filters': filters,
+      'sort': sort,
+      'reverse': reverse,
+      'page': page,
+      'results': results,
+    });
 
     return (
       entries: (data['results'] as List<dynamic>).cast<Map<String, dynamic>>(),
@@ -116,7 +108,9 @@ extension VndbDiscoveryClient on VndbClient {
     ];
     final response = await _catalogPage(
       'character',
-      fields: 'name,original,image{url,sexual,violence},vns{id,role,spoiler}',
+      fields: vnId == null
+          ? 'name,original,vns{id,spoiler}'
+          : 'name,original,image{url,sexual,violence},vns{id,role,spoiler}',
       filters: _discoveryFilters(filters),
       sort: query.isEmpty ? 'name' : 'searchrank',
       page: page,

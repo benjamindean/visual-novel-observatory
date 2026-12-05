@@ -46,7 +46,7 @@ class CharacterScreen extends ConsumerWidget {
           error: (_, _) => Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: DetailSectionStatus(
+              child: DetailSectionStatus.error(
                 message: 'Could not load character.',
                 onRetry: () => ref.invalidate(provider),
               ),

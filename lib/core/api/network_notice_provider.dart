@@ -1,21 +1,34 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class NetworkNoticeNotifier extends Notifier<DateTime?> {
+import '../utils/error_utils.dart';
+
+class NetworkNoticeNotifier extends Notifier<bool> {
   @override
-  DateTime? build() => null;
+  bool build() => false;
 
-  void report() {
-    final now = DateTime.now();
-    final lastNotice = state;
+  void reportFailure() => state = true;
 
-    if (lastNotice == null ||
-        now.difference(lastNotice) >= const Duration(seconds: 4)) {
-      state = now;
-    }
-  }
+  void reportResponse() => state = false;
 }
 
-final networkNoticeProvider =
-    NotifierProvider<NetworkNoticeNotifier, DateTime?>(
-      NetworkNoticeNotifier.new,
-    );
+final networkNoticeProvider = NotifierProvider<NetworkNoticeNotifier, bool>(
+  NetworkNoticeNotifier.new,
+);
+
+Duration? retryVndbProvider(int retryCount, Object error) {
+  if (isConnectionFailure(error)) {
+    return null;
+  }
+
+  if (error is DioException) {
+    final status = error.response?.statusCode;
+
+    if (error.type == DioExceptionType.cancel ||
+        (status != null && status >= 400 && status < 500)) {
+      return null;
+    }
+  }
+
+  return ProviderContainer.defaultRetry(retryCount, error);
+}

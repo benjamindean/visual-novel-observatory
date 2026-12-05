@@ -4,22 +4,27 @@ import 'dart:developer' as developer;
 import 'package:crypto/crypto.dart';
 import 'package:hive_ce/hive_ce.dart';
 
-typedef CachedVndbResponse = ({int savedAt, Map<String, dynamic> data});
+typedef _CachedVndbResponse = ({int savedAt, Map<String, dynamic> data});
 
 class VndbReadCache {
   VndbReadCache([this._storage]);
 
   final Box<String>? _storage;
-  final _memory = <String, CachedVndbResponse>{};
+  final _memory = <String, _CachedVndbResponse>{};
   static const _limit = 180;
 
   String _id(String key) => sha256.convert(utf8.encode(key)).toString();
 
-  CachedVndbResponse? read(String key) {
+  Map<String, dynamic>? read(String key, {Duration? maxAge}) {
     final storage = _storage;
+    final oldest = maxAge == null
+        ? 0
+        : DateTime.now().millisecondsSinceEpoch - maxAge.inMilliseconds;
 
     if (storage == null) {
-      return _memory[key];
+      final entry = _memory[key];
+
+      return entry != null && entry.savedAt >= oldest ? entry.data : null;
     }
 
     try {
@@ -28,10 +33,12 @@ class VndbReadCache {
       if (stored != null) {
         final split = stored.indexOf(':');
 
-        return (
-          savedAt: int.parse(stored.substring(0, split)),
-          data: jsonDecode(stored.substring(split + 1)) as Map<String, dynamic>,
-        );
+        final savedAt = int.parse(stored.substring(0, split));
+
+        if (savedAt >= oldest) {
+          return jsonDecode(stored.substring(split + 1))
+              as Map<String, dynamic>;
+        }
       }
     } catch (error, stackTrace) {
       developer.log(

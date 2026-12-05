@@ -25,12 +25,12 @@ class TagProfileHeader extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       child: entry != null
           ? CatalogProfileSummary(entry: entry)
-          : DetailSectionStatus(
-              message: profile.hasError
-                  ? 'Could not load tag details.'
-                  : 'Loading tag details',
-              onRetry: profile.hasError ? () => ref.invalidate(provider) : null,
-            ),
+          : profile.hasError
+          ? DetailSectionStatus.error(
+              message: 'Could not load tag details.',
+              onRetry: () => ref.invalidate(provider),
+            )
+          : const DetailSectionStatus.loading(message: 'Loading tag details'),
     );
   }
 }

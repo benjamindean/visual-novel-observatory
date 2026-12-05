@@ -5,10 +5,15 @@ import 'package:dio/dio.dart';
 import 'vndb_read_cache.dart';
 
 class VndbCacheInterceptor extends Interceptor {
-  VndbCacheInterceptor({this.cache, this.onConnectionFailure});
+  VndbCacheInterceptor({
+    this.cache,
+    this.onConnectionFailure,
+    this.onNetworkResponse,
+  });
 
   final VndbReadCache? cache;
   final void Function()? onConnectionFailure;
+  final void Function()? onNetworkResponse;
 
   static const cacheKeyOption = 'vndbCacheKey';
   static const refreshOption = 'vndbRefresh';
@@ -27,6 +32,7 @@ class VndbCacheInterceptor extends Interceptor {
   String? _key(RequestOptions options) {
     if (cache == null ||
         options.method != 'POST' ||
+        options.headers.containsKey('Authorization') ||
         !_publicQueries.contains(options.path)) {
       return null;
     }
@@ -37,15 +43,17 @@ class VndbCacheInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final key = _key(options);
-    final entry = key == null ? null : cache?.read(key);
-    final now = DateTime.now().millisecondsSinceEpoch;
+    if (options.extra[refreshOption] == true) {
+      handler.next(options);
+      return;
+    }
 
-    if (entry != null &&
-        options.extra[refreshOption] != true &&
-        now - entry.savedAt < _maxAge.inMilliseconds) {
+    final key = _key(options);
+    final entry = key == null ? null : cache?.read(key, maxAge: _maxAge);
+
+    if (entry != null) {
       handler.resolve(
-        Response(requestOptions: options, data: entry.data, statusCode: 200),
+        Response(requestOptions: options, data: entry, statusCode: 200),
       );
       return;
     }
@@ -58,6 +66,8 @@ class VndbCacheInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
+    onNetworkResponse?.call();
+
     final key = _key(response.requestOptions);
     final data = response.data;
 
@@ -82,12 +92,14 @@ class VndbCacheInterceptor extends Interceptor {
         handler.resolve(
           Response(
             requestOptions: err.requestOptions,
-            data: cached.data,
+            data: cached,
             statusCode: 200,
           ),
         );
         return;
       }
+    } else if (err.response != null) {
+      onNetworkResponse?.call();
     }
 
     handler.next(err);

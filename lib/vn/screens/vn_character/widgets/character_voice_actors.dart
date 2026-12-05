@@ -41,12 +41,13 @@ class CharacterVoiceActors extends ConsumerWidget {
         children: [
           if (!isInAppearance) const DetailSectionTitle('Voice actors'),
           if (voices == null)
-            DetailSectionStatus(
-              message: credits.hasError
-                  ? 'Could not load voice actors.'
-                  : 'Loading voice actors',
-              onRetry: credits.hasError ? () => ref.invalidate(provider) : null,
-            )
+            if (credits.hasError)
+              DetailSectionStatus.error(
+                message: 'Could not load voice actors.',
+                onRetry: () => ref.invalidate(provider),
+              )
+            else
+              const DetailSectionStatus.loading(message: 'Loading voice actors')
           else
             Material(
               color: context.appSurface,

@@ -3,10 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_theme.dart';
 
 class DetailSectionStatus extends StatelessWidget {
-  const DetailSectionStatus({
+  const DetailSectionStatus.loading({
     super.key,
     required this.message,
-    this.onRetry,
+  }) : onRetry = null;
+
+  const DetailSectionStatus.error({
+    super.key,
+    required this.message,
+    required VoidCallback this.onRetry,
   });
 
   final String message;

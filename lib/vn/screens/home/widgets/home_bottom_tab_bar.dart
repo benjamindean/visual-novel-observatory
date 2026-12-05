@@ -12,6 +12,8 @@ class HomeBottomTabBar extends ConsumerWidget {
     required this.tabs,
   });
 
+  static const height = 48.0;
+
   final List<HomeTabDefinition> tabs;
 
   @override
@@ -19,6 +21,7 @@ class HomeBottomTabBar extends ConsumerWidget {
     return Material(
       color: context.appSurface,
       child: Container(
+        height: height,
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(

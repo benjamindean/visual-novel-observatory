@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../../core/widgets/sliver_loading_indicator.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../providers/vn_providers.dart';
 import '../../../widgets/detail_section_title.dart';
 import '../../../widgets/vn_card.dart';
+import 'home_bottom_tab_bar.dart';
 import 'home_sliver_app_bar.dart';
 
 class HomeVnTabView extends ConsumerWidget {
@@ -30,9 +32,12 @@ class HomeVnTabView extends ConsumerWidget {
       color: context.appAccentTeal,
       backgroundColor: context.appSurface,
       onRefresh: () => ref.read(provider.notifier).resetAndFetch(),
-      child: NotificationListener<ScrollNotification>(
+      child: NotificationListener<ScrollUpdateNotification>(
         onNotification: (notification) {
-          if (!useRecents &&
+          if (notification.depth == 0 &&
+              notification.metrics.axis == Axis.vertical &&
+              (notification.scrollDelta ?? 0) > 0 &&
+              !useRecents &&
               vns.isNotEmpty &&
               notification.metrics.extentAfter < 200) {
             ref.read(provider.notifier).fetchVns();
@@ -92,6 +97,7 @@ class HomeVnTabView extends ConsumerWidget {
                 ),
               ),
               if (listState.isLoadMore) const SliverLoadingIndicator(),
+              const SliverBottomPadding(height: HomeBottomTabBar.height),
             ],
           ],
         ),

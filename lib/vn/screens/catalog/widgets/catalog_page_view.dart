@@ -92,21 +92,23 @@ class CatalogLoadError extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            cleanErrorMessage(error) == vndbConnectionMessage
-                ? 'No saved results.'
-                : cleanErrorMessage(error),
-            textAlign: TextAlign.center,
-          ),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
-        ],
+  Widget build(BuildContext context) {
+    final message = cleanErrorMessage(error);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message == vndbConnectionMessage ? 'No saved results.' : message,
+              textAlign: TextAlign.center,
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

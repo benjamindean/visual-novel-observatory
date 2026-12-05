@@ -40,14 +40,15 @@ class CharacterAppearances extends ConsumerWidget {
         children: [
           const DetailSectionTitle('Visual novels'),
           if (novels == null)
-            DetailSectionStatus(
-              message: appearances.hasError
-                  ? 'Could not load visual novels.'
-                  : 'Loading visual novels',
-              onRetry: appearances.hasError
-                  ? () => ref.invalidate(provider)
-                  : null,
-            )
+            if (appearances.hasError)
+              DetailSectionStatus.error(
+                message: 'Could not load visual novels.',
+                onRetry: () => ref.invalidate(provider),
+              )
+            else
+              const DetailSectionStatus.loading(
+                message: 'Loading visual novels',
+              )
           else
             Material(
               color: context.appSurface,
