@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/utils/error_utils.dart';
+import '../../../../core/widgets/scrolling_tab_view.dart';
+import '../../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_label.dart';
 import '../../../providers/vn_providers.dart';
@@ -90,6 +92,9 @@ class LibraryTabView extends ConsumerWidget {
                       childCount: vns.length,
                     ),
                   ),
+                ),
+                const SliverBottomPadding(
+                  height: ScrollingTabView.bottomBarHeight,
                 ),
               ],
             ),

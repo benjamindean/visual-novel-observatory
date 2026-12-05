@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/scrolling_tab_view.dart';
 import '../../../models/vndb_label.dart';
+import 'library_bottom_tab_bar.dart';
 import 'library_empty_labels_view.dart';
 import 'library_tab_view.dart';
 
@@ -18,7 +20,8 @@ class LibraryDataView extends StatelessWidget {
       return const LibraryEmptyLabelsView();
     }
 
-    return TabBarView(
+    return ScrollingTabView(
+      bottomBar: LibraryBottomTabBar(activeLabels: activeLabels),
       children: [
         for (final label in activeLabels) LibraryTabView(label: label),
       ],

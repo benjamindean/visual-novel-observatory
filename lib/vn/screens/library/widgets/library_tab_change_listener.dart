@@ -46,8 +46,12 @@ class LibraryTabChangeListenerState extends State<LibraryTabChangeListener> {
 
       if (index >= 0 && index < widget.activeLabels.length) {
         final labelId = widget.activeLabels[index].id;
+        final box = AppStorage.mainBox;
+        const key = 'settings_last_library_label_id';
 
-        AppStorage.mainBox.put('settings_last_library_label_id', labelId);
+        if (box.get(key) != labelId) {
+          box.put(key, labelId);
+        }
       }
     }
   }

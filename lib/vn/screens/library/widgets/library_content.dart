@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/storage/app_storage.dart';
 import '../../../models/vndb_label.dart';
 import '../../../providers/vn_providers.dart';
-import 'library_bottom_tab_bar.dart';
 import 'library_data_view.dart';
 import 'library_label_utils.dart';
 import 'library_loading_view.dart';
@@ -14,10 +13,14 @@ class LibraryContent extends ConsumerWidget {
   const LibraryContent({super.key});
 
   int _initialIndexFor(List<VndbLabel> activeLabels) {
+    if (activeLabels.isEmpty) {
+      return 0;
+    }
+
     final lastLabelId =
         AppStorage.mainBox.get('settings_last_library_label_id') as int?;
 
-    if (lastLabelId == null || activeLabels.isEmpty) {
+    if (lastLabelId == null) {
       return 0;
     }
 
@@ -31,16 +34,15 @@ class LibraryContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final labelsAsync = ref.watch(ulistLabelsProvider);
-    final isLoading = ref.watch(userUlistIsLoadingProvider);
     final activeLabels = filterVisibleLibraryLabels(
       labelsAsync,
     );
-    final initialIndex = _initialIndexFor(activeLabels);
-    final tabKey = ValueKey(activeLabels.map((label) => label.id).join(','));
-
-    if (activeLabels.isEmpty && isLoading) {
+    if (activeLabels.isEmpty && ref.watch(userUlistIsLoadingProvider)) {
       return const LibraryLoadingView();
     }
+
+    final initialIndex = _initialIndexFor(activeLabels);
+    final tabKey = ValueKey(activeLabels.map((label) => label.id).join(','));
 
     return DefaultTabController(
       key: tabKey,
@@ -56,13 +58,6 @@ class LibraryContent extends ConsumerWidget {
               activeLabels: activeLabels,
             ),
           ),
-          bottomNavigationBar: activeLabels.isEmpty
-              ? null
-              : Builder(
-                  builder: (context) {
-                    return LibraryBottomTabBar(activeLabels: activeLabels);
-                  },
-                ),
         ),
       ),
     );
