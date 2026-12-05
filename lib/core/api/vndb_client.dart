@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -6,20 +6,25 @@ import 'package:flutter/foundation.dart';
 import '../../vn/models/visual_novel.dart';
 import '../../vn/models/vn_character.dart';
 import '../../vn/models/vndb_catalog.dart';
-import '../../vn/utils/vndb_safe_content_filter.dart';
 import '../../vn/utils/vndb_character_name.dart';
+import '../../vn/utils/vndb_safe_content_filter.dart';
+import 'vndb_cache_interceptor.dart';
+import 'vndb_read_cache.dart';
 
 part 'vndb_discovery_client.dart';
 
 class VndbClient {
   static const String _baseUrl = 'https://api.vndb.org/kana';
   final Dio _dio;
-  final Map<bool, int> _randomIdCeilings = {};
+  final VndbReadCache? _readCache;
 
   VndbClient({
     Dio? dio,
     String? token,
-  }) : _dio =
+    VndbReadCache? readCache,
+    void Function()? onConnectionFailure,
+  }) : _readCache = token == null ? readCache : null,
+       _dio =
            dio ??
            Dio(
              BaseOptions(
@@ -33,6 +38,12 @@ class VndbClient {
       if (token != null) 'Authorization': 'Token $token',
     };
 
+    _dio.interceptors.add(
+      VndbCacheInterceptor(
+        cache: _readCache,
+        onConnectionFailure: onConnectionFailure,
+      ),
+    );
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -72,9 +83,16 @@ class VndbClient {
       'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,role,spoiler},traits{id,name,group_name,sexual,spoiler}';
 
   /// Helper to send generic POST query to VNDB /vn endpoint
-  Future<Map<String, dynamic>> _postVnQuery(Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> _postVnQuery(
+    Map<String, dynamic> body, {
+    Options? options,
+  }) async {
     try {
-      final response = await _dio.post<Map<String, dynamic>>('/vn', data: body);
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/vn',
+        data: body,
+        options: options,
+      );
 
       if (response.statusCode == 200 && response.data != null) {
         return response.data!;
@@ -345,6 +363,8 @@ class VndbClient {
     String? sort,
     bool reverse = true,
     bool disableExplicitContentFilter = false,
+    String? cacheKey,
+    bool refresh = false,
   }) async {
     final body = {
       'filters': applyVndbSafeContentFilters(
@@ -359,13 +379,40 @@ class VndbClient {
       'count': true,
     };
 
-    final data = await _postVnQuery(body);
+    final data = await _postVnQuery(
+      body,
+      options: Options(
+        extra: {
+          VndbCacheInterceptor.cacheKeyOption: ?cacheKey,
+          if (refresh) VndbCacheInterceptor.refreshOption: true,
+        },
+      ),
+    );
     final results = data['results'] as List? ?? [];
     final vns = _parseVisualNovels(results);
 
     final hasMore = data['more'] as bool? ?? false;
 
     return {'vns': vns, 'hasMore': hasMore};
+  }
+
+  List<VisualNovel> readCachedVisualNovels(String key) {
+    final results = _readCache?.read(key)?.data['results'];
+    if (results is! List) {
+      return const [];
+    }
+
+    try {
+      return _parseVisualNovels(results);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not load cached visual novels.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+
+      return const [];
+    }
   }
 
   Future<List<Map<String, dynamic>>> getUserListLabels() async {

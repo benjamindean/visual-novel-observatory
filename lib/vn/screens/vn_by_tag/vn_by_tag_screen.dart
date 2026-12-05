@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,14 +52,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
         title: Text(widget.tagName),
         backgroundColor: context.appBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: context.appTextPrimary,
-            size: 18,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: const AppBackButton(),
       ),
       body: SafeArea(
         bottom: false,

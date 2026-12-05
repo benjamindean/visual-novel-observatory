@@ -7,6 +7,7 @@ class AppSearchInput extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final String hintText;
   final FocusNode? focusNode;
+  final Widget? trailing;
 
   const AppSearchInput({
     super.key,
@@ -14,6 +15,7 @@ class AppSearchInput extends StatefulWidget {
     required this.onChanged,
     required this.hintText,
     this.focusNode,
+    this.trailing,
   });
 
   @override
@@ -77,13 +79,25 @@ class _AppSearchInputState extends State<AppSearchInput> {
             color: colorScheme.onSurface.withValues(alpha: 0.6),
           ),
           prefixIcon: Icon(Icons.search_rounded, color: colorScheme.primary),
-          suffixIcon: widget.controller.text.isNotEmpty
-              ? IconButton(
-                  icon: Icon(Icons.clear_rounded, color: colorScheme.primary),
-                  onPressed: () {
-                    widget.controller.clear();
-                    widget.onChanged('');
-                  },
+          suffixIcon:
+              widget.controller.text.isNotEmpty || widget.trailing != null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.controller.text.isNotEmpty)
+                      IconButton(
+                        tooltip: 'Clear search',
+                        icon: Icon(
+                          Icons.clear_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        onPressed: () {
+                          widget.controller.clear();
+                          widget.onChanged('');
+                        },
+                      ),
+                    if (widget.trailing case final Widget trailing) trailing,
+                  ],
                 )
               : null,
           filled: true,

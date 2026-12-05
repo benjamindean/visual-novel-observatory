@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../settings/providers/settings_provider.dart';
 import '../../../../theme/app_theme.dart';
 import 'vn_quote_list.dart';
@@ -26,19 +27,21 @@ class VnQuotesSection extends ConsumerWidget {
         color: context.appSurface,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: ExpansionTile(
-          shape: const Border(),
+        child: ListTile(
           leading: Icon(
             Icons.format_quote_rounded,
             color: context.appAccentTeal,
           ),
           title: const Text('Quotes'),
-          subtitle: Text(
-            'May contain spoilers',
-            style: TextStyle(color: context.appTextSecondary),
+          subtitle: const Text('May contain spoilers'),
+          trailing: const Icon(Icons.keyboard_arrow_up_rounded),
+          onTap: () => showAppBottomSheet<void>(
+            context,
+            builder: (context) => AppListSheet(
+              title: 'Quotes',
+              child: VnQuoteList(vnId: vnId),
+            ),
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          children: [VnQuoteList(vnId: vnId)],
         ),
       ),
     );

@@ -14,6 +14,8 @@ class CatalogPageView<T> extends StatelessWidget {
     required this.onRetry,
     required this.itemBuilder,
     this.emptyMessage = 'No results on this page.',
+    this.sliverHeader,
+    this.bottomInset = 0,
   });
 
   final AsyncValue<CatalogPage<T>> result;
@@ -22,29 +24,56 @@ class CatalogPageView<T> extends StatelessWidget {
   final VoidCallback onRetry;
   final Widget Function(BuildContext, T) itemBuilder;
   final String emptyMessage;
+  final Widget? sliverHeader;
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context) {
-    return result.when(
-      skipLoadingOnRefresh: false,
-      skipLoadingOnReload: false,
-      data: (data) => Column(
+    final header = sliverHeader;
+    final data = result.asData?.value;
+    final hasMore = data?.hasMore ?? false;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Column(
         children: [
           Expanded(
-            child: data.entries.isEmpty
-                ? Center(child: Text(emptyMessage))
-                : ListView.builder(
-                    key: ValueKey(page),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+            child: CustomScrollView(
+              key: ValueKey(page),
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                ?header,
+                if (data != null && data.entries.isNotEmpty)
+                  SliverList.builder(
                     itemCount: data.entries.length,
                     itemBuilder: (context, index) =>
                         itemBuilder(context, data.entries[index]),
+                  )
+                else
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: result.when(
+                      skipLoadingOnRefresh: false,
+                      skipLoadingOnReload: false,
+                      data: (_) => Center(child: Text(emptyMessage)),
+                      loading: () => Center(
+                        child: CircularProgressIndicator(
+                          color: context.appAccentTeal,
+                          semanticsLabel: 'Loading results',
+                        ),
+                      ),
+                      error: (error, _) => CatalogLoadError(
+                        error: error,
+                        onRetry: onRetry,
+                      ),
+                    ),
                   ),
+              ],
+            ),
           ),
-          if (page > 1 || data.hasMore)
+          if (data != null && (page > 1 || hasMore))
             SafeArea(
               top: false,
-              minimum: const EdgeInsets.only(bottom: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -57,26 +86,12 @@ class CatalogPageView<T> extends StatelessWidget {
                   IconButton(
                     tooltip: 'Next page',
                     icon: const Icon(Icons.chevron_right_rounded),
-                    onPressed: data.hasMore
-                        ? () => onPageChanged(page + 1)
-                        : null,
+                    onPressed: hasMore ? () => onPageChanged(page + 1) : null,
                   ),
                 ],
               ),
-            )
-          else
-            const SafeArea(top: false, child: SizedBox.shrink()),
+            ),
         ],
-      ),
-      loading: () => Center(
-        child: CircularProgressIndicator(
-          color: context.appAccentTeal,
-          semanticsLabel: 'Loading results',
-        ),
-      ),
-      error: (error, _) => CatalogLoadError(
-        error: error,
-        onRetry: onRetry,
       ),
     );
   }
@@ -99,7 +114,12 @@ class CatalogLoadError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(cleanErrorMessage(error), textAlign: TextAlign.center),
+          Text(
+            cleanErrorMessage(error) == vndbConnectionMessage
+                ? 'No saved results.'
+                : cleanErrorMessage(error),
+            textAlign: TextAlign.center,
+          ),
           TextButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),

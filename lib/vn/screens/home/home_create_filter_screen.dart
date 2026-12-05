@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -57,6 +59,7 @@ class HomeCreateFilterScreenState
       return Scaffold(
         backgroundColor: context.appBackground,
         appBar: AppBar(
+          leading: const AppBackButton(),
           title: const Text('Edit Filter'),
           backgroundColor: context.appBackground,
           elevation: 0,
@@ -71,6 +74,7 @@ class HomeCreateFilterScreenState
     return Scaffold(
       backgroundColor: context.appBackground,
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: Text(isEditing ? 'Edit Filter' : 'New Filter'),
         backgroundColor: context.appBackground,
         elevation: 0,

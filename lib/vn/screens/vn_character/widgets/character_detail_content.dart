@@ -61,18 +61,24 @@ class CharacterDetailContent extends ConsumerWidget {
         )
         .toList();
     final description = character.description?.trim() ?? '';
+    final hasHeader =
+        character.imageUrl != null ||
+        role != null ||
+        (character.original?.isNotEmpty == true &&
+            character.original != character.name);
 
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        CharacterHeaderSection(
-          character: character,
-          role: role == null ? null : VnCharacterVn.roleLabel(role),
-          shouldBlur: shouldBlur,
-        ),
+        if (hasHeader)
+          CharacterHeaderSection(
+            character: character,
+            role: role == null ? null : VnCharacterVn.roleLabel(role),
+            shouldBlur: shouldBlur,
+          ),
         if (facts.isNotEmpty) ...[
-          const SizedBox(height: 24),
+          if (hasHeader) const SizedBox(height: 24),
           CharacterFactGrid(facts: facts),
         ],
         if (description.isNotEmpty) ...[

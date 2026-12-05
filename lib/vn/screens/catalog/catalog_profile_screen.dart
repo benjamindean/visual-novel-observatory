@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +22,7 @@ class CatalogProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: context.appBackground,
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: Text(entry?.name ?? target.kind.label),
         backgroundColor: context.appBackground,
         elevation: 0,

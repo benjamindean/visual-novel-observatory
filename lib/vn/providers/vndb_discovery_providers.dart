@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/vndb_client.dart';
@@ -159,13 +161,22 @@ final novelCreditsProvider = FutureProvider.autoDispose
     });
 
 final novelQuotesProvider = FutureProvider.autoDispose
-    .family<CatalogPage<VnQuote>, (String, int)>((ref, request) {
-      return ref
+    .family<CatalogPage<VnQuote>, (String, int)>((ref, request) async {
+      final result = await ref
           .watch(publicVndbClientProvider)
           .getQuotes(
             request.$1,
             request.$2,
           );
+
+      if (ref.mounted) {
+        final link = ref.keepAlive();
+        final timer = Timer(const Duration(minutes: 15), link.close);
+
+        ref.onDispose(timer.cancel);
+      }
+
+      return result;
     });
 
 final catalogWorksProvider = FutureProvider.autoDispose
@@ -198,15 +209,6 @@ final catalogWorksProvider = FutureProvider.autoDispose
         );
       },
     );
-
-final randomNovelProvider = FutureProvider.autoDispose<VisualNovel>((ref) {
-  final client = ref.watch(publicVndbClientProvider);
-  final hideExplicit = ref.watch(
-    settingsProvider.select((settings) => settings.disableExplicitContent),
-  );
-
-  return client.getRandomNovel(disableExplicitContent: hideExplicit);
-});
 
 final discoverySettingsProvider = Provider((ref) {
   return ref.watch(

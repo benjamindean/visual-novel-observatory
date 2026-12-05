@@ -8,6 +8,7 @@ import '../../core/storage/app_storage.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/visual_novel.dart';
 import 'vn_core_providers.dart';
+import 'search_category_providers.dart';
 import 'vn_list_providers.dart';
 import '../../core/utils/error_utils.dart';
 
@@ -29,6 +30,7 @@ class VnSearchNotifier extends Notifier<VnListState> {
 
   @override
   VnListState build() {
+    ref.listen(searchCategoryProvider, (_, _) => resetAndFetch());
     ref.listen<String>(searchScreenQueryProvider, (previous, next) {
       _requestGeneration++;
       _debounceTimer?.cancel();
@@ -52,7 +54,8 @@ class VnSearchNotifier extends Notifier<VnListState> {
   }
 
   Future<void> fetchVns() async {
-    if (_debounceTimer != null ||
+    if (ref.read(searchCategoryProvider) != SearchCategory.novels ||
+        _debounceTimer != null ||
         state.isLoading ||
         state.isLoadMore ||
         !state.hasMore) {

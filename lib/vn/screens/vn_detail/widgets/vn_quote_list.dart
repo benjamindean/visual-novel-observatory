@@ -28,8 +28,8 @@ class VnQuoteListState extends ConsumerState<VnQuoteList> {
         .watch(provider)
         .when(
           skipLoadingOnRefresh: false,
-          data: (data) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          data: (data) => ListView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
               if (data.entries.isEmpty)
                 const Padding(
@@ -86,7 +86,7 @@ class VnQuoteListState extends ConsumerState<VnQuoteList> {
                 ),
             ],
           ),
-          loading: () => const DetailSectionStatus(message: 'Loading quotes'),
+          loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => DetailSectionStatus(
             message: 'Could not load quotes.',
             onRetry: () => ref.invalidate(provider),

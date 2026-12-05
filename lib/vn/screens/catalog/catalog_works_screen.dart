@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +29,10 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
 
     return Scaffold(
       backgroundColor: context.appBackground,
-      appBar: AppBar(title: Text(widget.request.title)),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: Text(widget.request.title),
+      ),
       body: CatalogPageView<VisualNovel>(
         result: ref.watch(provider),
         page: _page,

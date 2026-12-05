@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:visual_novel_observatory/core/api/vndb_client.dart';
+import 'package:visual_novel_observatory/core/api/vndb_read_cache.dart';
 
 void main() {
   late Dio dio;
@@ -208,41 +211,76 @@ void main() {
     expect(credits.voices.single.character.id, 'c1');
   });
 
-  test(
-    'random discovery applies safe content filters to both requests',
-    () async {
-      adapter.enqueueJson({
-        'results': [
-          {'id': 'v20'},
-        ],
-      });
-      adapter.enqueueJson({
-        'results': [
-          {'id': 'v20', 'title': 'Random'},
-        ],
-      });
-      final client = VndbClient(dio: dio);
+  test('a saved feed can be hydrated after reopening its disk cache', () async {
+    final directory = await Directory.systemTemp.createTemp('vndb_reads_');
+    Hive.init(directory.path);
+    addTearDown(() async {
+      await Hive.close();
+      await directory.delete(recursive: true);
+    });
 
-      final novel = await client.getRandomNovel(disableExplicitContent: true);
+    final box = await Hive.openBox<String>('read_cache');
+    final writer = VndbReadCache(box);
+    await writer.put('home:safe', {
+      'results': [
+        {'id': 'v17', 'title': 'Ever17'},
+      ],
+    });
+    await box.close();
 
-      expect(novel.id, 'v20');
-      expect(adapter.requests, hasLength(2));
-      expect(adapter.requests.first.data['reverse'], isTrue);
-      for (final request in adapter.requests) {
-        expect(
-          request.data['filters'],
-          contains(
-            equals([
-              'tag',
-              '=',
-              ['g235', 2, 0],
-            ]),
-          ),
-        );
-      }
-      expect(adapter.requests.last.data['filters'][1][1], '>=');
-    },
-  );
+    final newBox = await Hive.openBox<String>('read_cache');
+    final client = VndbClient(dio: dio, readCache: VndbReadCache(newBox));
+
+    expect(client.readCachedVisualNovels('home:safe').single.title, 'Ever17');
+    expect(adapter.requests, isEmpty);
+  });
+
+  test('reuses quote results without issuing another request', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'q1', 'quote': 'Saved quote', 'score': 1},
+      ],
+      'more': false,
+    });
+    final client = VndbClient(dio: dio, readCache: VndbReadCache());
+
+    await client.getQuotes('v17', 1);
+    final quotes = await client.getQuotes('v17', 1);
+
+    expect(quotes.entries.single.quote, 'Saved quote');
+    expect(adapter.requests, hasLength(1));
+  });
+
+  test('keeps the saved feed when an attempted refresh is offline', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'v17', 'title': 'Ever17'},
+      ],
+      'more': false,
+    });
+    var connectionFailures = 0;
+    final client = VndbClient(
+      dio: dio,
+      readCache: VndbReadCache(),
+      onConnectionFailure: () => connectionFailures++,
+    );
+
+    await client.getVisualNovels(filters: [], page: 1, cacheKey: 'home:safe');
+    expect(client.readCachedVisualNovels('home:safe').single.title, 'Ever17');
+    expect(connectionFailures, 0);
+
+    adapter.failConnection = true;
+    final fallback = await client.getVisualNovels(
+      filters: [],
+      page: 1,
+      cacheKey: 'home:safe',
+      refresh: true,
+    );
+
+    expect(fallback['vns'], hasLength(1));
+    expect(connectionFailures, 1);
+    expect(client.readCachedVisualNovels('home:unfiltered'), isEmpty);
+  });
 
   test('details reports a missing visual novel', () async {
     adapter.enqueueJson({'results': []});
@@ -280,6 +318,7 @@ void main() {
 class RecordingHttpClientAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   final List<ResponseBody> _responses = [];
+  bool failConnection = false;
 
   void enqueueJson(
     Map<String, dynamic> body, {
@@ -303,6 +342,13 @@ class RecordingHttpClientAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+
+    if (failConnection) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'Offline',
+      );
+    }
 
     if (_responses.isEmpty) {
       throw StateError('No response queued for ${options.uri}.');

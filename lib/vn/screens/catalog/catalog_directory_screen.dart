@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_back_button.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/vndb_catalog.dart';
 import '../../widgets/app_search_input.dart';
 import 'widgets/catalog_directory_results.dart';
-import 'widgets/catalog_tab_bar.dart';
 
 typedef CatalogDirectoryTarget = ({
   String title,
@@ -15,9 +15,9 @@ typedef CatalogDirectoryTarget = ({
 });
 
 class CatalogDirectoryScreen extends StatefulWidget {
-  const CatalogDirectoryScreen({super.key, this.target});
+  const CatalogDirectoryScreen({super.key, required this.target});
 
-  final CatalogDirectoryTarget? target;
+  final CatalogDirectoryTarget target;
 
   @override
   State<CatalogDirectoryScreen> createState() => CatalogDirectoryScreenState();
@@ -48,54 +48,37 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
   Widget build(BuildContext context) {
     final target = widget.target;
 
-    return DefaultTabController(
-      length: CatalogKind.values.length,
-      child: Scaffold(
+    return Scaffold(
+      backgroundColor: context.appBackground,
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: Text(target.title),
         backgroundColor: context.appBackground,
-        appBar: AppBar(
-          title: Text(target?.title ?? 'VNDB Catalog'),
-          backgroundColor: context.appBackground,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-        ),
-        body: SafeArea(
-          top: false,
-          bottom: false,
-          child: Column(
-            children: [
-              if (target == null) const CatalogTabBar(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                child: AppSearchInput(
-                  controller: _controller,
-                  hintText: target == null
-                      ? 'Search catalog...'
-                      : 'Search characters...',
-                  onChanged: _search,
-                ),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: AppSearchInput(
+                controller: _controller,
+                hintText: 'Search for characters',
+                onChanged: _search,
               ),
-              Expanded(
-                child: target == null
-                    ? TabBarView(
-                        children: [
-                          for (final kind in CatalogKind.values)
-                            CatalogDirectoryResults(
-                              key: ValueKey((kind, _query)),
-                              kind: kind,
-                              query: _query,
-                            ),
-                        ],
-                      )
-                    : CatalogDirectoryResults(
-                        key: ValueKey(_query),
-                        kind: CatalogKind.character,
-                        query: _query,
-                        traitId: target.traitId,
-                        staffId: target.staffId,
-                      ),
+            ),
+            Expanded(
+              child: CatalogDirectoryResults(
+                key: ValueKey(_query),
+                kind: CatalogKind.character,
+                query: _query,
+                traitId: target.traitId,
+                staffId: target.staffId,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

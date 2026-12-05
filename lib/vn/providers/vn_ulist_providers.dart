@@ -107,7 +107,25 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
       return const UserUlistState();
     }
 
-    return _syncUserList((id: auth.userId, token: auth.token));
+    final session = (id: auth.userId, token: auth.token);
+    final cachedEntries = _readCachedEntries();
+
+    if (cachedEntries.isEmpty) {
+      return _syncUserList(session, fallbackEntries: cachedEntries);
+    }
+
+    // Hydrate the library before its refresh, which uses the regular write queue.
+    Future<void>(() async {
+      if (_isCurrentSession(session)) {
+        try {
+          await syncUserListAndData(showLoading: false);
+        } catch (_) {
+          // The sync state retains the cached entries and records the error.
+        }
+      }
+    });
+
+    return UserUlistState(entries: cachedEntries);
   }
 
   Map<String, VnUlistEntry> _readCachedEntries() {
@@ -368,20 +386,6 @@ final userUlistProvider =
     AsyncNotifierProvider<UserUlistNotifier, UserUlistState>(
       UserUlistNotifier.new,
     );
-
-final librarySyncErrorProvider = Provider.autoDispose<String?>((ref) {
-  return ref.watch(
-    userUlistProvider.select((list) {
-      final value = list.value;
-
-      if (value != null && value.entries.isEmpty) {
-        return value.syncErrorMessage;
-      }
-
-      return list.hasError ? cleanErrorMessage(list.error!) : null;
-    }),
-  );
-});
 
 final vnUlistProvider = Provider.autoDispose.family<VnUlistState, String>((
   ref,

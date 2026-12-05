@@ -6,6 +6,8 @@ import '../../providers/vn_providers.dart';
 import '../../widgets/app_search_input.dart';
 import '../../../theme/app_theme.dart';
 import 'widgets/search_body.dart';
+import '../../providers/search_category_providers.dart';
+import 'widgets/search_category_button.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -37,7 +39,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    if (notification.metrics.axis != Axis.vertical) {
+    if (notification.metrics.axis != Axis.vertical ||
+        ref.read(searchCategoryProvider) != SearchCategory.novels) {
       return false;
     }
 
@@ -83,7 +86,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 onChanged: (val) {
                   ref.read(searchScreenQueryProvider.notifier).update(val);
                 },
-                hintText: 'Search visual novels...',
+                hintText: ref.watch(searchCategoryProvider).placeholder,
+                trailing: const SearchCategoryButton(),
               ),
             ),
           ),

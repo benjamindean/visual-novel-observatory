@@ -1,4 +1,6 @@
-import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../vn_staff_credits/vn_staff_credits_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/app_theme.dart';
@@ -19,8 +21,14 @@ class VnStaffCreditsLink extends StatelessWidget {
         child: ListTile(
           leading: Icon(Icons.badge_outlined, color: context.appAccentTeal),
           title: const Text('Staff credits'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/staff-credits', extra: vnId),
+          trailing: const Icon(Icons.keyboard_arrow_up_rounded),
+          onTap: () => showAppBottomSheet<void>(
+            context,
+            builder: (context) => AppListSheet(
+              title: 'Staff credits',
+              child: VnStaffCreditsList(vnId: vnId),
+            ),
+          ),
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -142,6 +144,7 @@ class _TagFilterScreenState extends ConsumerState<TagFilterScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: const Text(
           'Filter by Tags',
           style: TextStyle(fontWeight: FontWeight.bold),

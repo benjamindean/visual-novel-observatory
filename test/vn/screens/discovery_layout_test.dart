@@ -5,7 +5,9 @@ import 'package:visual_novel_observatory/settings/providers/settings_provider.da
 import 'package:visual_novel_observatory/vn/models/vn_character.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
-import 'package:visual_novel_observatory/vn/screens/catalog/catalog_directory_screen.dart';
+import 'package:visual_novel_observatory/core/widgets/app_bottom_sheet.dart';
+import 'package:visual_novel_observatory/vn/providers/search_category_providers.dart';
+import 'package:visual_novel_observatory/vn/screens/search/search_screen.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/character_preview_card.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_quotes_section.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/characters_section.dart';
@@ -59,7 +61,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('quotes stay inline and load only when expanded', (tester) async {
+  testWidgets('quotes load in a sheet and a fast swipe dismisses it', (
+    tester,
+  ) async {
     var requests = 0;
 
     await tester.pumpWidget(
@@ -102,56 +106,68 @@ void main() {
     expect(find.text('An example quote'), findsOneWidget);
     expect(find.text('Details below quotes'), findsOneWidget);
 
-    await tester.tap(find.text('Quotes'));
+    expect(find.byType(AppListSheet), findsOneWidget);
+    await tester.fling(find.text('Quotes').last, const Offset(0, 340), 2200);
     await tester.pumpAndSettle();
 
+    expect(find.byType(AppListSheet), findsNothing);
     expect(find.text('An example quote'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('catalogue uses tabs to switch result categories', (
+  testWidgets('search options change the input hint and recent items', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          settingsProvider.overrideWith(
+            () => TestSettingsNotifier(SettingsState()),
+          ),
+          catalogSearchRecentsProvider.overrideWith2(TestCatalogRecents.new),
           catalogDirectoryProvider.overrideWith((ref, request) async {
-            final label = request.kind.label;
-            final isFirstCharacterPage =
-                request.kind == CatalogKind.character && request.page == 1;
-
             return (
               entries: [
-                CatalogEntry(
-                  id: 'entry',
-                  name: '$label result ${request.page}',
-                ),
+                CatalogEntry(id: 'c1', name: '${request.kind.label} match'),
               ],
-              nextPage: isFirstCharacterPage ? 4 : null,
+              nextPage: null,
             );
           }),
         ],
-        child: const MaterialApp(home: CatalogDirectoryScreen()),
+        child: const MaterialApp(home: SearchScreen()),
       ),
     );
+
+    await tester.tap(find.byTooltip('Search settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Characters'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(TabBar), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNothing);
-    expect(find.text('Characters result 1'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).decoration?.hintText,
+      'Search for characters',
+    );
+    expect(find.text('Recent Characters'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Next page'));
-    await tester.pumpAndSettle();
-    expect(find.text('Characters result 4'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Previous page'));
-    await tester.pumpAndSettle();
-    expect(find.text('Characters result 1'), findsOneWidget);
-
-    await tester.tap(find.text('Staff'));
+    await tester.enterText(find.byType(TextField), 'Coco');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('Staff result 1'), findsOneWidget);
+    expect(find.text('Characters match'), findsOneWidget);
+    expect(find.text('Recent Characters'), findsNothing);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent Characters'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+class TestCatalogRecents extends CatalogSearchRecents {
+  TestCatalogRecents(super.kind);
+
+  @override
+  List<CatalogEntry> build() => [
+    CatalogEntry(id: 'recent', name: 'Recent ${kind.label}'),
+  ];
 }

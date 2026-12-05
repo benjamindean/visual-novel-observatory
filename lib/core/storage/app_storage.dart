@@ -50,6 +50,7 @@ class AppStorage {
   static late final Box _mainBox;
   static late final Box<VnUlistEntry> _libraryBox;
   static late final Box<VndbLabel> _labelsBox;
+  static Box<String>? publicReadCache;
 
   /// Initialize storage and open necessary boxes.
   static Future<void> init() async {
@@ -59,6 +60,7 @@ class AppStorage {
     _mainBox = await Hive.openBox('visual_novel_observatory_box');
     _libraryBox = await Hive.openBox<VnUlistEntry>('visual_novel_library_box');
     _labelsBox = await Hive.openBox<VndbLabel>('visual_novel_labels_box');
+    publicReadCache = await Hive.openBox<String>('vndb_public_read_cache');
   }
 
   /// The main settings and cache box.

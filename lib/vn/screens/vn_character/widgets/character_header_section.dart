@@ -22,58 +22,48 @@ class CharacterHeaderSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final original = character.original;
-    final role = this.role;
     final imageUrl = character.imageUrl;
 
-    return Row(
-      spacing: 16,
+    return Column(
+      spacing: 8,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (imageUrl != null)
-          Material(
-            color: context.appSurface,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: shouldBlur ? null : () => _openImage(context, imageUrl),
-              child: CharacterPortrait(
-                imageUrl: imageUrl,
-                shouldBlur: shouldBlur,
-                width: 104,
-                height: 128,
+          Center(
+            child: Material(
+              color: context.appSurface,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: shouldBlur ? null : () => _openImage(context, imageUrl),
+                child: CharacterPortrait(
+                  imageUrl: imageUrl,
+                  shouldBlur: shouldBlur,
+                  width: 128,
+                  height: 156,
+                ),
               ),
             ),
           ),
-        Expanded(
-          child: Column(
-            spacing: 4,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                character.name,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              if (original != null &&
-                  original.isNotEmpty &&
-                  original != character.name)
-                Text(
-                  original,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: context.appTextSecondary,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              if (role != null)
-                Text(
-                  role,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.appTextSecondary,
-                  ),
-                ),
-            ],
+        if (original != null &&
+            original.isNotEmpty &&
+            original != character.name)
+          Text(
+            original,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: context.appTextSecondary,
+              fontStyle: FontStyle.italic,
+            ),
           ),
-        ),
+        if (role case final String label)
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: context.appTextSecondary,
+            ),
+          ),
       ],
     );
   }

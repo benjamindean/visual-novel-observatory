@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../core/widgets/app_back_button.dart';
 import '../../models/vn_voice_actor.dart';
 import '../../providers/vn_providers.dart';
 import '../../widgets/detail_section_status.dart';
@@ -21,11 +22,8 @@ class CharacterScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: context.appBackground,
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        leading: const AppBackButton(),
+        title: Text(character.value?.name ?? association.character.name),
         backgroundColor: context.appBackground,
         elevation: 0,
         scrolledUnderElevation: 0,

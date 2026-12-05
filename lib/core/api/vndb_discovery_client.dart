@@ -212,54 +212,6 @@ extension VndbDiscoveryClient on VndbClient {
       hasMore: response.hasMore,
     );
   }
-
-  Future<VisualNovel> getRandomNovel({
-    required bool disableExplicitContent,
-  }) async {
-    final topId =
-        _randomIdCeilings[disableExplicitContent] ??
-        await _getRandomIdCeiling(disableExplicitContent);
-    final target = Random().nextInt(topId) + 1;
-    final response = await _catalogPage(
-      'vn',
-      fields: 'title',
-      filters: applyVndbSafeContentFilters(
-        filters: ['id', '>=', 'v$target'],
-        disableExplicitContent: disableExplicitContent,
-      ),
-      results: 1,
-    );
-
-    if (response.entries.isEmpty) {
-      _randomIdCeilings.remove(disableExplicitContent);
-      throw StateError('No matching visual novel found. Try again.');
-    }
-
-    return VisualNovel.fromJson(response.entries.single);
-  }
-
-  Future<int> _getRandomIdCeiling(bool disableExplicitContent) async {
-    final response = await _catalogPage(
-      'vn',
-      fields: '',
-      filters: applyVndbSafeContentFilters(
-        filters: const [],
-        disableExplicitContent: disableExplicitContent,
-      ),
-      reverse: true,
-      results: 1,
-    );
-
-    if (response.entries.isEmpty) {
-      throw StateError('No matching visual novel found.');
-    }
-
-    final id = response.entries.single['id'] as String;
-    final number = int.parse(id.substring(1));
-
-    _randomIdCeilings[disableExplicitContent] = number;
-    return number;
-  }
 }
 
 List<dynamic> _discoveryFilters(List<List<dynamic>> filters) =>
