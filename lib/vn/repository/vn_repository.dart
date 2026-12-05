@@ -60,6 +60,8 @@ class VnRepository {
     String? sort,
     bool reverse = true,
     bool disableExplicitContentFilter = false,
+    String? cacheKey,
+    bool refresh = false,
   }) {
     return _client.getVisualNovels(
       filters: filters,
@@ -68,8 +70,13 @@ class VnRepository {
       sort: sort,
       reverse: reverse,
       disableExplicitContentFilter: disableExplicitContentFilter,
+      cacheKey: cacheKey,
+      refresh: refresh,
     );
   }
+
+  List<VisualNovel> readCachedVisualNovels(String key) =>
+      _client.readCachedVisualNovels(key);
 
   Future<VisualNovel> getVisualNovelDetails(
     String vnId, {

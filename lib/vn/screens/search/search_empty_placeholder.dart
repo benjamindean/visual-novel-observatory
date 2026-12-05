@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../theme/app_theme.dart';
 
 class SearchEmptyPlaceholder extends StatelessWidget {
-  const SearchEmptyPlaceholder({super.key});
+  const SearchEmptyPlaceholder({super.key, this.label = 'visual novels'});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +24,7 @@ class SearchEmptyPlaceholder extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Search Visual Novels',
+              'Search for $label',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: context.appTextSecondary,
@@ -30,7 +32,7 @@ class SearchEmptyPlaceholder extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Search results and your recently viewed titles will appear here.',
+              'Recently opened results will appear here.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: context.appTextMuted,

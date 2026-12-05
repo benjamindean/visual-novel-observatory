@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -23,9 +24,8 @@ Future<void> showVnVoteSheet(
   BuildContext context,
   VisualNovel vn,
 ) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
+  return showAppBottomSheet<void>(
+    context,
     backgroundColor: Colors.transparent,
     builder: (context) {
       return VnDetailVoteSheet(vn: vn);

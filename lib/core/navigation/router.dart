@@ -14,11 +14,14 @@ import '../../vn/screens/vn_by_tag/vn_by_tag_screen.dart';
 import '../../vn/screens/vn_gallery/vn_gallery_screen.dart';
 import '../../settings/screens/settings/settings_screen.dart';
 import '../../settings/screens/login/login_screen.dart';
-import '../../vn/screens/filter/filter_screen.dart';
 import '../../vn/models/vn_voice_actor.dart';
 import '../../vn/screens/vn_character/character_screen.dart';
 import '../../vn/providers/vn_providers.dart';
 import 'invalid_route_screen.dart';
+import '../../vn/providers/vndb_discovery_providers.dart';
+import '../../vn/screens/catalog/catalog_directory_screen.dart';
+import '../../vn/screens/catalog/catalog_profile_screen.dart';
+import '../../vn/screens/catalog/catalog_works_screen.dart';
 
 class ScaffoldWithNavBar extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
@@ -104,8 +107,43 @@ final goRouter = GoRouter(
       builder: (context, state) => const SettingsScreen(),
     ),
     GoRoute(
-      path: '/filters',
-      builder: (context, state) => const FilterScreen(),
+      path: '/catalog',
+      builder: (context, state) {
+        final target = state.extra;
+
+        return target is CatalogDirectoryTarget
+            ? CatalogDirectoryScreen(target: target)
+            : const InvalidRouteScreen(
+                title: 'Characters unavailable',
+                message: 'Open a trait or staff profile to browse characters.',
+              );
+      },
+    ),
+    GoRoute(
+      path: '/catalog-profile',
+      builder: (context, state) {
+        final target = state.extra;
+
+        return target is CatalogProfileId
+            ? CatalogProfileScreen(target: target)
+            : const InvalidRouteScreen(
+                title: 'Entry unavailable',
+                message: 'Open this entry from the VNDB catalog.',
+              );
+      },
+    ),
+    GoRoute(
+      path: '/catalog-works',
+      builder: (context, state) {
+        final request = state.extra;
+
+        return request is CatalogWorksTarget
+            ? CatalogWorksScreen(request: request)
+            : const InvalidRouteScreen(
+                title: 'Entry unavailable',
+                message: 'Open a profile from the VNDB catalog.',
+              );
+      },
     ),
     GoRoute(
       path: '/home/create-filter',

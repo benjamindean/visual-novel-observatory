@@ -13,9 +13,12 @@ import '../../../widgets/synopsis_section.dart';
 import '../../../widgets/tags_section.dart';
 import '../../../widgets/vndb_source_note.dart';
 import 'vn_detail_actions.dart';
+import 'vn_cast_section.dart';
+import 'vn_staff_credits_link.dart';
 import 'vn_detail_status_notice.dart';
 import 'vn_relations_section.dart';
 import 'vn_releases_section.dart';
+import 'vn_quotes_section.dart';
 
 class VnDetailScaffold extends StatelessWidget {
   const VnDetailScaffold({super.key, required this.vn});
@@ -111,19 +114,20 @@ class VnDetailScaffold extends StatelessWidget {
                   ],
                 ),
               ),
+              VnCastSection(vnId: vn.id),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // if (vn.voiceActors.isNotEmpty) ...[
-                  //   CharactersSection(
-                  //     vnId: vn.id,
-                  //     voiceActors: vn.voiceActors,
-                  //   ),
-                  //   const SizedBox(height: 24),
-                  // ],
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: VnReleasesSection(vnId: vn.id),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        VnReleasesSection(vnId: vn.id),
+                        VnStaffCreditsLink(vnId: vn.id),
+                        VnQuotesSection(vnId: vn.id),
+                      ],
+                    ),
                   ),
                   VnRelationsSection(relations: vn.relations),
                 ],

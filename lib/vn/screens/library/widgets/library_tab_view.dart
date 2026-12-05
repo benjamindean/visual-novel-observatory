@@ -22,9 +22,11 @@ class LibraryTabView extends ConsumerWidget {
     try {
       await ref.read(userUlistProvider.notifier).fetchAllEntries();
     } catch (error) {
-      if (context.mounted) {
+      final message = cleanErrorMessage(error);
+
+      if (context.mounted && message != vndbConnectionMessage) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(cleanErrorMessage(error))),
+          SnackBar(content: Text(message)),
         );
       }
     }

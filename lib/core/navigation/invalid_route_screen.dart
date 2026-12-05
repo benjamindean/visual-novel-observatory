@@ -1,3 +1,5 @@
+import '../widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
@@ -17,6 +19,7 @@ class InvalidRouteScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: context.appBackground,
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: Text(title),
         backgroundColor: context.appBackground,
         elevation: 0,

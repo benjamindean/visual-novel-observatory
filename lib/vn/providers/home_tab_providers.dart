@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/app_storage.dart';
@@ -317,6 +319,33 @@ class HomeVnListNotifier extends Notifier<VnListState> {
   final String tabId;
   int _requestGeneration = 0;
 
+  String _cacheKey(HomeTabDefinition tab) {
+    final settings = ref.read(settingsProvider);
+
+    return 'home:${jsonEncode([
+      tab.id,
+      if (tab.isCustom) tab.filters.toJson(),
+      tab.sort.toJson(),
+      settings.disableExplicitContent,
+      settings.blurSexualContent,
+      settings.spoilerLevel,
+    ])}';
+  }
+
+  VnListState _cachedState() {
+    final tab = ref.read(homeTabDefinitionProvider(tabId));
+
+    if (tab == null) {
+      return VnListState.initial();
+    }
+
+    final cached = ref
+        .read(publicVnRepositoryProvider)
+        .readCachedVisualNovels(_cacheKey(tab));
+
+    return VnListState.initial().copyWith(vns: cached);
+  }
+
   @override
   VnListState build() {
     ref.listen<HomeTabDefinition?>(homeTabDefinitionProvider(tabId), (
@@ -337,32 +366,40 @@ class HomeVnListNotifier extends Notifier<VnListState> {
       },
     );
 
-    ref.listen<bool>(
-      settingsProvider.select((settings) => settings.disableExplicitContent),
+    ref.listen(
+      settingsProvider.select(
+        (settings) => (
+          settings.disableExplicitContent,
+          settings.blurSexualContent,
+        ),
+      ),
       (previous, next) {
         _requestGeneration++;
         Future.microtask(() => resetAndFetch());
       },
     );
 
-    Future.microtask(() => fetchVns());
+    Future.microtask(() {
+      if (ref.mounted) fetchVns();
+    });
 
-    return VnListState.initial();
+    return _cachedState();
   }
 
-  Future<void> fetchVns() async {
+  Future<void> fetchVns({bool refresh = false}) async {
     final tab = ref.read(homeTabDefinitionProvider(tabId));
 
     if (tab == null ||
         tab.id == HomeTabIds.createFilter ||
         state.isLoading ||
         state.isLoadMore ||
+        state.errorMessage != null ||
         !state.hasMore) {
       return;
     }
 
     final requestGeneration = _requestGeneration;
-    final isInitial = state.vns.isEmpty;
+    final isInitial = state.page == 1;
 
     if (isInitial) {
       state = state.copyWith(isLoading: true, errorMessage: null);
@@ -380,6 +417,7 @@ class HomeVnListNotifier extends Notifier<VnListState> {
     );
     final apiFilters = tab.filters.buildApiFilters(
       spoilerLevel: spoilerLevel,
+      hideSexualContent: ref.read(settingsProvider).blurSexualContent,
     );
 
     try {
@@ -391,9 +429,11 @@ class HomeVnListNotifier extends Notifier<VnListState> {
         sort: tab.sort.field,
         reverse: tab.sort.descending,
         disableExplicitContentFilter: disableExplicitContent,
+        cacheKey: isInitial ? _cacheKey(tab) : null,
+        refresh: refresh,
       );
 
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -408,7 +448,7 @@ class HomeVnListNotifier extends Notifier<VnListState> {
         page: currentPage + 1,
       );
     } catch (e) {
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -422,8 +462,10 @@ class HomeVnListNotifier extends Notifier<VnListState> {
 
   Future<void> resetAndFetch() async {
     _requestGeneration++;
-    state = VnListState.initial();
-    await fetchVns();
+    if (!ref.mounted) return;
+
+    state = _cachedState();
+    await fetchVns(refresh: true);
   }
 }
 

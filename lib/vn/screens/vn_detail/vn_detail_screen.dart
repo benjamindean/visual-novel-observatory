@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,10 +33,7 @@ class VnDetailScreen extends ConsumerWidget {
           appBar: AppBar(
             backgroundColor: context.appBackground,
             elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+            leading: const AppBackButton(),
           ),
           body: Center(
             child: CircularProgressIndicator(
@@ -48,10 +47,7 @@ class VnDetailScreen extends ConsumerWidget {
             title: Text(vn.title),
             backgroundColor: context.appBackground,
             elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+            leading: const AppBackButton(),
           ),
           body: Center(
             child: Padding(

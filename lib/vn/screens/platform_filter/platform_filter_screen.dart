@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
@@ -76,6 +78,7 @@ class PlatformFilterScreenState extends State<PlatformFilterScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: const Text(
           'Filter by Platforms',
           style: TextStyle(fontWeight: FontWeight.bold),

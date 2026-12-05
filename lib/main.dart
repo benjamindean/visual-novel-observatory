@@ -7,6 +7,10 @@ import 'theme/app_theme.dart';
 import 'settings/providers/settings_provider.dart';
 import 'core/storage/app_storage.dart';
 import 'core/navigation/router.dart';
+import 'core/api/network_notice_provider.dart';
+import 'core/utils/error_utils.dart';
+
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,7 +51,19 @@ class VisualNovelObservatoryApp extends ConsumerWidget {
       ),
     );
 
+    ref.listen(networkNoticeProvider, (_, notice) {
+      if (notice != null) {
+        final messenger = _messengerKey.currentState;
+
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          const SnackBar(content: Text(vndbConnectionMessage)),
+        );
+      }
+    });
+
     return MaterialApp.router(
+      scaffoldMessengerKey: _messengerKey,
       title: 'Visual Novel Observatory',
       debugShowCheckedModeBanner: false,
       themeMode: getThemeMode(themeSettings.themeMode),

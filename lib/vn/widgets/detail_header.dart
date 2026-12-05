@@ -8,6 +8,8 @@ import 'image_placeholder.dart';
 import 'reveal_image_button.dart';
 import 'vn_titles_sheet.dart';
 import '../../theme/app_theme.dart';
+import '../../core/widgets/app_bottom_sheet.dart';
+import '../../core/widgets/app_back_button.dart';
 import '../../settings/providers/settings_provider.dart';
 
 class DetailHeader extends ConsumerStatefulWidget {
@@ -119,14 +121,8 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
             child: SafeArea(
               child: CircleAvatar(
                 backgroundColor: Colors.black45,
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+                radius: 24,
+                child: const AppBackButton(color: Colors.white),
               ),
             ),
           ),
@@ -180,12 +176,8 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
   }
 
   void _showTitlesSheet(BuildContext context, List<VnTitle> titles) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: false,
-      backgroundColor: context.appBackground,
+    showAppBottomSheet<void>(
+      context,
       builder: (context) {
         return VnTitlesSheet(titles: titles);
       },

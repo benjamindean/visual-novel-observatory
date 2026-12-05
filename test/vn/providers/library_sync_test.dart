@@ -182,6 +182,43 @@ void main() {
     },
   );
 
+  test(
+    'opening the library restores the cache before attempted sync completes',
+    () async {
+      final slowRepository = RecordingListRepository()
+        ..refreshGate = Completer<void>()
+        ..shouldFailRefresh = true;
+      final freshContainer = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(_LibraryAuthNotifier.new),
+          vnRepositoryProvider.overrideWithValue(slowRepository),
+        ],
+      );
+      addTearDown(freshContainer.dispose);
+
+      final syncEnded = Completer<UserUlistState>();
+      freshContainer.listen(userUlistProvider, (_, next) {
+        final value = next.value;
+
+        if (value?.syncErrorMessage != null && !syncEnded.isCompleted) {
+          syncEnded.complete(value);
+        }
+      });
+
+      final initial = await freshContainer
+          .read(userUlistProvider.future)
+          .timeout(const Duration(seconds: 2));
+      expect(initial.entries[vn.id], original);
+
+      await slowRepository.refreshStarted.future;
+      slowRepository.refreshGate!.complete();
+
+      final afterFailure = await syncEnded.future;
+      expect(afterFailure.entries[vn.id], original);
+      expect(afterFailure.syncErrorMessage, 'Simulated sync failure');
+    },
+  );
+
   test('failed refresh exposes the error and keeps the cached list', () async {
     repository.shouldFailRefresh = true;
 

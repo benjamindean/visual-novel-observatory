@@ -17,20 +17,8 @@ class CharacterFact {
   static List<CharacterFact> fromCharacter({
     required VnCharacter character,
     required VnStaff? staff,
-    required String? vnId,
   }) {
     final facts = <CharacterFact>[];
-    final role = character.roleLabelForVn(vnId);
-
-    if (role != null) {
-      facts.add(
-        CharacterFact(
-          icon: Icons.star_outline_rounded,
-          label: 'Role',
-          value: role,
-        ),
-      );
-    }
 
     if (character.formattedGender != null) {
       facts.add(

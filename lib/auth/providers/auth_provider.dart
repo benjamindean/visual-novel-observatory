@@ -46,6 +46,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       throw StateError('VNDB did not return a user id for this token.');
     }
 
+    final cachedUserId = AppStorage.mainBox.get(_userIdKey) as String?;
+
+    if (cachedUserId != null && cachedUserId != userId) {
+      state = const AsyncData(AuthState());
+      await AppStorage.libraryBox.clear();
+      await AppStorage.labelsBox.clear();
+    }
+
     await _saveAuth(authState);
 
     state = AsyncData(authState);

@@ -1,8 +1,11 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers/vn_providers.dart';
+import 'widgets/tag_profile_header.dart';
 import '../../widgets/vn_card.dart';
 import '../../../theme/app_theme.dart';
 import '../../../core/widgets/sliver_loading_indicator.dart';
@@ -49,14 +52,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
         title: Text(widget.tagName),
         backgroundColor: context.appBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: context.appTextPrimary,
-            size: 18,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: const AppBackButton(),
       ),
       body: SafeArea(
         bottom: false,
@@ -64,6 +60,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
           controller: _scrollController,
           physics: const BouncingScrollPhysics(),
           slivers: [
+            SliverToBoxAdapter(child: TagProfileHeader(tagId: widget.tagId)),
             if (listState.isLoading)
               SliverFillRemaining(
                 child: Center(

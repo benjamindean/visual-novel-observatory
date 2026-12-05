@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -11,9 +12,8 @@ Future<void> showVnLabelsSheet(
   BuildContext context,
   VisualNovel vn,
 ) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
+  return showAppBottomSheet<void>(
+    context,
     backgroundColor: Colors.transparent,
     builder: (context) {
       return VnDetailLabelsSheet(vn: vn);

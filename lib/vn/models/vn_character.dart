@@ -1,3 +1,5 @@
+// ignore_for_file: invalid_annotation_target
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'vn_character.freezed.dart';
@@ -231,6 +233,8 @@ abstract class VnCharacterTrait with _$VnCharacterTrait {
     required String id,
     required String name,
     required int spoiler,
+    @JsonKey(name: 'group_name') String? groupName,
+    @Default(false) bool sexual,
   }) = _VnCharacterTrait;
 
   factory VnCharacterTrait.fromJson(Map<String, dynamic> json) =>

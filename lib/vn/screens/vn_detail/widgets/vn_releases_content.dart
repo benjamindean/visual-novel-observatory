@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../models/vn_release.dart';
 import '../../../utils/vndb_date_display.dart';
 import 'vn_releases_sheet.dart';
@@ -31,13 +32,6 @@ class VnReleasesContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Releases',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 10),
         Material(
           color: context.appSurface,
           borderRadius: BorderRadius.circular(12),
@@ -92,12 +86,8 @@ class VnReleasesContent extends StatelessWidget {
   }
 
   void _showReleasesSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: false,
-      backgroundColor: context.appBackground,
+    showAppBottomSheet<void>(
+      context,
       builder: (context) {
         return VnReleasesSheet(
           vnId: vnId,
