@@ -29,26 +29,19 @@ class VnDetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    final coverHeight =
+        MediaQuery.sizeOf(context).height * 0.6 +
+        MediaQuery.paddingOf(context).top;
 
     return Scaffold(
+      backgroundColor: context.appBackground,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
-          SliverAppBar(
-            expandedHeight: size.height * 0.6,
-            collapsedHeight: size.height * 0.6,
-            toolbarHeight: size.height * 0.6,
-            stretch: true,
-            pinned: false,
-            automaticallyImplyLeading: false,
-            backgroundColor: context.appBackground,
-            flexibleSpace: FlexibleSpaceBar(
-              collapseMode: CollapseMode.none,
-              stretchModes: const [
-                StretchMode.zoomBackground,
-              ],
-              background: RepaintBoundary(child: DetailHeader(vn: vn)),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: coverHeight,
+              child: RepaintBoundary(child: DetailHeader(vn: vn)),
             ),
           ),
           SliverList.list(

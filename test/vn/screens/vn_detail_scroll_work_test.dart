@@ -10,6 +10,7 @@ import 'package:visual_novel_observatory/vn/models/vn_release.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_releases_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_detail_scaffold.dart';
+import 'package:visual_novel_observatory/vn/widgets/detail_header.dart';
 import 'package:visual_novel_observatory/vn/widgets/synopsis_section.dart';
 
 import '../../helpers/test_harness.dart';
@@ -74,13 +75,30 @@ void main() {
       await drag.moveBy(const Offset(0, -110));
       await tester.pump(const Duration(milliseconds: 16));
 
-      for (final delta in [100.0, -100.0, 100.0, -100.0]) {
-        final previous = position.pixels;
-        await drag.moveBy(Offset(0, delta));
-        await tester.pump(const Duration(milliseconds: 16));
+      var headerBuilds = 0;
+      final previousRebuildCallback = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        final widget = element.widget;
 
-        expect(position.pixels, closeTo(previous - delta, 1));
+        if (widget is AppBar ||
+            widget is FlexibleSpaceBar ||
+            widget is DetailHeader) {
+          headerBuilds++;
+        }
+      };
+      try {
+        for (final delta in [100.0, -100.0, 100.0, -100.0]) {
+          final previous = position.pixels;
+          await drag.moveBy(Offset(0, delta));
+          await tester.pump(const Duration(milliseconds: 16));
+
+          expect(position.pixels, closeTo(previous - delta, 1));
+        }
+      } finally {
+        debugOnRebuildDirtyWidget = previousRebuildCallback;
       }
+
+      expect(headerBuilds, 0);
 
       // End the drag without launching a fling into the lower sections.
       await tester.pump(const Duration(milliseconds: 150));
