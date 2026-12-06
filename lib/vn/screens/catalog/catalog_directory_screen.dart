@@ -51,9 +51,9 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
 
     return Scaffold(
       backgroundColor: context.appBackground,
+      floatingActionButton: const ReturnToVnButton(),
       appBar: AppBar(
         leading: const AppBackButton(),
-        actions: const [ReturnToVnButton()],
         title: Text(
           target.title,
           maxLines: 1,
@@ -83,6 +83,7 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
                 query: _query,
                 traitId: target.traitId,
                 staffId: target.staffId,
+                bottomInset: ReturnToVnButton.bottomInsetOf(context),
               ),
             ),
           ],

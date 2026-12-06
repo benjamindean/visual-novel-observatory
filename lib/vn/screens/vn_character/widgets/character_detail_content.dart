@@ -6,6 +6,7 @@ import '../../../../settings/providers/settings_provider.dart';
 import '../../../models/vn_character.dart';
 import '../../../models/vn_staff.dart';
 import '../../../utils/vndb_content_sensitivity.dart';
+import '../../../widgets/return_to_vn_button.dart';
 import 'character_about_section.dart';
 import 'character_appearances.dart';
 import 'character_fact.dart';
@@ -71,7 +72,12 @@ class CharacterDetailContent extends ConsumerWidget {
     // Keep expanded sections mounted as they move outside the viewport.
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20, 8, 20, contentBottomPadding(context)),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        contentBottomPadding(context) + ReturnToVnButton.bottomInsetOf(context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

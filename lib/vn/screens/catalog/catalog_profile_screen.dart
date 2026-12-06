@@ -33,22 +33,29 @@ class CatalogProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.appBackground,
+      floatingActionButton: const ReturnToVnButton(),
       appBar: AppBar(
         leading: const AppBackButton(),
-        actions: const [ReturnToVnButton()],
+        centerTitle: isVoiceActor ? true : null,
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           spacing: 8,
           children: [
             if (isVoiceActor)
               Tooltip(
                 message: 'Voice actor',
-                child: Icon(
-                  Icons.mic_none_rounded,
-                  size: 20,
-                  color: context.appAccentTeal,
+                child: SizedBox.square(
+                  dimension: 24,
+                  child: Center(
+                    child: Icon(
+                      Icons.mic_none_rounded,
+                      size: 20,
+                      color: context.appAccentTeal,
+                    ),
+                  ),
                 ),
               ),
-            Expanded(
+            Flexible(
               child: Text(
                 entry?.name ?? target.kind.label,
                 maxLines: 1,

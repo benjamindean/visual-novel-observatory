@@ -6,6 +6,7 @@ import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_catalog.dart';
 import '../../../providers/vndb_discovery_providers.dart';
 import '../../../widgets/links_section.dart';
+import '../../../widgets/return_to_vn_button.dart';
 import '../catalog_directory_screen.dart';
 import 'catalog_profile_summary.dart';
 
@@ -39,7 +40,12 @@ class CatalogProfileContent extends StatelessWidget {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20, 12, 20, contentBottomPadding(context)),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        contentBottomPadding(context) + ReturnToVnButton.bottomInsetOf(context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -100,6 +100,20 @@ void main() {
     expect(find.byTooltip('Voice actor'), findsOneWidget);
     expect(find.byTooltip('Back to visual novel'), findsNothing);
 
+    final actorBar = find.byType(AppBar);
+    final actorTitle = find.byWidget(tester.widget<AppBar>(actorBar).title!);
+    final mic = find.descendant(
+      of: actorBar,
+      matching: find.byIcon(Icons.mic_none_rounded),
+    );
+    final name = find.descendant(of: actorBar, matching: find.text('Actor'));
+
+    expect(
+      tester.getCenter(actorTitle).dx,
+      closeTo(tester.getCenter(actorBar).dx, 1),
+    );
+    expect(tester.getCenter(mic).dy, closeTo(tester.getCenter(name).dy, 1));
+
     router.pop();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open VN'));
@@ -116,9 +130,20 @@ void main() {
 
     await tester.tap(find.text('Credited visual novels'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Back to visual novel'), findsOneWidget);
+    final returnButton = find.byType(FloatingActionButton);
 
-    await tester.tap(find.byTooltip('Back to visual novel'));
+    expect(returnButton, findsOneWidget);
+    expect(find.byTooltip('Back to visual novel'), findsOneWidget);
+    expect(tester.getSize(returnButton).height, lessThanOrEqualTo(48));
+    expect(
+      find.descendant(
+        of: returnButton,
+        matching: find.byIcon(Icons.arrow_back_rounded),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(returnButton);
     await tester.pumpAndSettle();
 
     expect(vnList.currentContext, same(originalList));

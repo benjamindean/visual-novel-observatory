@@ -22,9 +22,9 @@ class CharacterScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.appBackground,
+      floatingActionButton: const ReturnToVnButton(),
       appBar: AppBar(
         leading: const AppBackButton(),
-        actions: const [ReturnToVnButton()],
         title: Text(
           character.value?.name ?? association.character.name,
           maxLines: 1,

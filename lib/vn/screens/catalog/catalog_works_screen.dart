@@ -30,9 +30,9 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
 
     return Scaffold(
       backgroundColor: context.appBackground,
+      floatingActionButton: const ReturnToVnButton(),
       appBar: AppBar(
         leading: const AppBackButton(),
-        actions: const [ReturnToVnButton()],
         title: Text(
           widget.request.title,
           maxLines: 1,
@@ -42,6 +42,7 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
       body: CatalogPageView<VisualNovel>(
         result: ref.watch(provider),
         page: _page,
+        bottomInset: ReturnToVnButton.bottomInsetOf(context),
         onPageChanged: (page) => setState(() => _page = page),
         onRetry: () => ref.invalidate(provider),
         emptyMessage: 'No visual novels match your content settings.',

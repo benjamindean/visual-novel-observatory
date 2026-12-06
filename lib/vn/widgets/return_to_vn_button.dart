@@ -6,29 +6,37 @@ const vnDetailRouteName = 'visualNovelDetail';
 class ReturnToVnButton extends StatelessWidget {
   const ReturnToVnButton({super.key});
 
-  @override
-  Widget build(BuildContext context) {
+  static bool _hasNovelPage(BuildContext context) {
     final configuration = GoRouter.maybeOf(context)
         ?.routerDelegate
         .currentConfiguration;
-    final hasNovelPage =
-        configuration?.matches.any(
+
+    return configuration?.matches.any(
           (match) =>
               match is RouteMatch && match.route.name == vnDetailRouteName,
         ) ??
         false;
+  }
 
-    if (!hasNovelPage) {
+  static double bottomInsetOf(BuildContext context) =>
+      _hasNovelPage(context) ? 48 : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hasNovelPage(context)) {
       return const SizedBox.shrink();
     }
 
-    return IconButton(
+    return FloatingActionButton.small(
+      heroTag: null,
       tooltip: 'Back to visual novel',
-      icon: const Icon(Icons.menu_book_outlined),
+      elevation: 3,
+      shape: const CircleBorder(),
       onPressed: () => Navigator.popUntil(
         context,
         ModalRoute.withName(vnDetailRouteName),
       ),
+      child: const Icon(Icons.arrow_back_rounded),
     );
   }
 }

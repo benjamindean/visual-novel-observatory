@@ -1,0 +1,143 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/auth/providers/auth_provider.dart';
+import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
+import 'package:visual_novel_observatory/vn/models/vn_character.dart';
+import 'package:visual_novel_observatory/vn/models/vn_developer.dart';
+import 'package:visual_novel_observatory/vn/models/vn_release.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_releases_providers.dart';
+import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_detail_scaffold.dart';
+import 'package:visual_novel_observatory/vn/widgets/synopsis_section.dart';
+
+import '../../helpers/test_harness.dart';
+
+void main() {
+  testWidgets(
+    'short VN scroll reversals defer lower sections and expansions survive',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 460));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      var castRequests = 0;
+      var releaseRequests = 0;
+      final novel = VisualNovel(
+        id: 'v17',
+        title: 'Novel with several sections',
+        description: List.filled(
+          35,
+          'An interesting story with enough words to fill several lines.',
+        ).join(' '),
+        developers: [
+          for (var index = 0; index < 12; index++)
+            VnDeveloper(
+              id: 'p$index',
+              name: 'Visual Novel Development Studio $index',
+            ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(ScrollTestAuthNotifier.new),
+            settingsProvider.overrideWith(
+              () => TestSettingsNotifier(SettingsState()),
+            ),
+            novelCastProvider.overrideWith((ref, id) async {
+              castRequests++;
+              return const [VnCharacter(id: 'c1', name: 'Character One')];
+            }),
+            vnReleasesProvider.overrideWith((ref, id) async {
+              releaseRequests++;
+              return const [VnRelease(id: 'r1', title: 'First release')];
+            }),
+          ],
+          child: MaterialApp(home: VnDetailScaffold(vn: novel)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final viewport = find.byType(CustomScrollView);
+      final scrollable = find
+          .descendant(
+            of: viewport,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final drag = await tester.startGesture(const Offset(160, 240));
+
+      await drag.moveBy(const Offset(0, -40));
+      await drag.moveBy(const Offset(0, -110));
+      await tester.pump(const Duration(milliseconds: 16));
+
+      for (final delta in [100.0, -100.0, 100.0, -100.0]) {
+        final previous = position.pixels;
+        await drag.moveBy(Offset(0, delta));
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(position.pixels, closeTo(previous - delta, 1));
+      }
+
+      // End the drag without launching a fling into the lower sections.
+      await tester.pump(const Duration(milliseconds: 150));
+      await drag.up();
+      await tester.pumpAndSettle();
+
+      expect((castRequests, releaseRequests), (0, 0));
+
+      final showMore = find.text('Show more').hitTestable();
+      await tester.scrollUntilVisible(showMore, 100, scrollable: scrollable);
+      await tester.tap(showMore);
+      await tester.pumpAndSettle();
+
+      final synopsis = find.byType(SynopsisSection);
+      final expandedState = tester.state(synopsis);
+      final expansion = find.descendant(
+        of: synopsis,
+        matching: find.byType(AnimatedCrossFade),
+      );
+      final expansionOffset = position.pixels;
+
+      expect(
+        tester.widget<AnimatedCrossFade>(expansion).crossFadeState,
+        CrossFadeState.showSecond,
+      );
+
+      await scrollToLowerSections(tester);
+
+      expect(position.pixels, greaterThan(expansionOffset + 460));
+      expect((castRequests, releaseRequests), (1, 1));
+
+      await tester.dragFrom(const Offset(160, 65), const Offset(0, 280));
+      await tester.pumpAndSettle();
+      position.jumpTo(expansionOffset);
+      await tester.pumpAndSettle();
+
+      expect(tester.state(synopsis), same(expandedState));
+      expect(
+        tester.widget<AnimatedCrossFade>(expansion).crossFadeState,
+        CrossFadeState.showSecond,
+      );
+
+      await scrollToLowerSections(tester);
+
+      expect((castRequests, releaseRequests), (1, 1));
+    },
+  );
+}
+
+Future<void> scrollToLowerSections(WidgetTester tester) async {
+  for (var index = 0; index < 9; index++) {
+    await tester.dragFrom(const Offset(160, 390), const Offset(0, -320));
+    await tester.pumpAndSettle();
+  }
+}
+
+class ScrollTestAuthNotifier extends AuthNotifier {
+  @override
+  Future<AuthState> build() async => const AuthState();
+}
