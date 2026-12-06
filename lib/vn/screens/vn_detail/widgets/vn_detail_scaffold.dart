@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
-import '../../../widgets/detail_header.dart';
 import '../../../widgets/developers_section.dart';
 import '../../../widgets/languages_section.dart';
 import '../../../widgets/links_section.dart';
@@ -15,6 +14,7 @@ import '../../../widgets/tags_section.dart';
 import '../../../widgets/vndb_source_note.dart';
 import 'vn_cast_section.dart';
 import 'vn_detail_actions.dart';
+import 'vn_detail_cover_sliver.dart';
 import 'vn_detail_status_notice.dart';
 import 'vn_quotes_section.dart';
 import 'vn_relations_section.dart';
@@ -29,21 +29,12 @@ class VnDetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coverHeight =
-        MediaQuery.sizeOf(context).height * 0.6 +
-        MediaQuery.paddingOf(context).top;
-
     return Scaffold(
       backgroundColor: context.appBackground,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: coverHeight,
-              child: RepaintBoundary(child: DetailHeader(vn: vn)),
-            ),
-          ),
+          VnDetailCoverSliver(vn: vn),
           SliverList.list(
             children: [
               VnRetainedSection(

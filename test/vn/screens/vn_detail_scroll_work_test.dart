@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,12 +17,86 @@ import 'package:visual_novel_observatory/vn/providers/vn_releases_providers.dart
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_detail_scaffold.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_relations_section.dart';
+import 'package:visual_novel_observatory/vn/utils/image_cache_size.dart';
 import 'package:visual_novel_observatory/vn/widgets/detail_header.dart';
 import 'package:visual_novel_observatory/vn/widgets/synopsis_section.dart';
 
 import '../../helpers/test_harness.dart';
 
 void main() {
+  testWidgets('pulling down zooms the cover until the scroll bounces back', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 580));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const coverUrl = 'https://example.test/overscroll-cover.png';
+    const provider = CachedNetworkImageProvider(
+      coverUrl,
+      maxHeight: coverImageMaxHeightDiskCache,
+      maxWidth: coverImageMaxWidthDiskCache,
+    );
+    final image = await tester.runAsync(
+      () => createTestImage(width: 20, height: 8, cache: false),
+    );
+
+    imageCache.putIfAbsent(
+      provider,
+      () => OneFrameImageStreamCompleter(
+        SynchronousFuture(ImageInfo(image: image!)),
+      ),
+    );
+    addTearDown(() => imageCache.evict(provider));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(ScrollTestAuthNotifier.new),
+          settingsProvider.overrideWith(
+            () => TestSettingsNotifier(SettingsState()),
+          ),
+          novelCastProvider.overrideWith((ref, id) async => const []),
+          vnReleasesProvider.overrideWith((ref, id) async => const []),
+        ],
+        child: const MaterialApp(
+          home: VnDetailScaffold(
+            vn: VisualNovel(id: 'v17', title: 'Novel', imageUrl: coverUrl),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cover = find.descendant(
+      of: find.byType(DetailHeader),
+      matching: find.byType(RawImage),
+    );
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final restingCover = tester.getRect(cover);
+    final drag = await tester.startGesture(const Offset(160, 160));
+
+    await drag.moveBy(const Offset(0, 40));
+    await drag.moveBy(const Offset(0, 90));
+    await tester.pump();
+
+    final stretchedCover = tester.getRect(cover);
+
+    expect(scroll.position.pixels, lessThan(-20));
+    expect(stretchedCover.topLeft, restingCover.topLeft);
+    expect(stretchedCover.width, restingCover.width);
+    expect(
+      stretchedCover.height,
+      closeTo(restingCover.height - scroll.position.pixels, 0.1),
+    );
+    expect(tester.widget<RawImage>(cover).fit, BoxFit.cover);
+
+    await drag.up();
+    await tester.pumpAndSettle();
+
+    expect(scroll.position.pixels, closeTo(0, 0.1));
+    expect(tester.getRect(cover), restingCover);
+  });
+
   testWidgets(
     'the release row stays in place when characters load mid-drag',
     (tester) async {
@@ -144,6 +220,8 @@ void main() {
           )
           .first;
       final position = tester.state<ScrollableState>(scrollable).position;
+      final header = find.byType(DetailHeader);
+      final coverHeight = tester.getSize(header).height;
       final drag = await tester.startGesture(const Offset(160, 240));
 
       await drag.moveBy(const Offset(0, -40));
@@ -168,6 +246,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
 
           expect(position.pixels, closeTo(previous - delta, 1));
+          expect(tester.getSize(header).height, coverHeight);
         }
       } finally {
         debugOnRebuildDirtyWidget = previousRebuildCallback;
