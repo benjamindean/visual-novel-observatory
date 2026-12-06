@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/vn_providers.dart';
 
 import '../../widgets/app_search_input.dart';
+import '../../../core/navigation/app_navigation_scope.dart';
 import '../../../theme/app_theme.dart';
 import 'widgets/search_body.dart';
 import '../../providers/search_category_providers.dart';
@@ -69,6 +70,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     });
 
     return Scaffold(
+      bottomNavigationBar: AppNavigationScope.barOf(context),
       backgroundColor: context.appBackground,
       body: Stack(
         children: [

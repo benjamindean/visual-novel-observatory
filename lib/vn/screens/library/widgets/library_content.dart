@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/storage/app_storage.dart';
 import '../../../models/vndb_label.dart';
 import '../../../providers/vn_providers.dart';
@@ -51,6 +52,9 @@ class LibraryContent extends ConsumerWidget {
       child: LibraryTabChangeListener(
         activeLabels: activeLabels,
         child: Scaffold(
+          bottomNavigationBar: activeLabels.isEmpty
+              ? AppNavigationScope.barOf(context)
+              : null,
           body: SafeArea(
             top: false,
             bottom: false,

@@ -308,6 +308,7 @@ void main() {
     await client.getQuotes('v17', 1);
     await expectLater(client.getReleases('v17'), throwsA(isA<DioException>()));
 
+    await Future<void>.delayed(NetworkNoticeNotifier.noticeDelay);
     expect(notices, [true]);
 
     adapter.failConnection = false;
@@ -317,7 +318,35 @@ void main() {
     adapter.failConnection = true;
     await expectLater(client.getCredits('v18'), throwsA(isA<DioException>()));
 
+    await Future<void>.delayed(NetworkNoticeNotifier.noticeDelay);
     expect(notices, [true, false, true]);
+  });
+
+  testWidgets('a prompt response cancels a pending connection notice', (
+    tester,
+  ) async {
+    final container = ProviderContainer.test();
+    final monitor = container.read(networkNoticeProvider.notifier);
+    final notices = <bool>[];
+
+    container.listen(
+      networkNoticeProvider,
+      (_, unavailable) => notices.add(unavailable),
+    );
+
+    monitor.reportFailure();
+    await tester.pump(const Duration(milliseconds: 300));
+    monitor.reportResponse();
+    await tester.pump(NetworkNoticeNotifier.noticeDelay);
+
+    expect(notices, isEmpty);
+
+    monitor.reportFailure();
+    await tester.pump(NetworkNoticeNotifier.noticeDelay);
+    monitor.reportFailure();
+    await tester.pump(NetworkNoticeNotifier.noticeDelay);
+
+    expect(notices, [true]);
   });
 
   test('details reports a missing visual novel', () async {

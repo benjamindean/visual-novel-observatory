@@ -14,7 +14,7 @@ void main() {
       for (final error in networkErrors) {
         expect(
           cleanErrorMessage(error),
-          'Connection failed. Please check your internet connection and try again.',
+          'Could not reach VNDB. Please try again.',
         );
       }
     });

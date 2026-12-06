@@ -6,6 +6,7 @@ import '../../../core/widgets/app_back_button.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/vndb_catalog.dart';
 import '../../widgets/app_search_input.dart';
+import '../../widgets/return_to_vn_button.dart';
 import 'widgets/catalog_directory_results.dart';
 
 typedef CatalogDirectoryTarget = ({
@@ -52,7 +53,12 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
       backgroundColor: context.appBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: Text(target.title),
+        actions: const [ReturnToVnButton()],
+        title: Text(
+          target.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         backgroundColor: context.appBackground,
         elevation: 0,
         scrolledUnderElevation: 0,

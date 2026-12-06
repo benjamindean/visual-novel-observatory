@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/visual_novel.dart';
 import '../../providers/vndb_discovery_providers.dart';
+import '../../widgets/return_to_vn_button.dart';
 import 'widgets/catalog_page_view.dart';
 
 typedef CatalogWorksTarget = ({CatalogProfileId target, String title});
@@ -31,7 +32,12 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
       backgroundColor: context.appBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: Text(widget.request.title),
+        actions: const [ReturnToVnButton()],
+        title: Text(
+          widget.request.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: CatalogPageView<VisualNovel>(
         result: ref.watch(provider),

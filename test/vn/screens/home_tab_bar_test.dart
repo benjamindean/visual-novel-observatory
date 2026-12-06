@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/core/navigation/app_navigation_scope.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/providers/home_tab_providers.dart';
@@ -25,7 +26,21 @@ void main() {
             homeTabsProvider.overrideWith(TestHomeTabs.new),
             homeVnListProvider.overrideWith2(TestHomeVnList.new),
           ],
-          child: const MaterialApp(home: HomeTabbedView()),
+          child: MaterialApp(
+            home: AppNavigationScope(
+              navigationBar: NavigationBar(
+                height: AppNavigationScope.defaultBarHeight,
+                destinations: const [
+                  NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+                  NavigationDestination(
+                    icon: Icon(Icons.search),
+                    label: 'Search',
+                  ),
+                ],
+              ),
+              child: const HomeTabbedView(),
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -34,19 +49,23 @@ void main() {
         const PageStorageKey('home_tab_scroll_most_popular'),
       );
       final tabBar = find.byType(HomeBottomTabBar).hitTestable();
+      final navigationBar = find.byType(NavigationBar).hitTestable();
       final listHeight = tester.getSize(viewport).height;
 
       expect(tabBar, findsOneWidget);
+      expect(navigationBar, findsOneWidget);
       await tester.drag(viewport, const Offset(0, -250));
       await tester.pumpAndSettle();
 
       expect(tabBar, findsNothing);
+      expect(navigationBar, findsNothing);
       expect(tester.getSize(viewport).height, listHeight);
 
       await tester.drag(viewport, const Offset(0, 120));
       await tester.pumpAndSettle();
 
       expect(tabBar, findsOneWidget);
+      expect(navigationBar, findsOneWidget);
       expect(tester.getSize(viewport).height, listHeight);
     },
   );

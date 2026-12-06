@@ -52,8 +52,8 @@ class VisualNovelObservatoryApp extends ConsumerWidget {
       ),
     );
 
-    ref.listen(networkNoticeProvider, (wasOffline, isOffline) {
-      if (isOffline && wasOffline != true) {
+    ref.listen(networkNoticeProvider, (wasUnavailable, isUnavailable) {
+      if (isUnavailable && wasUnavailable != true) {
         final messenger = _messengerKey.currentState;
 
         messenger?.hideCurrentSnackBar();

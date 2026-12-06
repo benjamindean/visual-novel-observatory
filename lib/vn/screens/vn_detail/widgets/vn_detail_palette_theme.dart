@@ -35,28 +35,18 @@ class VnDetailPaletteTheme extends ConsumerWidget {
       blurViolentContent: settings.blurViolentContent,
     );
 
-    if (!settings.useCoverColorScheme ||
-        imageUrl == null ||
-        imageUrl.isEmpty ||
-        isCoverSensitive) {
-      return child;
-    }
+    final baseTheme = Theme.of(context);
+    final palette =
+        settings.useCoverColorScheme &&
+            imageUrl != null &&
+            imageUrl.isNotEmpty &&
+            !isCoverSensitive
+        ? ref.watch(vnCoverPaletteProvider(imageUrl)).asData?.value
+        : null;
 
-    final palette = ref
-        .watch(vnCoverPaletteProvider(imageUrl))
-        .maybeWhen(
-          data: (palette) => palette,
-          orElse: () => null,
-        );
-
-    if (palette == null) {
-      return child;
-    }
-
-    return AnimatedTheme(
-      data: palette.applyTo(Theme.of(context)),
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
+    // Keep the scroll view mounted and apply the colors in one update.
+    return Theme(
+      data: palette?.applyTo(baseTheme) ?? baseTheme,
       child: child,
     );
   }

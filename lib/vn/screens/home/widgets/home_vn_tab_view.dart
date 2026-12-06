@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/widgets/scrolling_tab_view.dart';
 import '../../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../../core/widgets/sliver_loading_indicator.dart';
@@ -97,8 +98,10 @@ class HomeVnTabView extends ConsumerWidget {
                 ),
               ),
               if (listState.isLoadMore) const SliverLoadingIndicator(),
-              const SliverBottomPadding(
-                height: ScrollingTabView.bottomBarHeight,
+              SliverBottomPadding(
+                height:
+                    ScrollingTabView.bottomBarHeight +
+                    AppNavigationScope.heightOf(context),
               ),
             ],
           ],

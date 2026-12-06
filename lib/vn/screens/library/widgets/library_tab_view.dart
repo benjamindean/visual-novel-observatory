@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/utils/error_utils.dart';
 import '../../../../core/widgets/scrolling_tab_view.dart';
 import '../../../../core/widgets/sliver_bottom_padding.dart';
@@ -93,8 +94,10 @@ class LibraryTabView extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SliverBottomPadding(
-                  height: ScrollingTabView.bottomBarHeight,
+                SliverBottomPadding(
+                  height:
+                      ScrollingTabView.bottomBarHeight +
+                      AppNavigationScope.heightOf(context),
                 ),
               ],
             ),

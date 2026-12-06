@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../navigation/app_navigation_scope.dart';
+
 class ScrollingTabView extends StatefulWidget {
   const ScrollingTabView({
     super.key,
@@ -120,6 +122,7 @@ class ScrollingTabViewState extends State<ScrollingTabView> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final navigationBar = AppNavigationScope.barOf(context);
 
     return Stack(
       fit: StackFit.expand,
@@ -142,9 +145,20 @@ class ScrollingTabViewState extends State<ScrollingTabView> {
             child: ValueListenableBuilder<bool>(
               valueListenable: _showBottomBar,
               child: RepaintBoundary(
-                child: SizedBox(
-                  height: ScrollingTabView.bottomBarHeight,
-                  child: widget.bottomBar,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: ScrollingTabView.bottomBarHeight,
+                      child: widget.bottomBar,
+                    ),
+                    if (navigationBar != null)
+                      MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: navigationBar,
+                      ),
+                  ],
                 ),
               ),
               builder: (context, visible, child) => AnimatedSlide(

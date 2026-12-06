@@ -2,8 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../api/vndb_cache_interceptor.dart';
 
-const vndbConnectionMessage =
-    'Connection failed. Please check your internet connection and try again.';
+const vndbConnectionMessage = 'Could not reach VNDB. Please try again.';
 
 bool isConnectionFailure(Object error) {
   if (error is DioException) {

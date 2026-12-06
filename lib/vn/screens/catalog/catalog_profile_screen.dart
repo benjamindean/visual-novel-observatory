@@ -5,13 +5,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../providers/vndb_discovery_providers.dart';
+import '../../widgets/return_to_vn_button.dart';
 import 'widgets/catalog_page_view.dart';
 import 'widgets/catalog_profile_content.dart';
 
+class VoiceActorProfileTarget {
+  const VoiceActorProfileTarget(this.id);
+
+  final String id;
+}
+
 class CatalogProfileScreen extends ConsumerWidget {
-  const CatalogProfileScreen({super.key, required this.target});
+  const CatalogProfileScreen({
+    super.key,
+    required this.target,
+    this.isVoiceActor = false,
+  });
 
   final CatalogProfileId target;
+  final bool isVoiceActor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,7 +35,28 @@ class CatalogProfileScreen extends ConsumerWidget {
       backgroundColor: context.appBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: Text(entry?.name ?? target.kind.label),
+        actions: const [ReturnToVnButton()],
+        title: Row(
+          spacing: 8,
+          children: [
+            if (isVoiceActor)
+              Tooltip(
+                message: 'Voice actor',
+                child: Icon(
+                  Icons.mic_none_rounded,
+                  size: 20,
+                  color: context.appAccentTeal,
+                ),
+              ),
+            Expanded(
+              child: Text(
+                entry?.name ?? target.kind.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         backgroundColor: context.appBackground,
         elevation: 0,
         scrolledUnderElevation: 0,

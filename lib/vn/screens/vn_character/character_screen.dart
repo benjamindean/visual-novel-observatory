@@ -6,6 +6,7 @@ import '../../../core/widgets/app_back_button.dart';
 import '../../models/vn_voice_actor.dart';
 import '../../providers/vn_providers.dart';
 import '../../widgets/detail_section_status.dart';
+import '../../widgets/return_to_vn_button.dart';
 import 'widgets/character_detail_content.dart';
 
 class CharacterScreen extends ConsumerWidget {
@@ -23,7 +24,12 @@ class CharacterScreen extends ConsumerWidget {
       backgroundColor: context.appBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: Text(character.value?.name ?? association.character.name),
+        actions: const [ReturnToVnButton()],
+        title: Text(
+          character.value?.name ?? association.character.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         backgroundColor: context.appBackground,
         elevation: 0,
         scrolledUnderElevation: 0,

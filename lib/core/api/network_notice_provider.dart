@@ -1,15 +1,36 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../utils/error_utils.dart';
 
 class NetworkNoticeNotifier extends Notifier<bool> {
+  static const noticeDelay = Duration(milliseconds: 600);
+  Timer? _pendingNotice;
+
   @override
-  bool build() => false;
+  bool build() {
+    ref.onDispose(() => _pendingNotice?.cancel());
+    return false;
+  }
 
-  void reportFailure() => state = true;
+  void reportFailure() {
+    if (state || _pendingNotice != null) {
+      return;
+    }
 
-  void reportResponse() => state = false;
+    _pendingNotice = Timer(noticeDelay, () {
+      _pendingNotice = null;
+      state = true;
+    });
+  }
+
+  void reportResponse() {
+    _pendingNotice?.cancel();
+    _pendingNotice = null;
+    state = false;
+  }
 }
 
 final networkNoticeProvider = NotifierProvider<NetworkNoticeNotifier, bool>(

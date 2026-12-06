@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/app_theme.dart';
-import '../../../models/vndb_catalog.dart';
+import '../../catalog/catalog_profile_screen.dart';
 import '../../../providers/vndb_discovery_providers.dart';
 import '../../../widgets/detail_section_status.dart';
 import '../../../widgets/detail_section_title.dart';
@@ -68,7 +68,7 @@ class CharacterVoiceActors extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => context.push(
                         '/catalog-profile',
-                        extra: (kind: CatalogKind.staff, id: voice.staff!.id),
+                        extra: VoiceActorProfileTarget(voice.staff!.id),
                       ),
                     ),
                 ],
