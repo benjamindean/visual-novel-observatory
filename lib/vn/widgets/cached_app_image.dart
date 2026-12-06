@@ -18,6 +18,7 @@ class CachedAppImage extends StatelessWidget {
     this.alignment = Alignment.center,
     this.shouldBlur = false,
     this.blurSigma = 60.0,
+    this.memCacheWidth,
     this.fadeInDuration = const Duration(milliseconds: 200),
     this.fadeOutDuration = const Duration(milliseconds: 200),
     this.placeholderIconSize,
@@ -32,6 +33,7 @@ class CachedAppImage extends StatelessWidget {
   final Alignment alignment;
   final bool shouldBlur;
   final double blurSigma;
+  final int? memCacheWidth;
   final Duration fadeInDuration;
   final Duration fadeOutDuration;
   final double? placeholderIconSize;
@@ -47,6 +49,7 @@ class CachedAppImage extends StatelessWidget {
         height: height,
         fit: fit,
         alignment: alignment,
+        memCacheWidth: memCacheWidth,
         fadeInDuration: fadeInDuration,
         fadeOutDuration: fadeOutDuration,
         placeholder: _buildPlaceholder,
@@ -62,6 +65,7 @@ class CachedAppImage extends StatelessWidget {
       height: height,
       fit: fit,
       alignment: alignment,
+      memCacheWidth: memCacheWidth,
       fadeInDuration: fadeInDuration,
       fadeOutDuration: fadeOutDuration,
       imageBuilder: (context, imageProvider) {
@@ -73,7 +77,13 @@ class CachedAppImage extends StatelessWidget {
               tileMode: TileMode.clamp,
             ),
             child: Image(
-              image: imageProvider,
+              // The builder receives the unresized provider. Use the same
+              // cache key as the image already loaded by CachedNetworkImage.
+              image: ResizeImage.resizeIfNeeded(
+                memCacheWidth,
+                null,
+                imageProvider,
+              ),
               width: width,
               height: height,
               fit: fit,

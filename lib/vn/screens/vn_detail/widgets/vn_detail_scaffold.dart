@@ -13,14 +13,14 @@ import '../../../widgets/screenshots_section.dart';
 import '../../../widgets/synopsis_section.dart';
 import '../../../widgets/tags_section.dart';
 import '../../../widgets/vndb_source_note.dart';
-import 'vn_detail_actions.dart';
 import 'vn_cast_section.dart';
-import 'vn_staff_credits_link.dart';
+import 'vn_detail_actions.dart';
 import 'vn_detail_status_notice.dart';
+import 'vn_quotes_section.dart';
 import 'vn_relations_section.dart';
 import 'vn_releases_section.dart';
 import 'vn_retained_section.dart';
-import 'vn_quotes_section.dart';
+import 'vn_staff_credits_link.dart';
 
 class VnDetailScaffold extends StatelessWidget {
   const VnDetailScaffold({super.key, required this.vn});
@@ -46,8 +46,8 @@ class VnDetailScaffold extends StatelessWidget {
           ),
           SliverList.list(
             children: [
-              for (final section in <Widget>[
-                Padding(
+              VnRetainedSection(
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,54 +93,44 @@ class VnDetailScaffold extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (vn.screenshots.isNotEmpty) ...[
-                  ScreenshotsSection(screenshots: vn.screenshots),
-                  const SizedBox(height: 24),
-                ],
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // External Links Section
-                      LinksSection(
-                        vnId: vn.id,
-                        extLinks: vn.extLinks,
-                      ),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
+              ),
+              if (vn.screenshots.isNotEmpty) ...[
+                ScreenshotsSection(screenshots: vn.screenshots),
+                const SizedBox(height: 24),
+              ],
+              VnRetainedSection(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: LinksSection(vnId: vn.id, extLinks: vn.extLinks),
                 ),
-                VnCastSection(vnId: vn.id),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              VnRetainedSection(child: VnCastSection(vnId: vn.id)),
+              VnRetainedSection(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: VnReleasesSection(vnId: vn.id),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          VnReleasesSection(vnId: vn.id),
-                          VnStaffCreditsLink(vnId: vn.id),
-                          VnQuotesSection(vnId: vn.id),
-                        ],
-                      ),
-                    ),
-                    VnRelationsSection(relations: vn.relations),
+                    VnStaffCreditsLink(vnId: vn.id),
+                    VnQuotesSection(vnId: vn.id),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Center(child: VndbSourceNote()),
-                      SizedBox(height: contentBottomPadding(context)),
-                    ],
-                  ),
+              ),
+              if (vn.relations.isNotEmpty)
+                VnRelationsSection(relations: vn.relations),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  0,
+                  20,
+                  contentBottomPadding(context),
                 ),
-              ])
-                VnRetainedSection(child: section),
+                child: const Center(child: VndbSourceNote()),
+              ),
             ],
           ),
         ],

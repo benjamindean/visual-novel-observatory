@@ -35,6 +35,8 @@ class CharacterPortrait extends StatelessWidget {
               alignment: Alignment.topCenter,
               shouldBlur: shouldBlur,
               blurSigma: 40,
+              memCacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
+                  .ceil(),
             )
           else
             ColoredBox(

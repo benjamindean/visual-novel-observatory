@@ -45,6 +45,7 @@ class ScreenshotsSection extends ConsumerWidget {
         SizedBox(
           height: 150,
           child: ListView.builder(
+            key: const PageStorageKey('vn-screenshots'),
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             physics: const BouncingScrollPhysics(),
