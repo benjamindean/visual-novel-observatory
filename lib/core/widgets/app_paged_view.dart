@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app_pagination.dart';
@@ -17,18 +19,29 @@ class AppPagedView extends StatelessWidget {
   final bool hasNextPage;
   final ValueChanged<int> onPageChanged;
   final Widget Function(BuildContext, double bottomPadding) builder;
+
+  /// Height of a separate floating action button beside the pager, if present.
   final double bottomInset;
 
   @override
   Widget build(BuildContext context) {
     final showPagination = page > 1 || hasNextPage;
-    final bottom = contentBottomPadding(context, spacing: 12) + bottomInset;
-    final paginationInset = showPagination ? AppPagination.height : 0.0;
+    final bottom = contentBottomPadding(
+      context,
+      spacing: bottomInset > 0
+          ? kFloatingActionButtonMargin +
+                (bottomInset - AppPagination.height) / 2
+          : 12,
+    );
+    final controlsHeight = math.max(
+      bottomInset,
+      showPagination ? AppPagination.height : 0.0,
+    );
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        builder(context, bottom + 12 + paginationInset),
+        builder(context, bottom + 12 + controlsHeight),
         if (showPagination)
           Positioned(
             left: 0,

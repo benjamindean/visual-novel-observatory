@@ -19,7 +19,7 @@ class ReturnToVnButton extends StatelessWidget {
   }
 
   static double bottomInsetOf(BuildContext context) =>
-      _hasNovelPage(context) ? 48 : 0;
+      _hasNovelPage(context) ? kMinInteractiveDimension : 0;
 
   @override
   Widget build(BuildContext context) {
@@ -27,16 +27,21 @@ class ReturnToVnButton extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return FloatingActionButton.small(
-      heroTag: null,
-      tooltip: 'Back to visual novel',
-      elevation: 3,
-      shape: const CircleBorder(),
-      onPressed: () => Navigator.popUntil(
-        context,
-        ModalRoute.withName(vnDetailRouteName),
+    return SizedBox.square(
+      dimension: kMinInteractiveDimension,
+      child: Center(
+        child: FloatingActionButton.small(
+          heroTag: null,
+          tooltip: 'Back to visual novel',
+          elevation: 3,
+          shape: const CircleBorder(),
+          onPressed: () => Navigator.popUntil(
+            context,
+            ModalRoute.withName(vnDetailRouteName),
+          ),
+          child: const Icon(Icons.arrow_back_rounded),
+        ),
       ),
-      child: const Icon(Icons.arrow_back_rounded),
     );
   }
 }
