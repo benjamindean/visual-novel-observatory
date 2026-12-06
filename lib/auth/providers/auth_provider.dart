@@ -99,20 +99,25 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   Future<AuthState> _authenticateToken(String token) async {
     final client = VndbClient();
-    final authInfo = await client.validateToken(token);
 
-    final username = authInfo['username'] as String? ?? 'Unknown User';
-    final userId = authInfo['id'] as String?;
-    final permissions = List<String>.from(
-      authInfo['permissions'] as List? ?? [],
-    );
+    try {
+      final authInfo = await client.validateToken(token);
 
-    return AuthState(
-      token: token,
-      username: username,
-      userId: userId,
-      permissions: permissions,
-    );
+      final username = authInfo['username'] as String? ?? 'Unknown User';
+      final userId = authInfo['id'] as String?;
+      final permissions = List<String>.from(
+        authInfo['permissions'] as List? ?? [],
+      );
+
+      return AuthState(
+        token: token,
+        username: username,
+        userId: userId,
+        permissions: permissions,
+      );
+    } finally {
+      client.close();
+    }
   }
 
   Future<void> _saveAuth(AuthState authState) async {

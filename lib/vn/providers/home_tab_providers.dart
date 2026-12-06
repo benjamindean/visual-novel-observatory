@@ -460,6 +460,15 @@ class HomeVnListNotifier extends Notifier<VnListState> {
     }
   }
 
+  Future<void> retry() async {
+    if (!ref.mounted) {
+      return;
+    }
+
+    state = state.copyWith(errorMessage: null);
+    await fetchVns();
+  }
+
   Future<void> resetAndFetch() async {
     _requestGeneration++;
     if (!ref.mounted) return;

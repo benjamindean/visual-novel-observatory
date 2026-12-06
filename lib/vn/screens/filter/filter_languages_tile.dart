@@ -34,7 +34,7 @@ class FilterLanguagesTile extends StatelessWidget {
                 ),
               )
               .then((result) {
-                if (result != null) {
+                if (context.mounted && result != null) {
                   onLanguagesChanged(result);
                 }
               });

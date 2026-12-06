@@ -9,6 +9,7 @@ import 'core/storage/app_storage.dart';
 import 'core/navigation/router.dart';
 import 'core/api/network_notice_provider.dart';
 import 'core/utils/error_utils.dart';
+import 'core/widgets/app_scroll_behavior.dart';
 
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -65,6 +66,7 @@ class VisualNovelObservatoryApp extends ConsumerWidget {
 
     return MaterialApp.router(
       scaffoldMessengerKey: _messengerKey,
+      scrollBehavior: const AppScrollBehavior(),
       title: 'Visual Novel Observatory',
       debugShowCheckedModeBanner: false,
       themeMode: getThemeMode(themeSettings.themeMode),

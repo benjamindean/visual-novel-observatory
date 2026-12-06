@@ -190,10 +190,21 @@ class VndbClient {
       'results': 100,
     };
 
-    final data = await _postQuery('/release', body);
-    final results = data['results'] as List? ?? [];
+    final releases = <Map<String, dynamic>>[];
+    var page = 1;
 
-    return results.map((e) => e as Map<String, dynamic>).toList();
+    while (true) {
+      final data = await _postQuery('/release', {...body, 'page': page});
+      final results = data['results'] as List? ?? [];
+
+      releases.addAll(results.cast<Map<String, dynamic>>());
+
+      if (data['more'] != true) {
+        return releases;
+      }
+
+      page++;
+    }
   }
 
   /// Search visual novels by text query
@@ -213,7 +224,6 @@ class VndbClient {
       'reverse': false,
       'results': resultsPerPage,
       'page': page,
-      'count': true,
     };
 
     final data = await _postQuery('/vn', body);
@@ -253,7 +263,6 @@ class VndbClient {
       'reverse': true,
       'results': resultsPerPage,
       'page': page,
-      'count': true,
     };
 
     final data = await _postQuery('/vn', body);
@@ -291,7 +300,6 @@ class VndbClient {
       'reverse': true,
       'results': resultsPerPage,
       'page': page,
-      'count': true,
     };
 
     final data = await _postQuery('/vn', body);
@@ -337,7 +345,6 @@ class VndbClient {
       if (sort != null) 'reverse': reverse,
       'results': resultsPerPage,
       'page': page,
-      'count': true,
     };
 
     final data = await _postQuery(

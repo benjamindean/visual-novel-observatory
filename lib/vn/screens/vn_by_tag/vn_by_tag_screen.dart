@@ -10,7 +10,7 @@ import '../../widgets/vn_card.dart';
 import '../../../theme/app_theme.dart';
 import '../../../core/widgets/content_bottom_padding.dart';
 import '../../../core/widgets/sliver_bottom_padding.dart';
-import '../../../core/widgets/sliver_loading_indicator.dart';
+import '../../widgets/vn_list_load_more.dart';
 
 class VnByTagScreen extends ConsumerStatefulWidget {
   final String tagId;
@@ -160,7 +160,13 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
                   }, childCount: listState.vns.length),
                 ),
               ),
-              if (listState.hasMore) const SliverLoadingIndicator(),
+              VnListLoadMore(
+                isLoading: listState.isLoadMore,
+                errorMessage: listState.errorMessage,
+                onRetry: () => ref
+                    .read(vnListByTagProvider(widget.tagId).notifier)
+                    .retry(),
+              ),
               SliverBottomPadding(height: contentBottomPadding(context)),
             ],
           ],

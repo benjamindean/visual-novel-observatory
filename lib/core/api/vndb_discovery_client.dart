@@ -155,10 +155,12 @@ extension VndbDiscoveryClient on VndbClient {
         'vn',
         fields: '',
         filters: applyVndbSafeContentFilters(
-          filters: [
-            'or',
-            for (final id in batch) ['id', '=', id],
-          ],
+          filters: batch.length == 1
+              ? ['id', '=', batch.single]
+              : [
+                  'or',
+                  for (final id in batch) ['id', '=', id],
+                ],
           disableExplicitContent: true,
         ),
         results: batch.length,

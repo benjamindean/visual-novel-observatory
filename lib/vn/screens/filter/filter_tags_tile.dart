@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../settings/providers/settings_provider.dart';
 
 import '../../models/vn_tag.dart';
 import '../tag_filter/tag_filter_screen.dart';
 import '../../../theme/app_theme.dart';
 
-class FilterTagsTile extends StatelessWidget {
+class FilterTagsTile extends ConsumerWidget {
   final List<VnTag> selectedTags;
   final ValueChanged<List<VnTag>> onTagsChanged;
 
@@ -15,7 +18,14 @@ class FilterTagsTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hideSexualContent = ref.watch(
+      settingsProvider.select((settings) => settings.blurSexualContent),
+    );
+    final visibleTags = selectedTags
+        .where((tag) => !hideSexualContent || tag.category != 'ero')
+        .toList();
+
     return Material(
       color: context.colorScheme.surfaceContainerHigh,
       clipBehavior: Clip.antiAlias,
@@ -28,11 +38,11 @@ class FilterTagsTile extends StatelessWidget {
               .push<List<VnTag>>(
                 MaterialPageRoute(
                   builder: (context) =>
-                      TagFilterScreen(initialTags: selectedTags),
+                      TagFilterScreen(initialTags: visibleTags),
                 ),
               )
               .then((result) {
-                if (result != null) {
+                if (context.mounted && result != null) {
                   onTagsChanged(result);
                 }
               });
@@ -45,7 +55,7 @@ class FilterTagsTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (selectedTags.isEmpty)
+                    if (visibleTags.isEmpty)
                       Text(
                         'Select Tags...',
                         style: TextStyle(
@@ -57,7 +67,7 @@ class FilterTagsTile extends StatelessWidget {
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
-                        children: selectedTags.map((tag) {
+                        children: visibleTags.map((tag) {
                           return Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,

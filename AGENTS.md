@@ -12,7 +12,7 @@ Purpose
 - Caching is managed locally using **Hive** boxes, storing authentication tokens and list/labels data for offline use and fast loading times.
 
 Repository Patterns
-- **State Management**: Use `flutter_riverpod` as the primary state library (e.g., `StateNotifierProvider`, `FutureProvider`).
+- **State Management**: Use `flutter_riverpod` with `NotifierProvider`, `AsyncNotifierProvider`, and `FutureProvider`. Keep transient gesture/controller state local to its widget.
 - **Models & Codegen**: Use `freezed` + `json_serializable` for data models. Always run build generator after changing annotations:
   ```bash
   dart run build_runner build --delete-conflicting-outputs
@@ -46,6 +46,49 @@ Styling & Formatting Rules
   - Run heavy CPU-bound computations in an **Isolate** to avoid blocking the main UI thread.
   - Always use `Profile` mode (`flutter run --profile`) when profiling performance or measuring frames.
 
+## Findings and Rules from the Scrolling Review
+
+- Keep shared scrolling policy in `AppScrollBehavior`, registered on
+  `MaterialApp.router`. This covers lists, grids, carousels, page views, and
+  scrollable sheets. Preserve Flutter's platform physics and decorations.
+- The iOS scroll scheduler uses Flutter's public ticker API as a workaround,
+  not a confirmed engine fix. Keep it per scrollable and active only during
+  user-initiated scrolling.
+  It must stop at scroll end, app inactivity, and disposal, and respect
+  `TickerMode`. Never add an always-running ticker or fixed-rate timer.
+- A nested carousel's notifications must not start or stop its parent's ticker.
+  Test both axes, nested drags, sheets, route muting/disposal, and idle frames.
+  A local `ScrollBehavior` override must preserve the shared behavior; disabling
+  overscroll decoration also bypasses this wrapper and needs explicit review.
+- Compare physical-device profile/release builds using the same SDK and
+  settings. Identify the actual App Store/TestFlight artifact before attributing
+  a difference to a branch. Low UI/raster times do not prove smooth presentation;
+  frame counts divided by a manual test's duration are not an FPS measurement.
+- Keep long detail pages lazy. Retain visited sections selectively when their
+  expansion state or carousel position should survive scrolling out of view.
+  Do not eagerly build the entire page to avoid reconstruction.
+- Decode thumbnails near display width times device pixel ratio, with a cap.
+  Gallery images need their original source for zooming. Keep image widgets
+  stable during drag updates, but reset their state when the source changes.
+- Lock gallery paging and dismissal using actual zoom scale, including pinch
+  gestures. Disabling only a named zoom state or only the drag-end callback
+  does not prevent gesture conflicts.
+- Dispose route-scoped provider families and ignore stale/disposed responses.
+  After pagination fails, retain loaded items and offer an explicit retry of
+  the failed page. Do not retry on every scroll notification.
+- Use VNDB's `more` flag for pagination. Do not request `count` unless the UI
+  uses the total. Logical `and`/`or` filters require at least two predicates;
+  send a single predicate directly for a one-item batch.
+- Filter sensitive tags in selected summaries as well as result lists, and
+  react to visibility settings locally. Surface load failures with retry.
+- Disable form controls until their initial data is ready. Check widget
+  lifetime before applying asynchronous navigation results. Provide an origin
+  rectangle for share sheets so they work on iPad.
+- Keep one synopsis paragraph for collapsed/expanded states. Respect text
+  scaling and reduced motion; avoid fixed heights for wrapping text controls.
+- Evidence, limitations, and workaround removal criteria live in
+  [docs/performance-review.md](docs/performance-review.md).
+
 
 Codegen & Formatting Checks
 - Run the code generator to build models:
@@ -60,6 +103,15 @@ Codegen & Formatting Checks
   ```bash
   flutter analyze
   ```
+- Run the full behavior suite after shared UI/provider changes:
+  ```bash
+  flutter test --coverage
+  git diff --check
+  ```
+- For shared app changes, compile iOS and Android when their toolchains are
+  available. Build success, code signing, installation, and physical-device
+  smoothness are separate checks. Do not install when the user asks for builds
+  only. Report local checks separately from remote CI for the pushed commit.
 
 ## VNDB API filters Documentation (Kana v2)
 Database querying via POST `/vn` utilizes a custom filters query format.
@@ -108,6 +160,10 @@ A predicate is a 3-element JSON array: `["field", "operator", value]`.
   - Reset the zoom scale of previous indices back to 1.0 when a swipe transition completes.
 
 ## Key Principles and Guidelines
+
+The repository rules above take precedence over the generic examples below.
+The app uses VNDB and Hive; examples mentioning other backends are illustrative
+and do not authorize new dependencies or a state-management migration.
 
 ### Core Development Philosophy
 

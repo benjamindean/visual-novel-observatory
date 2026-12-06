@@ -101,19 +101,24 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Rate Visual Novel',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      'Rate Visual Novel',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   if (originalVote != null)
-                    Text(
-                      'Current: ${(originalVote / 10).toStringAsFixed(1)}',
-                      style: TextStyle(
-                        color: context.appAccentTeal,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                    Flexible(
+                      child: Text(
+                        'Current: ${(originalVote / 10).toStringAsFixed(1)}',
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          color: context.appAccentTeal,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                 ],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
+
+import '../../../../core/utils/share_utils.dart';
 
 import '../../../../auth/providers/auth_provider.dart';
 import '../../../../theme/app_theme.dart';
@@ -40,7 +41,7 @@ class VnDetailActions extends ConsumerWidget {
           const SizedBox(width: 12),
           ActionButton(
             icon: Icons.share_outlined,
-            onTap: () => _shareVn(vn),
+            onTap: () => shareText(context, 'https://vndb.org/${vn.id}'),
           ),
         ],
       );
@@ -93,17 +94,9 @@ class VnDetailActions extends ConsumerWidget {
         const SizedBox(width: 12),
         ActionButton(
           icon: Icons.share_outlined,
-          onTap: () => _shareVn(vn),
+          onTap: () => shareText(context, 'https://vndb.org/${vn.id}'),
         ),
       ],
-    );
-  }
-
-  void _shareVn(VisualNovel vn) {
-    SharePlus.instance.share(
-      ShareParams(
-        text: 'https://vndb.org/${vn.id}',
-      ),
     );
   }
 }

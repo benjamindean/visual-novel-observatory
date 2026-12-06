@@ -29,7 +29,7 @@ class FilterReleaseDateButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
-          height: 64.0,
+          constraints: const BoxConstraints(minHeight: 64),
           padding: const EdgeInsets.symmetric(
             horizontal: 14.0,
             vertical: 10.0,
@@ -44,6 +44,7 @@ class FilterReleaseDateButton extends StatelessWidget {
               const SizedBox(width: 10.0),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

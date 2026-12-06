@@ -169,17 +169,19 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                         ),
                       ),
                       value: isSelected,
-                      onChanged: (val) {
-                        HapticFeedback.lightImpact();
+                      onChanged: ulistState.isLoading || tempLabels == null
+                          ? null
+                          : (val) {
+                              HapticFeedback.lightImpact();
 
-                        setState(() {
-                          if (val == true) {
-                            tempLabels!.add(label.id);
-                          } else {
-                            tempLabels!.remove(label.id);
-                          }
-                        });
-                      },
+                              setState(() {
+                                if (val == true) {
+                                  tempLabels!.add(label.id);
+                                } else {
+                                  tempLabels!.remove(label.id);
+                                }
+                              });
+                            },
                     );
                   },
                 );

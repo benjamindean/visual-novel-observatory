@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'expand_toggle_button.dart';
 import '../../theme/app_theme.dart';
+import 'expand_toggle_button.dart';
+import 'spoiler_text.dart';
 
 class SynopsisSection extends StatefulWidget {
-  final String description;
-
   const SynopsisSection({super.key, required this.description});
+
+  final String description;
 
   @override
   State<SynopsisSection> createState() => _SynopsisSectionState();
@@ -15,28 +16,10 @@ class SynopsisSection extends StatefulWidget {
 class _SynopsisSectionState extends State<SynopsisSection> {
   bool _isExpanded = false;
 
-  static final RegExp _urlRegExp = RegExp(r'\[url=[^\]]+\]');
-
-  // Simple clean-up helper for VNDB bbcode formatting in description
-  String _cleanDescription(String text) {
-    return text
-        .replaceAll(_urlRegExp, '')
-        .replaceAll('[/url]', '')
-        .replaceAll('[b]', '')
-        .replaceAll('[/b]', '')
-        .replaceAll('[i]', '')
-        .replaceAll('[/i]', '')
-        .replaceAll('[u]', '')
-        .replaceAll('[/u]', '');
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cleanedText = _cleanDescription(widget.description);
-
-    // Check if the text is long enough to need expansion
-    final isLong = cleanedText.length > 220;
+    final isLong = widget.description.length > 220;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,54 +31,31 @@ class _SynopsisSectionState extends State<SynopsisSection> {
           ),
         ),
         const SizedBox(height: 8),
-        AnimatedCrossFade(
-          firstChild: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                cleanedText,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: context.appTextSecondary,
-                  height: 1.5,
-                ),
-              ),
-              if (isLong)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4.0),
-                  child: ExpandToggleButton(
-                    isExpanded: false,
-                    onPressed: () => setState(() => _isExpanded = true),
-                  ),
-                ),
-            ],
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
+          alignment: Alignment.topLeft,
+          child: SpoilerText(
+            text: widget.description,
+            maxLines: isLong && !_isExpanded ? 4 : null,
+            overflow: isLong && !_isExpanded
+                ? TextOverflow.ellipsis
+                : TextOverflow.clip,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.appTextSecondary,
+              height: 1.5,
+            ),
           ),
-          secondChild: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                cleanedText,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: context.appTextSecondary,
-                  height: 1.5,
-                ),
-              ),
-              if (isLong)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4.0),
-                  child: ExpandToggleButton(
-                    isExpanded: true,
-                    onPressed: () => setState(() => _isExpanded = false),
-                  ),
-                ),
-            ],
-          ),
-          crossFadeState: _isExpanded
-              ? CrossFadeState.showSecond
-              : CrossFadeState.showFirst,
-          duration: const Duration(milliseconds: 250),
         ),
+        if (isLong)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: ExpandToggleButton(
+              isExpanded: _isExpanded,
+              onPressed: () => setState(() => _isExpanded = !_isExpanded),
+            ),
+          ),
       ],
     );
   }

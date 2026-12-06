@@ -24,6 +24,47 @@ void main() {
     dio.close(force: true);
   });
 
+  test('a single safe novel lookup uses a valid predicate', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'v1'},
+      ],
+      'more': false,
+    });
+
+    final visible = await VndbClient(dio: dio).getSafeNovelIds(['v1']);
+    final filters = adapter.requests.single.data['filters'] as List;
+
+    expect(visible, {'v1'});
+    expect(filters.first, 'and');
+    expect(filters[1], ['id', '=', 'v1']);
+    expect(adapter.requests.single.data['results'], 1);
+  });
+
+  test('releases includes every page in newest-first order', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'r2', 'title': 'New release'},
+      ],
+      'more': true,
+    });
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'r1', 'title': 'Old release'},
+      ],
+      'more': false,
+    });
+
+    final releases = await VndbClient(dio: dio).getReleases('v1');
+
+    expect(releases.map((release) => release['id']), ['r2', 'r1']);
+    expect(adapter.requests.map((request) => request.data['page']), [1, 2]);
+    expect(
+      adapter.requests.every((request) => request.path == '/release'),
+      isTrue,
+    );
+  });
+
   test('configures the VNDB endpoint and token header', () {
     VndbClient(dio: dio, token: 'secret-token');
 
@@ -65,7 +106,7 @@ void main() {
     expect(body['filters'], ['search', '=', 'Ever17']);
     expect(body['page'], 3);
     expect(body['results'], 20);
-    expect(body['count'], isTrue);
+    expect(body.containsKey('count'), isFalse);
     expect(body['sort'], 'searchrank');
     expect(body['reverse'], isFalse);
     expect(result['hasMore'], isTrue);

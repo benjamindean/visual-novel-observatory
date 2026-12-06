@@ -297,7 +297,11 @@ final goRouter = GoRouter(
         final screenshots = extra['screenshots'];
         final initialIndex = extra['initialIndex'];
 
-        if (screenshots is! List<VnScreenshot> || initialIndex is! int) {
+        if (screenshots is! List<VnScreenshot> ||
+            screenshots.isEmpty ||
+            initialIndex is! int ||
+            initialIndex < 0 ||
+            initialIndex >= screenshots.length) {
           return MaterialPage<void>(
             key: state.pageKey,
             child: const InvalidRouteScreen(

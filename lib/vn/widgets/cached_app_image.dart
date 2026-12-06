@@ -19,6 +19,8 @@ class CachedAppImage extends StatelessWidget {
     this.shouldBlur = false,
     this.blurSigma = 60.0,
     this.memCacheWidth,
+    this.maxWidthDiskCache = coverImageMaxWidthDiskCache,
+    this.maxHeightDiskCache = coverImageMaxHeightDiskCache,
     this.fadeInDuration = const Duration(milliseconds: 200),
     this.fadeOutDuration = const Duration(milliseconds: 200),
     this.placeholderIconSize,
@@ -34,6 +36,8 @@ class CachedAppImage extends StatelessWidget {
   final bool shouldBlur;
   final double blurSigma;
   final int? memCacheWidth;
+  final int? maxWidthDiskCache;
+  final int? maxHeightDiskCache;
   final Duration fadeInDuration;
   final Duration fadeOutDuration;
   final double? placeholderIconSize;
@@ -54,8 +58,8 @@ class CachedAppImage extends StatelessWidget {
         fadeOutDuration: fadeOutDuration,
         placeholder: _buildPlaceholder,
         errorWidget: _buildError,
-        maxWidthDiskCache: coverImageMaxWidthDiskCache,
-        maxHeightDiskCache: coverImageMaxHeightDiskCache,
+        maxWidthDiskCache: maxWidthDiskCache,
+        maxHeightDiskCache: maxHeightDiskCache,
       );
     }
 
@@ -94,8 +98,8 @@ class CachedAppImage extends StatelessWidget {
       },
       placeholder: _buildPlaceholder,
       errorWidget: _buildError,
-      maxWidthDiskCache: coverImageMaxWidthDiskCache,
-      maxHeightDiskCache: coverImageMaxHeightDiskCache,
+      maxWidthDiskCache: maxWidthDiskCache,
+      maxHeightDiskCache: maxHeightDiskCache,
     );
   }
 
@@ -140,16 +144,28 @@ class CachedPosterImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = CachedAppImage(
-      imageUrl: imageUrl,
-      width: width,
-      height: height,
-      fit: BoxFit.cover,
-      shouldBlur: shouldBlur,
-      placeholderBackgroundColor: context.appSearchField,
-      errorBackgroundColor: context.appSearchField,
-      fadeInDuration: fadeInDuration,
-      fadeOutDuration: fadeOutDuration,
+    final image = LayoutBuilder(
+      builder: (context, constraints) {
+        final displayWidth = width ?? constraints.maxWidth;
+
+        return CachedAppImage(
+          imageUrl: imageUrl,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+          shouldBlur: shouldBlur,
+          memCacheWidth: displayWidth.isFinite
+              ? thumbnailCacheWidth(
+                  displayWidth,
+                  MediaQuery.devicePixelRatioOf(context),
+                )
+              : null,
+          placeholderBackgroundColor: context.appSearchField,
+          errorBackgroundColor: context.appSearchField,
+          fadeInDuration: fadeInDuration,
+          fadeOutDuration: fadeOutDuration,
+        );
+      },
     );
 
     if (borderRadius == null) {
@@ -191,6 +207,10 @@ class CachedAvatarImage extends StatelessWidget {
       alignment: Alignment.topCenter,
       shouldBlur: shouldBlur,
       blurSigma: blurSigma,
+      memCacheWidth: thumbnailCacheWidth(
+        size,
+        MediaQuery.devicePixelRatioOf(context),
+      ),
       fadeInDuration: fadeInDuration,
       fadeOutDuration: fadeOutDuration,
       placeholderIconSize: size * 0.4,

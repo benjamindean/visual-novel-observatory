@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:visual_novel_observatory/core/api/vndb_client.dart';
+import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_core_providers.dart';
+import 'package:visual_novel_observatory/vn/providers/home_tab_providers.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_list_providers.dart';
+import 'package:visual_novel_observatory/vn/repository/vn_repository.dart';
+
+import '../../helpers/test_harness.dart';
+
+void main() {
+  test('home pagination retries without discarding loaded novels', () async {
+    final repository = ControlledCatalogRepository();
+    final container = ProviderContainer.test(
+      overrides: [
+        publicVnRepositoryProvider.overrideWithValue(repository),
+        settingsProvider.overrideWith(
+          () => TestSettingsNotifier(SettingsState()),
+        ),
+        homeTabsProvider.overrideWith(ReviewHomeTabs.new),
+      ],
+    );
+    final provider = homeVnListProvider(HomeTabIds.mostPopular);
+    container.listen(provider, (_, _) {});
+    await container.pump();
+    repository.pending.removeAt(0).complete({
+      'vns': [const VisualNovel(id: 'v1', title: 'Novel')],
+      'hasMore': true,
+    });
+    await container.pump();
+
+    final notifier = container.read(provider.notifier);
+    final nextPage = notifier.fetchVns();
+    repository.pending.removeAt(0).completeError(Exception('Offline'));
+    await nextPage;
+    await notifier.fetchVns();
+    expect(repository.pages, [1, 2]);
+    expect(container.read(provider).vns.single.id, 'v1');
+
+    final retry = notifier.retry();
+    repository.pending.removeAt(0).complete({
+      'vns': [const VisualNovel(id: 'v2', title: 'Another novel')],
+      'hasMore': false,
+    });
+    await retry;
+    expect(repository.pages, [1, 2, 2]);
+    expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
+    expect(container.read(provider).errorMessage, isNull);
+  });
+
+  for (final isTag in [true, false]) {
+    final name = isTag ? 'tag' : 'developer';
+    final provider = isTag
+        ? vnListByTagProvider('g1')
+        : vnListByDeveloperProvider('p1');
+
+    test(
+      '$name feed stops retries after an error and retries the same page',
+      () async {
+        final repository = ControlledCatalogRepository();
+        final container = ProviderContainer.test(
+          overrides: [
+            publicVnRepositoryProvider.overrideWithValue(repository),
+            settingsProvider.overrideWith(
+              () => TestSettingsNotifier(SettingsState()),
+            ),
+          ],
+        );
+        container.listen(provider, (_, _) {});
+        await container.pump();
+        repository.pending.removeAt(0).complete({
+          'vns': [const VisualNovel(id: 'v1', title: 'Novel')],
+          'hasMore': true,
+        });
+        await container.pump();
+
+        Future<void> fetch() => isTag
+            ? container.read(vnListByTagProvider('g1').notifier).fetchVns()
+            : container
+                  .read(vnListByDeveloperProvider('p1').notifier)
+                  .fetchVns();
+
+        final loadMore = fetch();
+        repository.pending.removeAt(0).completeError(Exception('Offline'));
+        await loadMore;
+        await fetch();
+        await fetch();
+
+        expect(repository.pages, [1, 2]);
+        expect(container.read(provider).vns.single.id, 'v1');
+        expect(container.read(provider).isLoadMore, isFalse);
+
+        final retry = isTag
+            ? container.read(vnListByTagProvider('g1').notifier).retry()
+            : container.read(vnListByDeveloperProvider('p1').notifier).retry();
+        repository.pending.removeAt(0).complete({
+          'vns': [const VisualNovel(id: 'v2', title: 'Another novel')],
+          'hasMore': false,
+        });
+        await retry;
+
+        expect(repository.pages, [1, 2, 2]);
+        expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
+        expect(container.read(provider).errorMessage, isNull);
+      },
+    );
+
+    test(
+      '$name feed disposes after leaving and ignores late responses',
+      () async {
+        final repository = ControlledCatalogRepository();
+        final container = ProviderContainer.test(
+          overrides: [
+            publicVnRepositoryProvider.overrideWithValue(repository),
+            settingsProvider.overrideWith(
+              () => TestSettingsNotifier(SettingsState()),
+            ),
+          ],
+        );
+        final subscription = container.listen(provider, (_, _) {});
+        await container.pump();
+        expect(repository.pages, [1]);
+
+        subscription.close();
+        await container.pump();
+        expect(container.read(provider.exists), isFalse);
+
+        repository.pending.removeAt(0).complete({
+          'vns': <VisualNovel>[],
+          'hasMore': false,
+        });
+        await container.pump();
+        expect(container.read(provider.exists), isFalse);
+      },
+    );
+  }
+}
+
+class ControlledCatalogRepository extends VnRepository {
+  ControlledCatalogRepository() : super(VndbClient());
+
+  final pages = <int>[];
+  final pending = <Completer<Map<String, dynamic>>>[];
+
+  Future<Map<String, dynamic>> _request(int page) {
+    final result = Completer<Map<String, dynamic>>();
+
+    pages.add(page);
+    pending.add(result);
+    return result.future;
+  }
+
+  @override
+  Future<Map<String, dynamic>> getVisualNovels({
+    required List<dynamic> filters,
+    required int page,
+    int resultsPerPage = 15,
+    String? sort,
+    bool reverse = true,
+    bool disableExplicitContentFilter = false,
+    String? cacheKey,
+    bool refresh = false,
+  }) => _request(page);
+
+  @override
+  Future<Map<String, dynamic>> getVisualNovelsByTag({
+    required String tagId,
+    required int spoilerLevel,
+    required int page,
+    int resultsPerPage = 15,
+    bool disableExplicitContentFilter = false,
+  }) => _request(page);
+
+  @override
+  Future<Map<String, dynamic>> getVisualNovelsByDeveloper({
+    required String developerId,
+    required int page,
+    int resultsPerPage = 15,
+    bool disableExplicitContentFilter = false,
+  }) => _request(page);
+}
+
+class ReviewHomeTabs extends HomeTabsNotifier {
+  @override
+  HomeTabsState build() => const HomeTabsState(
+    customTabs: [],
+    selectedTabId: HomeTabIds.mostPopular,
+  );
+}

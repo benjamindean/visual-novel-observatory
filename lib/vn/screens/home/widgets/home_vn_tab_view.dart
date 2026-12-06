@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/widgets/scrolling_tab_view.dart';
 import '../../../../core/widgets/sliver_bottom_padding.dart';
-import '../../../../core/widgets/sliver_loading_indicator.dart';
+import '../../../widgets/vn_list_load_more.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../providers/vn_providers.dart';
 import '../../../widgets/detail_section_title.dart';
@@ -97,7 +97,11 @@ class HomeVnTabView extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (listState.isLoadMore) const SliverLoadingIndicator(),
+              VnListLoadMore(
+                isLoading: listState.isLoadMore,
+                errorMessage: listState.errorMessage,
+                onRetry: () => ref.read(provider.notifier).retry(),
+              ),
               SliverBottomPadding(
                 height:
                     ScrollingTabView.bottomBarHeight +

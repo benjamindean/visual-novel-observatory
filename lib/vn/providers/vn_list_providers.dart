@@ -228,7 +228,11 @@ class VnListByTagNotifier extends Notifier<VnListState> {
   }
 
   Future<void> fetchVns() async {
-    if (state.isLoading || state.isLoadMore || !state.hasMore) {
+    if (!ref.mounted ||
+        state.isLoading ||
+        state.isLoadMore ||
+        state.errorMessage != null ||
+        !state.hasMore) {
       return;
     }
 
@@ -258,7 +262,7 @@ class VnListByTagNotifier extends Notifier<VnListState> {
         disableExplicitContentFilter: disableExplicitContent,
       );
 
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -273,7 +277,7 @@ class VnListByTagNotifier extends Notifier<VnListState> {
         page: currentPage + 1,
       );
     } catch (e) {
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -285,15 +289,28 @@ class VnListByTagNotifier extends Notifier<VnListState> {
     }
   }
 
+  Future<void> retry() async {
+    if (!ref.mounted) {
+      return;
+    }
+
+    state = state.copyWith(errorMessage: null);
+    await fetchVns();
+  }
+
   Future<void> resetAndFetch() async {
+    if (!ref.mounted) {
+      return;
+    }
+
     _requestGeneration++;
     state = VnListState.initial();
     await fetchVns();
   }
 }
 
-final vnListByTagProvider =
-    NotifierProvider.family<VnListByTagNotifier, VnListState, String>(
+final vnListByTagProvider = NotifierProvider.autoDispose
+    .family<VnListByTagNotifier, VnListState, String>(
       VnListByTagNotifier.new,
     );
 
@@ -319,7 +336,11 @@ class VnListByDeveloperNotifier extends Notifier<VnListState> {
   }
 
   Future<void> fetchVns() async {
-    if (state.isLoading || state.isLoadMore || !state.hasMore) {
+    if (!ref.mounted ||
+        state.isLoading ||
+        state.isLoadMore ||
+        state.errorMessage != null ||
+        !state.hasMore) {
       return;
     }
 
@@ -345,7 +366,7 @@ class VnListByDeveloperNotifier extends Notifier<VnListState> {
         disableExplicitContentFilter: disableExplicitContent,
       );
 
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -360,7 +381,7 @@ class VnListByDeveloperNotifier extends Notifier<VnListState> {
         page: currentPage + 1,
       );
     } catch (e) {
-      if (requestGeneration != _requestGeneration) {
+      if (!ref.mounted || requestGeneration != _requestGeneration) {
         return;
       }
 
@@ -372,14 +393,27 @@ class VnListByDeveloperNotifier extends Notifier<VnListState> {
     }
   }
 
+  Future<void> retry() async {
+    if (!ref.mounted) {
+      return;
+    }
+
+    state = state.copyWith(errorMessage: null);
+    await fetchVns();
+  }
+
   Future<void> resetAndFetch() async {
+    if (!ref.mounted) {
+      return;
+    }
+
     _requestGeneration++;
     state = VnListState.initial();
     await fetchVns();
   }
 }
 
-final vnListByDeveloperProvider =
-    NotifierProvider.family<VnListByDeveloperNotifier, VnListState, String>(
+final vnListByDeveloperProvider = NotifierProvider.autoDispose
+    .family<VnListByDeveloperNotifier, VnListState, String>(
       VnListByDeveloperNotifier.new,
     );

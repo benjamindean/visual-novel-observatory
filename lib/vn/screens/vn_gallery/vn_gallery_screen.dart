@@ -1,18 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:photo_view/photo_view.dart';
-import 'package:photo_view/photo_view_gallery.dart';
-import 'package:share_plus/share_plus.dart';
 
-import '../../../core/widgets/content_bottom_padding.dart';
-import 'widgets/vn_gallery_image_page.dart';
+import 'widgets/vn_gallery_controls.dart';
+import 'widgets/vn_gallery_pages.dart';
 import '../../models/vn_screenshot.dart';
-import '../../utils/vndb_content_sensitivity.dart';
-import '../../../settings/providers/settings_provider.dart';
 import '../../../theme/app_theme.dart';
 
-class VnGalleryScreen extends ConsumerStatefulWidget {
+class VnGalleryScreen extends StatefulWidget {
   final List<VnScreenshot> screenshots;
   final int initialIndex;
 
@@ -23,18 +18,19 @@ class VnGalleryScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<VnGalleryScreen> createState() => _VnGalleryScreenState();
+  State<VnGalleryScreen> createState() => _VnGalleryScreenState();
 }
 
-class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
+class _VnGalleryScreenState extends State<VnGalleryScreen> {
   static const double _dismissDistanceThreshold = 120.0;
   static const double _dismissVelocityThreshold = 700.0;
   static const Duration _snapBackDuration = Duration(milliseconds: 350);
   static const Duration _dismissDuration = Duration(milliseconds: 350);
 
-  late PageController _pageController;
+  late final ThemeData _galleryTheme = AppTheme.darkTheme;
+  late Widget _pages;
   late int _currentIndex;
-  final Set<int> _revealedIndices = {};
+  bool _isZoomed = false;
 
   double _dragOffset = 0.0;
   bool _isDragging = false;
@@ -44,19 +40,38 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
   void initState() {
     super.initState();
 
-    _currentIndex = widget.initialIndex;
-    _pageController = PageController(initialPage: widget.initialIndex);
+    _resetGallery();
   }
 
   @override
-  void dispose() {
-    _pageController.dispose();
+  void didUpdateWidget(covariant VnGalleryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
 
-    super.dispose();
+    if (oldWidget.initialIndex != widget.initialIndex ||
+        !listEquals(oldWidget.screenshots, widget.screenshots)) {
+      _resetGallery();
+    }
+  }
+
+  void _resetGallery() {
+    _currentIndex = widget.initialIndex;
+    _isZoomed = false;
+    _dragOffset = 0;
+    _isDragging = false;
+    _isDismissing = false;
+    _pages = RepaintBoundary(
+      key: UniqueKey(),
+      child: VnGalleryPages(
+        screenshots: widget.screenshots,
+        initialIndex: widget.initialIndex,
+        onPageChanged: (index) => setState(() => _currentIndex = index),
+        onZoomChanged: (zoomed) => setState(() => _isZoomed = zoomed),
+      ),
+    );
   }
 
   void _onVerticalDragUpdate(DragUpdateDetails details) {
-    if (_isDismissing) {
+    if (_isDismissing || _isZoomed) {
       return;
     }
 
@@ -67,7 +82,7 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
   }
 
   void _onVerticalDragEnd(DragEndDetails details) {
-    if (_isDismissing) {
+    if (_isDismissing || _isZoomed) {
       return;
     }
 
@@ -92,30 +107,15 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
     }
   }
 
-  Size _screenshotSize(VnScreenshot screenshot) {
-    if (screenshot.dims.length >= 2 &&
-        screenshot.dims[0] > 0 &&
-        screenshot.dims[1] > 0) {
-      return Size(
-        screenshot.dims[0].toDouble(),
-        screenshot.dims[1].toDouble(),
-      );
-    }
-
-    return const Size(16, 9);
+  void _onVerticalDragCancel() {
+    setState(() {
+      _dragOffset = 0;
+      _isDragging = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final contentSettings = ref.watch(
-      settingsProvider.select(
-        (settings) => (
-          disableExplicitContent: settings.disableExplicitContent,
-          blurSexualContent: settings.blurSexualContent,
-          blurViolentContent: settings.blurViolentContent,
-        ),
-      ),
-    );
     final dragRatio = (_dragOffset.abs() / 300.0).clamp(0.0, 1.0);
     final bgOpacity = (1.0 - dragRatio).clamp(0.0, 1.0);
     final controlsOpacity = (1.0 - dragRatio * 1.8).clamp(0.0, 1.0);
@@ -126,7 +126,7 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
         : _snapBackDuration;
 
     return Theme(
-      data: AppTheme.darkTheme,
+      data: _galleryTheme,
       child: Builder(
         builder: (context) {
           return Scaffold(
@@ -135,8 +135,13 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
               children: [
                 Positioned.fill(
                   child: GestureDetector(
-                    onVerticalDragUpdate: _onVerticalDragUpdate,
-                    onVerticalDragEnd: _onVerticalDragEnd,
+                    onVerticalDragUpdate: _isZoomed
+                        ? null
+                        : _onVerticalDragUpdate,
+                    onVerticalDragEnd: _isZoomed ? null : _onVerticalDragEnd,
+                    onVerticalDragCancel: _isZoomed
+                        ? null
+                        : _onVerticalDragCancel,
                     child: AnimatedContainer(
                       duration: _isDragging
                           ? Duration.zero
@@ -159,71 +164,7 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
                         _dragOffset,
                         0.0,
                       ),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final pageSize = Size(
-                            constraints.maxWidth,
-                            constraints.maxHeight,
-                          );
-
-                          return PhotoViewGallery.builder(
-                            pageController: _pageController,
-                            itemCount: widget.screenshots.length,
-                            scrollPhysics: const BouncingScrollPhysics(),
-                            backgroundDecoration: const BoxDecoration(
-                              color: Colors.transparent,
-                            ),
-                            wantKeepAlive: true,
-                            allowImplicitScrolling: true,
-                            onPageChanged: (index) {
-                              setState(() {
-                                _currentIndex = index;
-                              });
-                            },
-                            builder: (context, index) {
-                              final screenshot = widget.screenshots[index];
-                              final isRevealed = _revealedIndices.contains(
-                                index,
-                              );
-                              final hiddenReasons =
-                                  vndbContentSensitivityReasons(
-                                    sexual: screenshot.sexual,
-                                    violence: screenshot.violence,
-                                    blurSexualContent:
-                                        contentSettings.blurSexualContent,
-                                    blurViolentContent:
-                                        contentSettings.blurViolentContent,
-                                  );
-                              final canRevealHiddenImage =
-                                  !contentSettings.disableExplicitContent;
-                              final shouldBlur =
-                                  hiddenReasons.isNotEmpty &&
-                                  (!canRevealHiddenImage || !isRevealed);
-                              final childSize = shouldBlur
-                                  ? pageSize
-                                  : _screenshotSize(screenshot);
-
-                              return PhotoViewGalleryPageOptions.customChild(
-                                childSize: childSize,
-                                minScale: PhotoViewComputedScale.contained,
-                                initialScale: PhotoViewComputedScale.contained,
-                                maxScale: PhotoViewComputedScale.covered * 4.0,
-                                disableGestures: shouldBlur,
-                                child: VnGalleryImagePage(
-                                  screenshot: screenshot,
-                                  shouldBlur: shouldBlur,
-                                  reasons: hiddenReasons,
-                                  onReveal: () {
-                                    setState(() {
-                                      _revealedIndices.add(index);
-                                    });
-                                  },
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
+                      child: _pages,
                     ),
                   ),
                 ),
@@ -239,77 +180,10 @@ class _VnGalleryScreenState extends ConsumerState<VnGalleryScreen> {
                       curve: _isDismissing
                           ? Curves.easeOutCubic
                           : Curves.easeOut,
-                      child: SafeArea(
-                        top: false,
-                        bottom: false,
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            16,
-                            16,
-                            contentBottomPadding(context, spacing: 16),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: context.appBackground
-                                    .withValues(
-                                      alpha: 0.65,
-                                    ),
-                                child: IconButton(
-                                  icon: Icon(
-                                    Icons.close,
-                                    color: context.appTextPrimary,
-                                  ),
-                                  onPressed: () => context.pop(),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: context.appBackground.withValues(
-                                    alpha: 0.65,
-                                  ),
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Text(
-                                  '${_currentIndex + 1} / '
-                                  '${widget.screenshots.length}',
-                                  style: TextStyle(
-                                    color: context.appTextPrimary,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                              CircleAvatar(
-                                backgroundColor: context.appBackground
-                                    .withValues(
-                                      alpha: 0.65,
-                                    ),
-                                child: IconButton(
-                                  icon: Icon(
-                                    Icons.share_outlined,
-                                    color: context.appTextPrimary,
-                                  ),
-                                  onPressed: () {
-                                    SharePlus.instance.share(
-                                      ShareParams(
-                                        text: widget
-                                            .screenshots[_currentIndex]
-                                            .url,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      child: VnGalleryControls(
+                        index: _currentIndex,
+                        count: widget.screenshots.length,
+                        imageUrl: widget.screenshots[_currentIndex].url,
                       ),
                     ),
                   ),

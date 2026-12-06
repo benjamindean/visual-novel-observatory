@@ -23,9 +23,12 @@ class AppSearchInput extends StatefulWidget {
 }
 
 class _AppSearchInputState extends State<AppSearchInput> {
+  late bool _hasText;
+
   @override
   void initState() {
     super.initState();
+    _hasText = widget.controller.text.isNotEmpty;
     widget.controller.addListener(_onControllerChange);
   }
 
@@ -38,6 +41,7 @@ class _AppSearchInputState extends State<AppSearchInput> {
     }
 
     oldWidget.controller.removeListener(_onControllerChange);
+    _hasText = widget.controller.text.isNotEmpty;
     widget.controller.addListener(_onControllerChange);
   }
 
@@ -48,7 +52,11 @@ class _AppSearchInputState extends State<AppSearchInput> {
   }
 
   void _onControllerChange() {
-    setState(() {});
+    final hasText = widget.controller.text.isNotEmpty;
+
+    if (_hasText != hasText) {
+      setState(() => _hasText = hasText);
+    }
   }
 
   @override
@@ -71,6 +79,7 @@ class _AppSearchInputState extends State<AppSearchInput> {
         controller: widget.controller,
         onChanged: widget.onChanged,
         focusNode: widget.focusNode,
+        textInputAction: TextInputAction.search,
         style: TextStyle(color: colorScheme.onSurface),
         cursorColor: colorScheme.primary,
         decoration: InputDecoration(
@@ -79,12 +88,11 @@ class _AppSearchInputState extends State<AppSearchInput> {
             color: colorScheme.onSurface.withValues(alpha: 0.6),
           ),
           prefixIcon: Icon(Icons.search_rounded, color: colorScheme.primary),
-          suffixIcon:
-              widget.controller.text.isNotEmpty || widget.trailing != null
+          suffixIcon: _hasText || widget.trailing != null
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (widget.controller.text.isNotEmpty)
+                    if (_hasText)
                       IconButton(
                         tooltip: 'Clear search',
                         icon: Icon(

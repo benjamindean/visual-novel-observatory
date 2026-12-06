@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
+import '../utils/image_cache_size.dart';
 import 'cached_app_image.dart';
 
 class CharacterPortrait extends StatelessWidget {
@@ -35,8 +36,10 @@ class CharacterPortrait extends StatelessWidget {
               alignment: Alignment.topCenter,
               shouldBlur: shouldBlur,
               blurSigma: 40,
-              memCacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
-                  .ceil(),
+              memCacheWidth: thumbnailCacheWidth(
+                width,
+                MediaQuery.devicePixelRatioOf(context),
+              ),
             )
           else
             ColoredBox(

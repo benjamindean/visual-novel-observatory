@@ -13,6 +13,7 @@ import '../../widgets/filter_selectable_list_tile.dart';
 import '../../../theme/app_theme.dart';
 import '../../../settings/providers/settings_provider.dart';
 import 'tag_filter_caching_placeholder.dart';
+import 'tag_filter_error.dart';
 
 class TagFilterScreen extends ConsumerStatefulWidget {
   final List<VnTag> initialTags;
@@ -126,6 +127,7 @@ class _TagFilterScreenState extends ConsumerState<TagFilterScreen> {
           tags: state.tags,
           isLoading: state.isLoading,
           progress: state.progress,
+          errorMessage: state.errorMessage,
         ),
       ),
     );
@@ -185,6 +187,8 @@ class _TagFilterScreenState extends ConsumerState<TagFilterScreen> {
             ),
       body: localTagsState.isLoading && localTagsState.tags.isEmpty
           ? TagFilterCachingPlaceholder(progress: localTagsState.progress)
+          : localTagsState.errorMessage != null && localTagsState.tags.isEmpty
+          ? TagFilterError(message: localTagsState.errorMessage!)
           : Stack(
               children: [
                 Column(

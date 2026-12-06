@@ -40,6 +40,8 @@ class VnGalleryImagePage extends StatelessWidget {
         imageUrl: screenshot.url,
         fit: BoxFit.cover,
         shouldBlur: false,
+        maxWidthDiskCache: null,
+        maxHeightDiskCache: null,
         blurSigma: 20.0,
         placeholderIconSize: 64.0,
         placeholderBackgroundColor: Colors.transparent,

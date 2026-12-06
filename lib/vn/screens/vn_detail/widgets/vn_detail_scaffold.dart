@@ -86,7 +86,9 @@ class VnDetailScaffold extends StatelessWidget {
                 ),
               ),
               if (vn.screenshots.isNotEmpty) ...[
-                ScreenshotsSection(screenshots: vn.screenshots),
+                VnRetainedSection(
+                  child: ScreenshotsSection(screenshots: vn.screenshots),
+                ),
                 const SizedBox(height: 24),
               ],
               VnRetainedSection(
@@ -112,7 +114,9 @@ class VnDetailScaffold extends StatelessWidget {
                 ),
               ),
               if (vn.relations.isNotEmpty)
-                VnRelationsSection(relations: vn.relations),
+                VnRetainedSection(
+                  child: VnRelationsSection(relations: vn.relations),
+                ),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   20,

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:visual_novel_observatory/auth/providers/auth_provider.dart';
+import 'package:visual_novel_observatory/core/widgets/app_scroll_behavior.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/models/vn_character.dart';
@@ -59,6 +60,7 @@ void main() {
           vnReleasesProvider.overrideWith((ref, id) async => const []),
         ],
         child: const MaterialApp(
+          scrollBehavior: AppScrollBehavior(),
           home: VnDetailScaffold(
             vn: VisualNovel(id: 'v17', title: 'Novel', imageUrl: coverUrl),
           ),
@@ -118,6 +120,7 @@ void main() {
             ),
           ],
           child: const MaterialApp(
+            scrollBehavior: AppScrollBehavior(),
             home: VnDetailScaffold(
               vn: VisualNovel(id: 'v17', title: 'Novel'),
             ),
@@ -162,6 +165,9 @@ void main() {
   testWidgets(
     'short VN scroll reversals defer lower sections and expansions survive',
     (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
       await tester.binding.setSurfaceSize(const Size(390, 460));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -207,7 +213,10 @@ void main() {
               return const [VnRelease(id: 'r1', title: 'First release')];
             }),
           ],
-          child: MaterialApp(home: VnDetailScaffold(vn: novel)),
+          child: MaterialApp(
+            scrollBehavior: const AppScrollBehavior(),
+            home: VnDetailScaffold(vn: novel),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -270,13 +279,13 @@ void main() {
       final expandedState = tester.state(synopsis);
       final expansion = find.descendant(
         of: synopsis,
-        matching: find.byType(AnimatedCrossFade),
+        matching: find.text(novel.description!),
       );
       final expansionOffset = position.pixels;
 
       expect(
-        tester.widget<AnimatedCrossFade>(expansion).crossFadeState,
-        CrossFadeState.showSecond,
+        tester.widget<Text>(expansion).maxLines,
+        isNull,
       );
 
       await scrollToRelatedWorks(tester, position);
@@ -305,18 +314,18 @@ void main() {
 
       expect(tester.state(synopsis), same(expandedState));
       expect(
-        tester.widget<AnimatedCrossFade>(expansion).crossFadeState,
-        CrossFadeState.showSecond,
+        tester.widget<Text>(expansion).maxLines,
+        isNull,
       );
 
-      expect(relations, findsNothing);
+      expect(relations, findsOneWidget);
 
       await scrollToRelatedWorks(tester, position);
 
       expect((castRequests, releaseRequests), (1, 1));
       expect(
         tester.state<ScrollableState>(relationList),
-        isNot(relationScroll),
+        same(relationScroll),
       );
       expect(tester.state<ScrollableState>(relationList).position.pixels, 320);
     },
@@ -329,12 +338,16 @@ Future<void> scrollToRelatedWorks(
 ) async {
   final relations = find.byType(VnRelationsSection, skipOffstage: false);
 
-  for (var index = 0; index < 24 && relations.evaluate().isEmpty; index++) {
+  for (
+    var index = 0;
+    index < 24 && relations.hitTestable().evaluate().isEmpty;
+    index++
+  ) {
     position.jumpTo(math.min(position.pixels + 350, position.maxScrollExtent));
     await tester.pumpAndSettle();
   }
 
-  expect(relations, findsOneWidget);
+  expect(relations.hitTestable(), findsOneWidget);
 }
 
 class ScrollTestAuthNotifier extends AuthNotifier {
