@@ -98,27 +98,26 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
             const SizedBox(height: 16.0),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                overflowAlignment: OverflowBarAlignment.end,
+                spacing: 12,
+                overflowSpacing: 8,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Rate Visual Novel',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  Text(
+                    'Rate Visual Novel',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                   if (originalVote != null)
-                    Flexible(
-                      child: Text(
-                        'Current: ${(originalVote / 10).toStringAsFixed(1)}',
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          color: context.appAccentTeal,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
+                    Text(
+                      'Current: ${(originalVote / 10).toStringAsFixed(1)}',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        color: context.appAccentTeal,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
                       ),
                     ),
                 ],

@@ -188,6 +188,51 @@ short-reversal test without it. Compare idle scheduling and battery behavior as
 well as visible motion; do not retain the ticker solely because UI/raster
 numbers look better. The exact presentation-level cause remains unconfirmed.
 
+## Sheet layout and drag follow-up, 7 December 2026
+
+The user reported the same jitter while dragging voting and label sheets and
+said the smoother release may have used Flutter 3.44.0. That SDK version remains
+unverified. Both locally compared branches used Flutter 3.50.0, so that comparison
+does not rule out an SDK regression.
+
+Flutter 3.50 includes an [iOS touch/frame scheduling rewrite](https://github.com/flutter/flutter/pull/191444),
+also present in the installed SDK history (`f47d7bb0f72`). It removes the former
+touch-rate correction display link. The [upstream investigation](https://github.com/flutter/flutter/issues/191199)
+describes the relationship between active main-thread animation and ProMotion
+touch delivery. This is a relevant candidate given the user's ticker result,
+not proof that this change causes the observed jitter. A version comparison
+requires the actual older release or a compatible historical checkout; current
+dependencies require Dart 3.14 and cannot simply run on Flutter 3.44.
+
+The [known modal-sheet animation listener leak](https://github.com/flutter/flutter/issues/193944)
+is already fixed in installed `material_ui` 1.12.0. Its source disposes replaced
+drag-end curves, and the [package changelog](https://pub.dev/packages/material_ui/changelog)
+records the fix in 1.11.0. No dependency patch or SDK downgrade was applied.
+
+The app's scroll scheduler covered a sheet's list, but not the sheet's own drag
+gesture. `showAppBottomSheet` now installs an iOS-only `SheetFrameScheduler`
+that listens to the public `ModalRoute.animation` status. It requests frames
+while the route is between its open and dismissed endpoints, including manual
+drags and the short settling transition. It stops at either endpoint, during
+app inactivity, or at disposal, and respects `TickerMode`. It does not own the
+route controller, intercept gestures, change physics, or request widget rebuilds.
+All modal sheets in the app use this helper. This extends the existing
+workaround; its visual effect on sheet dragging still needs physical validation.
+
+Layout corrections preserve the normal-size appearance from `main`: the vote
+heading and current vote use their natural widths, and the label list keeps the
+original bottom-safe-area gap above Save. The vote heading stacks when it cannot
+fit, and the form remains scrollable at large text sizes. Search-category row
+text now aligns with the title, and selection icons align with Close, in both
+text directions. Header close buttons retain a 48-point target.
+
+Validation for this follow-up: all 120 tests passed with coverage, static analysis
+reported no issues, formatting and `git diff --check` passed, and the unsigned
+iOS release build passed. The new tests cover repeated whole-sheet drags on iOS
+and Android, cancellation/dismissal, lifecycle and `TickerMode`, route disposal,
+idle scheduling, heading width, label spacing, and category alignment/selection.
+No device installation or physical-device performance measurement was performed.
+
 ## Physical-device follow-up
 
 1. Use the same Flutter SDK, phone settings, app theme, and content settings for
@@ -197,7 +242,9 @@ numbers look better. The exact presentation-level cause remains unconfirmed.
 3. Open Clannad, wait for visible images and data to finish loading, then record
    repeated 100-pixel reversals at the cover, text, screenshots, cast, and related
    works. Record the first traversal separately from warmed-up scrolling.
-4. Compare DevTools UI and raster frame times and missed frames at the observed
+4. Repeat short drags on the voting and label sheets, including their headers
+   and scrollable contents. Check return-to-open and swipe-to-dismiss separately.
+5. Compare DevTools UI and raster frame times and missed frames at the observed
    display refresh rate. Also verify the release builds on that phone.
 
 Flutter recommends [physical-device profiling](https://docs.flutter.dev/perf/ui-performance)

@@ -125,6 +125,50 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('label sheet retains main spacing around the Save button', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ulistLabelsProvider.overrideWith(
+            (ref) => const [VndbLabel(id: 1, label: 'Playing')],
+          ),
+          vnUlistProvider.overrideWith((ref, id) => const VnUlistState()),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: const EdgeInsets.only(bottom: 34),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showVnLabelsSheet(
+                  context,
+                  const VisualNovel(id: 'v1', title: 'Novel'),
+                ),
+                child: const Text('Open labels'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open labels'));
+    await tester.pumpAndSettle();
+    final label = tester.getRect(find.byType(CheckboxListTile));
+    final save = tester.getRect(find.byType(ElevatedButton));
+
+    expect(save.top - label.bottom, 34);
+    expect(844 - save.bottom, 34 + 24);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class RetryTagsNotifier extends LocalTagsNotifier {

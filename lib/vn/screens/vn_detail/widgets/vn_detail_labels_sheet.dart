@@ -145,7 +145,9 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
 
                 return ListView.builder(
                   shrinkWrap: true,
-                  padding: EdgeInsets.zero,
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom,
+                  ),
                   physics: const BouncingScrollPhysics(),
                   itemCount: filteredLabels.length,
                   itemBuilder: (context, index) {

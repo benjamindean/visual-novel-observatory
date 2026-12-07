@@ -25,22 +25,26 @@ class SearchCategoryButton extends ConsumerWidget {
           builder: (context) => AppListSheet(
             title: 'Search for',
             child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                8,
-                0,
-                8,
-                contentBottomPadding(context),
+              padding: EdgeInsets.only(
+                bottom: contentBottomPadding(context),
               ),
               children: [
                 for (final category in SearchCategory.values)
                   ListTile(
+                    contentPadding: const EdgeInsetsDirectional.only(
+                      start: 20,
+                      end: 12,
+                    ),
                     title: Text(
                       category.label[0].toUpperCase() +
                           category.label.substring(1),
                     ),
                     selected: category == current,
                     trailing: category == current
-                        ? const Icon(Icons.check_rounded)
+                        ? const SizedBox(
+                            width: kMinInteractiveDimension,
+                            child: Icon(Icons.check_rounded),
+                          )
                         : null,
                     onTap: () => Navigator.pop(context, category),
                   ),

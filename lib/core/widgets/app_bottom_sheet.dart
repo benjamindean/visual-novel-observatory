@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
+import 'sheet_frame_scheduler.dart';
 
 Future<T?> showAppBottomSheet<T>(
   BuildContext context, {
@@ -13,7 +15,15 @@ Future<T?> showAppBottomSheet<T>(
     useSafeArea: true,
     backgroundColor: backgroundColor ?? context.appBackground,
     showDragHandle: false,
-    builder: builder,
+    builder: (context) {
+      final child = builder(context);
+
+      if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+        return child;
+      }
+
+      return SheetFrameScheduler(child: child);
+    },
   );
 }
 
@@ -40,7 +50,7 @@ class AppListSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 12),
             child: Row(
               children: [
                 Expanded(
@@ -63,10 +73,14 @@ class AppListSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Close',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).maybePop(),
+                SizedBox(
+                  width: kMinInteractiveDimension,
+                  height: kMinInteractiveDimension,
+                  child: IconButton(
+                    tooltip: 'Close',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
                 ),
               ],
             ),

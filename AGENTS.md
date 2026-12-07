@@ -60,6 +60,16 @@ Styling & Formatting Rules
   Test both axes, nested drags, sheets, route muting/disposal, and idle frames.
   A local `ScrollBehavior` override must preserve the shared behavior; disabling
   overscroll decoration also bypasses this wrapper and needs explicit review.
+- Scrolling sheet contents and dragging the modal sheet itself are separate
+  paths. The latter does not emit scroll notifications. Open sheets through
+  `showAppBottomSheet`; its iOS `SheetFrameScheduler` observes the public route
+  animation status without replacing gestures or taking controller ownership.
+  Test repeated drags, cancellation, dismissal, lifecycle, and idle scheduling.
+- Preserve existing sheet spacing and normal-size heading layout during
+  accessibility fixes. Avoid equal-width flex children for unequal title and
+  status text; use an overflow layout when the content cannot fit. Align list
+  text and trailing icons with the sheet header, including in RTL layouts,
+  while retaining padded interactive rows and full-size close-button targets.
 - Compare physical-device profile/release builds using the same SDK and
   settings. Identify the actual App Store/TestFlight artifact before attributing
   a difference to a branch. Low UI/raster times do not prove smooth presentation;
