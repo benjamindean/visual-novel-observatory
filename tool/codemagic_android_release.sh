@@ -70,8 +70,21 @@ publish() {
     done
     : "${tools:?Could not find Android apksigner and aapt2.}"
 
-    "$tools/apksigner" verify --print-certs "$apk" |
-        grep -Fx "Signer #1 certificate SHA-256 digest: $certificate"
+    local signing_report fingerprints
+    echo "Verifying the APK with $tools/apksigner."
+    signing_report=$("$tools/apksigner" verify --print-certs "$apk")
+    # Build Tools 37 prefixes each signer with its signature scheme.
+    fingerprints=$(
+        awk '/^(V[0-9]+(\.[0-9]+)? )?Signer([[:space:]]|:).*certificate SHA-256 digest:/ {
+            print tolower($NF)
+        }' <<< "$signing_report" | sort -u
+    )
+    if [[ "$fingerprints" != "$certificate" ]]; then
+        printf 'APK signing certificate mismatch. Expected %s; found %s.\n' \
+            "$certificate" "${fingerprints:-no signer fingerprint}" >&2
+        return 1
+    fi
+    echo "APK signature matches the published Android signing certificate."
     badging=$("$tools/aapt2" dump badging "$apk")
     grep -F "package: name='com.example.visual_novel_observatory'" <<< "$badging"
     grep -F "versionName='$version'" <<< "$badging"
