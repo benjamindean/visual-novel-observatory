@@ -1,3 +1,7 @@
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/content_bottom_padding.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,12 +35,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
+    if (_isValidating) {
+      return;
+    }
+
     final token = _tokenController.text.trim();
 
     if (token.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please enter a token')));
+      showAppToast(context, 'Please enter a token', isError: true);
 
       return;
     }
@@ -80,14 +86,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: const Text('Connect VNDB'),
         backgroundColor: context.appBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            contentBottomPadding(context),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

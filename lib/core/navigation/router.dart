@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../vn/models/visual_novel.dart';
 import '../../vn/models/vn_screenshot.dart';
+import '../../vn/models/vndb_catalog.dart';
 import '../../vn/screens/home/home_screen.dart';
 import '../../vn/screens/home/home_create_filter_screen.dart';
 import '../../vn/screens/search/search_screen.dart';
@@ -14,34 +15,38 @@ import '../../vn/screens/vn_by_tag/vn_by_tag_screen.dart';
 import '../../vn/screens/vn_gallery/vn_gallery_screen.dart';
 import '../../settings/screens/settings/settings_screen.dart';
 import '../../settings/screens/login/login_screen.dart';
-import '../../vn/screens/filter/filter_screen.dart';
 import '../../vn/models/vn_voice_actor.dart';
 import '../../vn/screens/vn_character/character_screen.dart';
 import '../../vn/providers/vn_providers.dart';
+import 'app_navigation_scope.dart';
 import 'invalid_route_screen.dart';
+import '../../vn/widgets/return_to_vn_button.dart';
+import '../../vn/providers/vndb_discovery_providers.dart';
+import '../../vn/screens/catalog/catalog_directory_screen.dart';
+import '../../vn/screens/catalog/catalog_profile_screen.dart';
+import '../../vn/screens/catalog/catalog_works_screen.dart';
 
-class ScaffoldWithNavBar extends ConsumerWidget {
+class AppNavigationShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
-  const ScaffoldWithNavBar({super.key, required this.navigationShell});
+  const AppNavigationShell({super.key, required this.navigationShell});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
+    return AppNavigationScope(
+      navigationBar: NavigationBar(
+        height:
+            NavigationBarTheme.of(context).height ??
+            AppNavigationScope.defaultBarHeight,
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
-          if (index == navigationShell.currentIndex) {
-            if (index == 1) {
-              ref.read(searchDoubleTapProvider.notifier).increment();
-            }
+          final isCurrent = index == navigationShell.currentIndex;
+
+          if (isCurrent && index == 1) {
+            ref.read(searchDoubleTapProvider.notifier).increment();
           }
 
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
+          navigationShell.goBranch(index, initialLocation: isCurrent);
         },
         destinations: const [
           NavigationDestination(
@@ -61,6 +66,7 @@ class ScaffoldWithNavBar extends ConsumerWidget {
           ),
         ],
       ),
+      child: navigationShell,
     );
   }
 }
@@ -70,7 +76,7 @@ final goRouter = GoRouter(
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
-        return ScaffoldWithNavBar(navigationShell: navigationShell);
+        return AppNavigationShell(navigationShell: navigationShell);
       },
       branches: [
         StatefulShellBranch(
@@ -104,8 +110,50 @@ final goRouter = GoRouter(
       builder: (context, state) => const SettingsScreen(),
     ),
     GoRoute(
-      path: '/filters',
-      builder: (context, state) => const FilterScreen(),
+      path: '/catalog',
+      builder: (context, state) {
+        final target = state.extra;
+
+        return target is CatalogDirectoryTarget
+            ? CatalogDirectoryScreen(target: target)
+            : const InvalidRouteScreen(
+                title: 'Characters unavailable',
+                message: 'Open a trait or staff profile to browse characters.',
+              );
+      },
+    ),
+    GoRoute(
+      path: '/catalog-profile',
+      builder: (context, state) {
+        final target = state.extra;
+
+        return switch (target) {
+          VoiceActorProfileTarget(:final id) => CatalogProfileScreen(
+            target: (kind: CatalogKind.staff, id: id),
+            isVoiceActor: true,
+          ),
+          final CatalogProfileId profile => CatalogProfileScreen(
+            target: profile,
+          ),
+          _ => const InvalidRouteScreen(
+            title: 'Entry unavailable',
+            message: 'Open this entry from the VNDB catalog.',
+          ),
+        };
+      },
+    ),
+    GoRoute(
+      path: '/catalog-works',
+      builder: (context, state) {
+        final request = state.extra;
+
+        return request is CatalogWorksTarget
+            ? CatalogWorksScreen(request: request)
+            : const InvalidRouteScreen(
+                title: 'Entry unavailable',
+                message: 'Open a profile from the VNDB catalog.',
+              );
+      },
     ),
     GoRoute(
       path: '/home/create-filter',
@@ -132,6 +180,7 @@ final goRouter = GoRouter(
     ),
     GoRoute(
       path: '/detail',
+      name: vnDetailRouteName,
       builder: (context, state) {
         final extra = state.extra;
 
@@ -248,7 +297,11 @@ final goRouter = GoRouter(
         final screenshots = extra['screenshots'];
         final initialIndex = extra['initialIndex'];
 
-        if (screenshots is! List<VnScreenshot> || initialIndex is! int) {
+        if (screenshots is! List<VnScreenshot> ||
+            screenshots.isEmpty ||
+            initialIndex is! int ||
+            initialIndex < 0 ||
+            initialIndex >= screenshots.length) {
           return MaterialPage<void>(
             key: state.pageKey,
             child: const InvalidRouteScreen(

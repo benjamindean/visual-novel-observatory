@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/vn_providers.dart';
 
 import '../../widgets/app_search_input.dart';
+import '../../../core/navigation/app_navigation_scope.dart';
 import '../../../theme/app_theme.dart';
 import 'widgets/search_body.dart';
+import '../../providers/search_category_providers.dart';
+import 'widgets/search_category_button.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -24,6 +27,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     final query = ref.read(searchScreenQueryProvider);
 
+    ref.read(vnSearchProvider.notifier);
+
     _searchController.text = query;
   }
 
@@ -34,10 +39,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  bool _handleScrollNotification(ScrollNotification notification) {
-    final query = ref.read(searchScreenQueryProvider);
-
-    if (query.trim().isEmpty || notification.metrics.axis != Axis.vertical) {
+  bool _handleScrollNotification(ScrollUpdateNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axis != Axis.vertical ||
+        (notification.scrollDelta ?? 0) <= 0 ||
+        ref.read(searchCategoryProvider) != SearchCategory.novels) {
       return false;
     }
 
@@ -64,10 +70,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     });
 
     return Scaffold(
+      bottomNavigationBar: AppNavigationScope.barOf(context),
       backgroundColor: context.appBackground,
       body: Stack(
         children: [
-          NotificationListener<ScrollNotification>(
+          NotificationListener<ScrollUpdateNotification>(
             onNotification: _handleScrollNotification,
             child: const SearchBody(),
           ),
@@ -83,7 +90,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 onChanged: (val) {
                   ref.read(searchScreenQueryProvider.notifier).update(val);
                 },
-                hintText: 'Search visual novels...',
+                hintText: ref.watch(searchCategoryProvider).placeholder,
+                trailing: const SearchCategoryButton(),
               ),
             ),
           ),

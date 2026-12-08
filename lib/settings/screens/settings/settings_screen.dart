@@ -1,3 +1,6 @@
+import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/content_bottom_padding.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:visual_novel_observatory/vn/widgets/vndb_source_note.dart';
@@ -30,6 +33,7 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: const Text('Settings'),
         backgroundColor: context.appBackground,
         elevation: 0,
@@ -79,7 +83,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 32),
           const Center(child: VndbSourceNote()),
-          const SizedBox(height: 48),
+          SizedBox(height: contentBottomPadding(context)),
         ],
       ),
     );

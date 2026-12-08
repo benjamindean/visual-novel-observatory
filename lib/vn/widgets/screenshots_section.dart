@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/vn_screenshot.dart';
+import '../utils/image_cache_size.dart';
 import '../utils/vndb_content_sensitivity.dart';
 import 'cached_app_image.dart';
 import '../../theme/app_theme.dart';
@@ -45,6 +46,7 @@ class ScreenshotsSection extends ConsumerWidget {
         SizedBox(
           height: 150,
           child: ListView.builder(
+            key: const PageStorageKey('vn-screenshots'),
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             physics: const BouncingScrollPhysics(),
@@ -82,6 +84,10 @@ class ScreenshotsSection extends ConsumerWidget {
                           height: 150,
                           shouldBlur: shouldBlur,
                           blurSigma: 40.0,
+                          memCacheWidth: thumbnailCacheWidth(
+                            240,
+                            MediaQuery.devicePixelRatioOf(context),
+                          ),
                         ),
                         if (shouldBlur)
                           Positioned.fill(

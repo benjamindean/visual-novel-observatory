@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
@@ -78,6 +80,7 @@ class LanguageFilterScreenState extends State<LanguageFilterScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: const Text(
           'Filter by Languages',
           style: TextStyle(fontWeight: FontWeight.bold),

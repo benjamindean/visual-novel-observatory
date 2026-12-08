@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../theme/app_theme.dart';
 import 'library_status_scroll_view.dart';
 
@@ -9,6 +10,7 @@ class LibraryLoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: AppNavigationScope.barOf(context),
       body: SafeArea(
         top: false,
         bottom: false,

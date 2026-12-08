@@ -42,6 +42,7 @@ class VnRelationsSection extends StatelessWidget {
         SizedBox(
           height: 195,
           child: ListView.builder(
+            key: const PageStorageKey('vn-related-works'),
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             physics: const BouncingScrollPhysics(),

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
-import '../../../widgets/detail_header.dart';
 import '../../../widgets/developers_section.dart';
 import '../../../widgets/languages_section.dart';
 import '../../../widgets/links_section.dart';
@@ -12,10 +12,15 @@ import '../../../widgets/screenshots_section.dart';
 import '../../../widgets/synopsis_section.dart';
 import '../../../widgets/tags_section.dart';
 import '../../../widgets/vndb_source_note.dart';
+import 'vn_cast_section.dart';
 import 'vn_detail_actions.dart';
+import 'vn_detail_cover_sliver.dart';
 import 'vn_detail_status_notice.dart';
+import 'vn_quotes_section.dart';
 import 'vn_relations_section.dart';
 import 'vn_releases_section.dart';
+import 'vn_retained_section.dart';
+import 'vn_staff_credits_link.dart';
 
 class VnDetailScaffold extends StatelessWidget {
   const VnDetailScaffold({super.key, required this.vn});
@@ -24,119 +29,102 @@ class VnDetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-
     return Scaffold(
+      backgroundColor: context.appBackground,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
-          SliverAppBar(
-            expandedHeight: size.height * 0.6,
-            collapsedHeight: size.height * 0.6,
-            toolbarHeight: size.height * 0.6,
-            stretch: true,
-            pinned: false,
-            automaticallyImplyLeading: false,
-            backgroundColor: context.appBackground,
-            flexibleSpace: FlexibleSpaceBar(
-              collapseMode: CollapseMode.none,
-              stretchModes: const [
-                StretchMode.zoomBackground,
-              ],
-              background: DetailHeader(vn: vn),
-            ),
-          ),
+          VnDetailCoverSliver(vn: vn),
           SliverList.list(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 16),
-                    VnDetailActions(vn: vn),
-                    const SizedBox(height: 24),
+              VnRetainedSection(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 16),
+                      VnDetailActions(vn: vn),
+                      const SizedBox(height: 24),
 
-                    if (vn.devStatus == 2) ...[
-                      VnDetailStatusNotice(vn: vn),
+                      if (vn.devStatus == 2) ...[
+                        VnDetailStatusNotice(vn: vn),
+                        const SizedBox(height: 20),
+                      ],
+
+                      // Metadata Row (Release, Playtime)
+                      MetadataRow(vn: vn),
                       const SizedBox(height: 20),
-                    ],
 
-                    // Metadata Row (Release, Playtime)
-                    MetadataRow(vn: vn),
-                    const SizedBox(height: 20),
+                      // Synopsis Section (Expandable description)
+                      if (vn.description != null &&
+                          vn.description!.isNotEmpty) ...[
+                        SynopsisSection(description: vn.description!),
+                        const SizedBox(height: 24),
+                      ],
 
-                    // Synopsis Section (Expandable description)
-                    if (vn.description != null &&
-                        vn.description!.isNotEmpty) ...[
-                      SynopsisSection(description: vn.description!),
+                      DevelopersSection(developers: vn.developers),
+                      if (vn.developers.isNotEmpty) const SizedBox(height: 24),
+
+                      // Tags List
+                      TagsSection(tags: vn.tags, initialLimit: 6),
+                      if (vn.tags.isNotEmpty) const SizedBox(height: 24),
+
+                      // Platforms Section
+                      PlatformsSection(platforms: vn.platforms),
+                      if (vn.platforms.isNotEmpty) const SizedBox(height: 24),
+
+                      if (vn.originalLanguage != null ||
+                          vn.languages.isNotEmpty)
+                        LanguagesSection(
+                          originalLanguage: vn.originalLanguage,
+                          languages: vn.languages,
+                        ),
                       const SizedBox(height: 24),
                     ],
-
-                    DevelopersSection(developers: vn.developers),
-                    if (vn.developers.isNotEmpty) const SizedBox(height: 24),
-
-                    // Tags List
-                    TagsSection(tags: vn.tags, initialLimit: 6),
-                    if (vn.tags.isNotEmpty) const SizedBox(height: 24),
-
-                    // Platforms Section
-                    PlatformsSection(platforms: vn.platforms),
-                    if (vn.platforms.isNotEmpty) const SizedBox(height: 24),
-
-                    if (vn.originalLanguage != null || vn.languages.isNotEmpty)
-                      LanguagesSection(
-                        originalLanguage: vn.originalLanguage,
-                        languages: vn.languages,
-                      ),
-                    const SizedBox(height: 24),
-                  ],
+                  ),
                 ),
               ),
               if (vn.screenshots.isNotEmpty) ...[
-                ScreenshotsSection(screenshots: vn.screenshots),
+                VnRetainedSection(
+                  child: ScreenshotsSection(screenshots: vn.screenshots),
+                ),
                 const SizedBox(height: 24),
               ],
+              VnRetainedSection(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: LinksSection(vnId: vn.id, extLinks: vn.extLinks),
+                ),
+              ),
+              VnRetainedSection(child: VnCastSection(vnId: vn.id)),
+              VnRetainedSection(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: VnReleasesSection(vnId: vn.id),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // External Links Section
-                    LinksSection(
-                      vnId: vn.id,
-                      extLinks: vn.extLinks,
-                    ),
-                    const SizedBox(height: 24),
+                    VnStaffCreditsLink(vnId: vn.id),
+                    VnQuotesSection(vnId: vn.id),
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // if (vn.voiceActors.isNotEmpty) ...[
-                  //   CharactersSection(
-                  //     vnId: vn.id,
-                  //     voiceActors: vn.voiceActors,
-                  //   ),
-                  //   const SizedBox(height: 24),
-                  // ],
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: VnReleasesSection(vnId: vn.id),
-                  ),
-                  VnRelationsSection(relations: vn.relations),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Center(child: VndbSourceNote()),
-                    const SizedBox(height: 48),
-                  ],
+              if (vn.relations.isNotEmpty)
+                VnRetainedSection(
+                  child: VnRelationsSection(relations: vn.relations),
                 ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  0,
+                  20,
+                  contentBottomPadding(context),
+                ),
+                child: const Center(child: VndbSourceNote()),
               ),
             ],
           ),

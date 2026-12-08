@@ -2,7 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/utils/error_utils.dart';
+import '../../../../core/widgets/scrolling_tab_view.dart';
+import '../../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_label.dart';
 import '../../../providers/vn_providers.dart';
@@ -22,10 +26,10 @@ class LibraryTabView extends ConsumerWidget {
     try {
       await ref.read(userUlistProvider.notifier).fetchAllEntries();
     } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(cleanErrorMessage(error))),
-        );
+      final message = cleanErrorMessage(error);
+
+      if (context.mounted && message != vndbConnectionMessage) {
+        showAppToast(context, message, isError: true);
       }
     }
   }
@@ -88,6 +92,11 @@ class LibraryTabView extends ConsumerWidget {
                       childCount: vns.length,
                     ),
                   ),
+                ),
+                SliverBottomPadding(
+                  height:
+                      ScrollingTabView.bottomBarHeight +
+                      AppNavigationScope.heightOf(context),
                 ),
               ],
             ),

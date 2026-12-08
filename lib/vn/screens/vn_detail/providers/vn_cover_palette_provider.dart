@@ -37,7 +37,7 @@ class VnCoverPalette {
       seedColor: fittedPrimary,
       brightness: brightness,
     );
-    final tintAlpha = brightness == Brightness.dark ? 0.10 : 0.10;
+    const tintAlpha = 0.10;
     final surfaceTintAlpha = brightness == Brightness.dark ? 0.12 : 0.15;
     final scaffoldBackgroundColor = Color.alphaBlend(
       fittedPrimary.withValues(alpha: tintAlpha),
@@ -96,7 +96,7 @@ Future<VnCoverPalette> _generateCoverPalette(String imageUrl) async {
     maxHeight: coverImageMaxHeightDiskCache,
   );
   final generator = await PaletteGeneratorMaster.fromImageProvider(
-    imageProvider,
+    ResizeImage(imageProvider, width: 128, allowUpscaling: false),
     maximumColorCount: 12,
     generateHarmony: false,
     timeout: const Duration(seconds: 5),

@@ -34,9 +34,9 @@ class SearchSliverAppBar extends ConsumerWidget {
           ),
         ),
       ),
-      actions: const [
-        AppSettingsButton(),
-        SizedBox(width: 20),
+      actions: [
+        const AppSettingsButton(),
+        const SizedBox(width: 20),
       ],
     );
   }

@@ -40,6 +40,8 @@ class VnGalleryImagePage extends StatelessWidget {
         imageUrl: screenshot.url,
         fit: BoxFit.cover,
         shouldBlur: false,
+        maxWidthDiskCache: null,
+        maxHeightDiskCache: null,
         blurSigma: 20.0,
         placeholderIconSize: 64.0,
         placeholderBackgroundColor: Colors.transparent,
@@ -86,6 +88,7 @@ class VnGalleryImagePage extends StatelessWidget {
         if (shouldBlur)
           Center(
             child: SafeArea(
+              bottom: false,
               minimum: const EdgeInsets.symmetric(horizontal: 24),
               child: RevealImageButton(
                 reasons: reasons,

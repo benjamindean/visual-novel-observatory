@@ -107,7 +107,25 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
       return const UserUlistState();
     }
 
-    return _syncUserList((id: auth.userId, token: auth.token));
+    final session = (id: auth.userId, token: auth.token);
+    final cachedEntries = _readCachedEntries();
+
+    if (cachedEntries.isEmpty) {
+      return _syncUserList(session, fallbackEntries: cachedEntries);
+    }
+
+    // Hydrate the library before its refresh, which uses the regular write queue.
+    Future<void>(() async {
+      if (_isCurrentSession(session)) {
+        try {
+          await syncUserListAndData(showLoading: false);
+        } catch (_) {
+          // The sync state retains the cached entries and records the error.
+        }
+      }
+    });
+
+    return UserUlistState(entries: cachedEntries);
   }
 
   Map<String, VnUlistEntry> _readCachedEntries() {
@@ -369,20 +387,6 @@ final userUlistProvider =
       UserUlistNotifier.new,
     );
 
-final librarySyncErrorProvider = Provider.autoDispose<String?>((ref) {
-  return ref.watch(
-    userUlistProvider.select((list) {
-      final value = list.value;
-
-      if (value != null && value.entries.isEmpty) {
-        return value.syncErrorMessage;
-      }
-
-      return list.hasError ? cleanErrorMessage(list.error!) : null;
-    }),
-  );
-});
-
 final vnUlistProvider = Provider.autoDispose.family<VnUlistState, String>((
   ref,
   vnId,
@@ -414,28 +418,38 @@ final userUlistIsLoadingProvider = Provider.autoDispose<bool>((ref) {
 
 final libraryVnsByLabelProvider = Provider.autoDispose
     .family<List<VisualNovel>, int>((ref, labelId) {
-      final userListAsync = ref.watch(userUlistProvider);
-
-      if (userListAsync.isLoading) {
-        return const [];
-      }
-
-      final state = userListAsync.value;
-      final entries = state?.entries ?? const <String, VnUlistEntry>{};
-
-      final sortedEntries =
-          entries.values
-              .where((entry) => entry.labels.contains(labelId))
-              .where((entry) => entry.vn != null)
-              .toList()
-            ..sort(_compareEntriesByAddedDescending);
-
-      return sortedEntries.map((entry) => entry.vn!).toList();
+      return ref.watch(
+        _libraryVnIndexProvider.select((index) => index[labelId] ?? const []),
+      );
     });
 
-int _compareEntriesByAddedDescending(VnUlistEntry a, VnUlistEntry b) {
-  return (b.added ?? 0).compareTo(a.added ?? 0);
-}
+final _libraryVnIndexProvider =
+    Provider.autoDispose<Map<int, List<VisualNovel>>>(
+      (ref) {
+        final entries = ref.watch(
+          userUlistProvider.select((list) => list.value?.entries),
+        );
+
+        if (entries == null || entries.isEmpty) {
+          return const {};
+        }
+
+        final sorted =
+            entries.values
+                .where((entry) => entry.vn != null && entry.labels.isNotEmpty)
+                .toList()
+              ..sort((a, b) => (b.added ?? 0).compareTo(a.added ?? 0));
+        final index = <int, List<VisualNovel>>{};
+
+        for (final entry in sorted) {
+          for (final labelId in entry.labels.toSet()) {
+            (index[labelId] ??= []).add(entry.vn!);
+          }
+        }
+
+        return index;
+      },
+    );
 
 int _currentUnixTimestamp() {
   return DateTime.now().millisecondsSinceEpoch ~/
@@ -447,31 +461,8 @@ final libraryVnCountByLabelProvider = Provider.autoDispose.family<int, int>((
   labelId,
 ) {
   return ref.watch(
-    _libraryLabelCountsProvider.select((counts) => counts[labelId] ?? 0),
+    _libraryVnIndexProvider.select((index) => index[labelId]?.length ?? 0),
   );
-});
-
-final _libraryLabelCountsProvider = Provider.autoDispose<Map<int, int>>((ref) {
-  final entries = ref.watch(
-    userUlistProvider.select((list) => list.value?.entries),
-  );
-  final counts = <int, int>{};
-
-  if (entries == null) {
-    return counts;
-  }
-
-  for (final entry in entries.values) {
-    if (entry.vn == null) {
-      continue;
-    }
-
-    for (final labelId in entry.labels.toSet()) {
-      counts.update(labelId, (count) => count + 1, ifAbsent: () => 1);
-    }
-  }
-
-  return counts;
 });
 
 final ulistLabelsProvider = Provider.autoDispose<List<VndbLabel>>((ref) {

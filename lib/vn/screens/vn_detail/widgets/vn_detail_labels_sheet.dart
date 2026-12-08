@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
+import '../../../../core/widgets/app_empty_state.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -11,9 +14,8 @@ Future<void> showVnLabelsSheet(
   BuildContext context,
   VisualNovel vn,
 ) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
+  return showAppBottomSheet<void>(
+    context,
     backgroundColor: Colors.transparent,
     builder: (context) {
       return VnDetailLabelsSheet(vn: vn);
@@ -86,8 +88,8 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsets.only(
-          top: 16.0,
-          bottom: MediaQuery.of(context).padding.bottom,
+          top: 16,
+          bottom: contentBottomPadding(context),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -129,21 +131,17 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                     .toList();
 
                 if (filteredLabels.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 32.0,
-                      horizontal: 20.0,
-                    ),
-                    child: Text(
-                      'No labels found.',
-                      style: TextStyle(color: context.appTextMuted),
-                      textAlign: TextAlign.center,
-                    ),
+                  return const AppEmptyState(
+                    icon: Icons.label_outline_rounded,
+                    message: 'No labels found.',
                   );
                 }
 
                 return ListView.builder(
                   shrinkWrap: true,
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom,
+                  ),
                   physics: const BouncingScrollPhysics(),
                   itemCount: filteredLabels.length,
                   itemBuilder: (context, index) {
@@ -167,17 +165,19 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                         ),
                       ),
                       value: isSelected,
-                      onChanged: (val) {
-                        HapticFeedback.lightImpact();
+                      onChanged: ulistState.isLoading || tempLabels == null
+                          ? null
+                          : (val) {
+                              HapticFeedback.lightImpact();
 
-                        setState(() {
-                          if (val == true) {
-                            tempLabels!.add(label.id);
-                          } else {
-                            tempLabels!.remove(label.id);
-                          }
-                        });
-                      },
+                              setState(() {
+                                if (val == true) {
+                                  tempLabels!.add(label.id);
+                                } else {
+                                  tempLabels!.remove(label.id);
+                                }
+                              });
+                            },
                     );
                   },
                 );
@@ -207,7 +207,6 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 24.0),
           ],
         ),
       ),

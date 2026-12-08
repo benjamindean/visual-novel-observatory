@@ -1,3 +1,5 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../../theme/app_theme.dart';
 import '../../providers/vn_providers.dart';
 import '../../widgets/vn_card.dart';
-import '../../../core/widgets/sliver_loading_indicator.dart';
+import '../../../core/widgets/content_bottom_padding.dart';
+import '../../../core/widgets/sliver_bottom_padding.dart';
+import '../../widgets/vn_list_load_more.dart';
 
 class VnByDeveloperScreen extends ConsumerStatefulWidget {
   const VnByDeveloperScreen({
@@ -57,14 +61,7 @@ class _VnByDeveloperScreenState extends ConsumerState<VnByDeveloperScreen> {
         title: Text(widget.developerName),
         backgroundColor: context.appBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: context.appTextPrimary,
-            size: 18,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: const AppBackButton(),
       ),
       body: SafeArea(
         bottom: false,
@@ -151,12 +148,7 @@ class _VnByDeveloperScreenState extends ConsumerState<VnByDeveloperScreen> {
               )
             else ...[
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  32,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -176,7 +168,16 @@ class _VnByDeveloperScreenState extends ConsumerState<VnByDeveloperScreen> {
                   }, childCount: listState.vns.length),
                 ),
               ),
-              if (listState.hasMore) const SliverLoadingIndicator(),
+              VnListLoadMore(
+                isLoading: listState.isLoadMore,
+                errorMessage: listState.errorMessage,
+                onRetry: () => ref
+                    .read(
+                      vnListByDeveloperProvider(widget.developerId).notifier,
+                    )
+                    .retry(),
+              ),
+              SliverBottomPadding(height: contentBottomPadding(context)),
             ],
           ],
         ),

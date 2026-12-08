@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/content_bottom_padding.dart';
 import '../../theme/app_theme.dart';
 
 class BottomActionBar extends StatelessWidget {
@@ -25,13 +26,13 @@ class BottomActionBar extends StatelessWidget {
       color: context.colorScheme.surfaceContainerHigh,
       child: SafeArea(
         top: false,
-        bottom: true,
+        bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            20.0,
-            12.0,
-            20.0,
-            12.0,
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            contentBottomPadding(context, spacing: 12),
           ),
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(

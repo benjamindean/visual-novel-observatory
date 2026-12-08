@@ -1,9 +1,12 @@
+import '../../../core/widgets/app_back_button.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/visual_novel.dart';
 import '../../providers/vn_providers.dart';
 import '../../../theme/app_theme.dart';
+import '../../widgets/detail_section_status.dart';
 import 'widgets/vn_detail_content.dart';
 
 class VnDetailScreen extends ConsumerWidget {
@@ -22,7 +25,8 @@ class VnDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (_isVnIncomplete(vn)) {
-      final detailAsync = ref.watch(vnDetailProvider(vn.id));
+      final provider = vnDetailProvider(vn.id);
+      final detailAsync = ref.watch(provider);
 
       return detailAsync.when(
         data: (fullVn) => VnDetailContent(vn: fullVn),
@@ -31,10 +35,7 @@ class VnDetailScreen extends ConsumerWidget {
           appBar: AppBar(
             backgroundColor: context.appBackground,
             elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+            leading: const AppBackButton(),
           ),
           body: Center(
             child: CircularProgressIndicator(
@@ -48,18 +49,14 @@ class VnDetailScreen extends ConsumerWidget {
             title: Text(vn.title),
             backgroundColor: context.appBackground,
             elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+            leading: const AppBackButton(),
           ),
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
-              child: Text(
-                'Failed to load details: $error',
-                style: TextStyle(color: context.colorScheme.error),
-                textAlign: TextAlign.center,
+              child: DetailSectionStatus.error(
+                message: 'Could not load visual novel details.',
+                onRetry: () => ref.invalidate(provider),
               ),
             ),
           ),

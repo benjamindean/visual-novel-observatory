@@ -69,7 +69,7 @@ void main() {
             'v2': const VnUlistEntry(
               id: 'v2',
               added: 300,
-              labels: [1, 2],
+              labels: [1, 2, 1],
               vn: VisualNovel(id: 'v2', title: 'Newest'),
             ),
             'v3': const VnUlistEntry(
@@ -94,13 +94,23 @@ void main() {
         );
 
         await container.read(userUlistProvider.future);
-        final visualNovels = container.read(libraryVnsByLabelProvider(1));
+        final playing = libraryVnsByLabelProvider(1);
+        container.listen(playing, (_, _) {});
+
+        final visualNovels = container.read(playing);
 
         expect(
           visualNovels.map((vn) => vn.title),
           ['Newest', 'Older'],
         );
         expect(container.read(libraryVnCountByLabelProvider(1)), 2);
+        expect(container.read(libraryVnCountByLabelProvider(2)), 2);
+
+        final notifier =
+            container.read(userUlistProvider.notifier) as TestUserUlistNotifier;
+        notifier.setLoading(true);
+
+        expect(container.read(playing), same(visualNovels));
       },
     );
 
@@ -137,4 +147,8 @@ class TestUserUlistNotifier extends UserUlistNotifier {
 
   @override
   Future<UserUlistState> build() async => initialState;
+
+  void setLoading(bool value) {
+    state = AsyncData(state.requireValue.copyWith(isLoading: value));
+  }
 }

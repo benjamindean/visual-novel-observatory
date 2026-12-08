@@ -11,6 +11,54 @@ import '../../helpers/test_harness.dart';
 const _vn = VisualNovel(id: 'v17', title: 'Ever17');
 
 void main() {
+  testWidgets('vote heading uses the available width before wrapping', (
+    tester,
+  ) async {
+    // Ahem's wide glyphs need more width than the app's proportional font.
+    await tester.binding.setSurfaceSize(const Size(700, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          userUlistProvider.overrideWith(RecordingVoteNotifier.new),
+        ],
+        child: testMaterialApp(const VnDetailVoteSheet(vn: _vn)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final heading = tester.getRect(find.text('Rate Visual Novel'));
+    final current = tester.getRect(find.text('Current: 8.5'));
+
+    expect(heading.center.dy, current.center.dy);
+    expect(heading.height, lessThan(40));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('vote sheet fits a narrow screen with large text', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          userUlistProvider.overrideWith(RecordingVoteNotifier.new),
+        ],
+        child: testMaterialApp(
+          const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: VnDetailVoteSheet(vn: _vn),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Current: 8.5'), findsOneWidget);
+  });
+
   testWidgets('saving an unchanged fractional vote makes no write', (
     tester,
   ) async {

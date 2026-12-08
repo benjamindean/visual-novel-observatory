@@ -46,6 +46,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       throw StateError('VNDB did not return a user id for this token.');
     }
 
+    final cachedUserId = AppStorage.mainBox.get(_userIdKey) as String?;
+
+    if (cachedUserId != null && cachedUserId != userId) {
+      state = const AsyncData(AuthState());
+      await AppStorage.libraryBox.clear();
+      await AppStorage.labelsBox.clear();
+    }
+
     await _saveAuth(authState);
 
     state = AsyncData(authState);
@@ -91,20 +99,25 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   Future<AuthState> _authenticateToken(String token) async {
     final client = VndbClient();
-    final authInfo = await client.validateToken(token);
 
-    final username = authInfo['username'] as String? ?? 'Unknown User';
-    final userId = authInfo['id'] as String?;
-    final permissions = List<String>.from(
-      authInfo['permissions'] as List? ?? [],
-    );
+    try {
+      final authInfo = await client.validateToken(token);
 
-    return AuthState(
-      token: token,
-      username: username,
-      userId: userId,
-      permissions: permissions,
-    );
+      final username = authInfo['username'] as String? ?? 'Unknown User';
+      final userId = authInfo['id'] as String?;
+      final permissions = List<String>.from(
+        authInfo['permissions'] as List? ?? [],
+      );
+
+      return AuthState(
+        token: token,
+        username: username,
+        userId: userId,
+        permissions: permissions,
+      );
+    } finally {
+      client.close();
+    }
   }
 
   Future<void> _saveAuth(AuthState authState) async {

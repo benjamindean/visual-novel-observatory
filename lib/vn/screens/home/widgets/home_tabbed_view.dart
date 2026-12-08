@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/scrolling_tab_view.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../providers/vn_providers.dart';
 import 'home_bottom_tab_bar.dart';
@@ -30,8 +31,9 @@ class HomeTabbedView extends ConsumerWidget {
         tabs: tabs,
         child: Scaffold(
           backgroundColor: context.appBackground,
-          body: TabBarView(
+          body: ScrollingTabView(
             physics: const NeverScrollableScrollPhysics(),
+            bottomBar: HomeBottomTabBar(tabs: tabs),
             children: [
               for (final tab in tabs)
                 if (tab.id == HomeTabIds.createFilter)
@@ -40,7 +42,6 @@ class HomeTabbedView extends ConsumerWidget {
                   HomeVnTabView(tab: tab),
             ],
           ),
-          bottomNavigationBar: HomeBottomTabBar(tabs: tabs),
         ),
       ),
     );

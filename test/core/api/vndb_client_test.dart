@@ -1,9 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
+import 'package:visual_novel_observatory/core/api/network_notice_provider.dart';
 import 'package:visual_novel_observatory/core/api/vndb_client.dart';
+import 'package:visual_novel_observatory/core/api/vndb_read_cache.dart';
 
 void main() {
   late Dio dio;
@@ -17,6 +22,47 @@ void main() {
 
   tearDown(() {
     dio.close(force: true);
+  });
+
+  test('a single safe novel lookup uses a valid predicate', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'v1'},
+      ],
+      'more': false,
+    });
+
+    final visible = await VndbClient(dio: dio).getSafeNovelIds(['v1']);
+    final filters = adapter.requests.single.data['filters'] as List;
+
+    expect(visible, {'v1'});
+    expect(filters.first, 'and');
+    expect(filters[1], ['id', '=', 'v1']);
+    expect(adapter.requests.single.data['results'], 1);
+  });
+
+  test('releases includes every page in newest-first order', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'r2', 'title': 'New release'},
+      ],
+      'more': true,
+    });
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'r1', 'title': 'Old release'},
+      ],
+      'more': false,
+    });
+
+    final releases = await VndbClient(dio: dio).getReleases('v1');
+
+    expect(releases.map((release) => release['id']), ['r2', 'r1']);
+    expect(adapter.requests.map((request) => request.data['page']), [1, 2]);
+    expect(
+      adapter.requests.every((request) => request.path == '/release'),
+      isTrue,
+    );
   });
 
   test('configures the VNDB endpoint and token header', () {
@@ -60,7 +106,9 @@ void main() {
     expect(body['filters'], ['search', '=', 'Ever17']);
     expect(body['page'], 3);
     expect(body['results'], 20);
-    expect(body['count'], isTrue);
+    expect(body.containsKey('count'), isFalse);
+    expect(body['sort'], 'searchrank');
+    expect(body['reverse'], isFalse);
     expect(result['hasMore'], isTrue);
     expect(vns.single.id, 'v17');
     expect(vns.single.rating, 8.5);
@@ -91,6 +139,255 @@ void main() {
         ]),
       ),
     );
+  });
+
+  test(
+    'character browsing omits placeholder names and keeps real names',
+    () async {
+      adapter.enqueueJson({
+        'results': [
+          for (final (id, name) in [
+            ('c1', '???'),
+            ('c2', 'Unknown'),
+            ('c3', 'N/A'),
+            ('c4', 'Na'),
+            ('c5', '一ノ瀬'),
+            ('c6', '2B'),
+            ('c7', '？？？'),
+          ])
+            {
+              'id': id,
+              'name': name,
+              'vns': [
+                {'id': 'v17', 'role': 'side', 'spoiler': 0},
+              ],
+            },
+        ],
+        'more': true,
+      });
+      final client = VndbClient(dio: dio);
+
+      final result = await client.getCharacters(
+        spoilerLevel: 0,
+        disableExplicitContent: false,
+      );
+
+      expect(result.entries.map((entry) => entry.id), ['c4', 'c5', 'c6']);
+      expect(result.hasMore, isTrue);
+    },
+  );
+
+  test(
+    'cast includes unvoiced characters and checks the requested VN spoiler',
+    () async {
+      adapter.enqueueJson({
+        'results': [
+          {
+            'id': 'c1',
+            'name': 'Visible character',
+            'vns': [
+              {'id': 'v17', 'role': 'main', 'spoiler': 2},
+              {'id': 'v17', 'role': 'side', 'spoiler': 0},
+            ],
+          },
+          {
+            'id': 'c2',
+            'name': 'Hidden character',
+            'vns': [
+              {'id': 'v17', 'role': 'main', 'spoiler': 2},
+              {'id': 'v2', 'role': 'side', 'spoiler': 0},
+            ],
+          },
+        ],
+        'more': true,
+      });
+      final client = VndbClient(dio: dio);
+
+      final cast = await client.getCharacters(
+        vnId: 'v17',
+        spoilerLevel: 0,
+        disableExplicitContent: false,
+      );
+      final request = adapter.requests.single;
+
+      expect(request.path, '/character');
+      expect(request.data['filters'], [
+        'vn',
+        '=',
+        ['id', '=', 'v17'],
+      ]);
+      expect(cast.entries.single.id, 'c1');
+      expect(cast.entries.single.roleForVn('v17'), 'side');
+      expect(cast.hasMore, isTrue);
+    },
+  );
+
+  test('credits decode edition, role, and actor associations', () async {
+    adapter.enqueueJson({
+      'results': [
+        {
+          'id': 'v17',
+          'editions': [
+            {'eid': 2, 'name': 'English', 'lang': 'en'},
+          ],
+          'staff': [
+            {'id': 's1', 'name': 'Writer', 'role': 'scenario', 'eid': 2},
+          ],
+          'va': [
+            {
+              'staff': {'id': 's2', 'name': 'Actor'},
+              'character': {'id': 'c1', 'name': 'Character'},
+            },
+          ],
+        },
+      ],
+    });
+    final client = VndbClient(dio: dio);
+
+    final credits = await client.getCredits('v17');
+
+    expect(credits.editions.single.eid, 2);
+    expect(credits.staff.single.person.name, 'Writer');
+    expect(credits.staff.single.role, 'scenario');
+    expect(credits.staff.single.eid, 2);
+    expect(credits.voices.single.staff?.id, 's2');
+    expect(credits.voices.single.character.id, 'c1');
+  });
+
+  test('a saved feed can be hydrated after reopening its disk cache', () async {
+    final directory = await Directory.systemTemp.createTemp('vndb_reads_');
+    Hive.init(directory.path);
+    addTearDown(() async {
+      await Hive.close();
+      await directory.delete(recursive: true);
+    });
+
+    final box = await Hive.openBox<String>('read_cache');
+    final writer = VndbReadCache(box);
+    await writer.put('home:safe', {
+      'results': [
+        {'id': 'v17', 'title': 'Ever17'},
+      ],
+    });
+    await box.close();
+
+    final newBox = await Hive.openBox<String>('read_cache');
+    final client = VndbClient(dio: dio, readCache: VndbReadCache(newBox));
+
+    expect(client.readCachedVisualNovels('home:safe').single.title, 'Ever17');
+    expect(adapter.requests, isEmpty);
+  });
+
+  test('reuses quote results without issuing another request', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'q1', 'quote': 'Saved quote', 'score': 1},
+      ],
+      'more': false,
+    });
+    final client = VndbClient(dio: dio, readCache: VndbReadCache());
+
+    await client.getQuotes('v17', 1);
+    final quotes = await client.getQuotes('v17', 1);
+
+    expect(quotes.entries.single.quote, 'Saved quote');
+    expect(adapter.requests, hasLength(1));
+  });
+
+  test('keeps the saved feed when an attempted refresh is offline', () async {
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'v17', 'title': 'Ever17'},
+      ],
+      'more': false,
+    });
+    var connectionFailures = 0;
+    final client = VndbClient(
+      dio: dio,
+      readCache: VndbReadCache(),
+      onConnectionFailure: () => connectionFailures++,
+    );
+
+    await client.getVisualNovels(filters: [], page: 1, cacheKey: 'home:safe');
+    expect(client.readCachedVisualNovels('home:safe').single.title, 'Ever17');
+    expect(connectionFailures, 0);
+
+    adapter.failConnection = true;
+    final fallback = await client.getVisualNovels(
+      filters: [],
+      page: 1,
+      cacheKey: 'home:safe',
+      refresh: true,
+    );
+
+    expect(fallback['vns'], hasLength(1));
+    expect(connectionFailures, 1);
+    expect(client.readCachedVisualNovels('home:unfiltered'), isEmpty);
+  });
+
+  test('one notice per outage and cache hits do not signal recovery', () async {
+    final container = ProviderContainer.test(retry: retryVndbProvider);
+    final notices = <bool>[];
+    final monitor = container.read(networkNoticeProvider.notifier);
+    final client = VndbClient(
+      dio: dio,
+      readCache: VndbReadCache(),
+      onConnectionFailure: monitor.reportFailure,
+      onNetworkResponse: monitor.reportResponse,
+    );
+
+    container.listen(
+      networkNoticeProvider,
+      (_, offline) => notices.add(offline),
+    );
+
+    adapter.enqueueJson({'results': []});
+    await client.getQuotes('v17', 1);
+
+    adapter.failConnection = true;
+    await expectLater(client.getCredits('v17'), throwsA(isA<DioException>()));
+    await client.getQuotes('v17', 1);
+    await expectLater(client.getReleases('v17'), throwsA(isA<DioException>()));
+
+    await Future<void>.delayed(NetworkNoticeNotifier.noticeDelay);
+    expect(notices, [true]);
+
+    adapter.failConnection = false;
+    adapter.enqueueJson({'results': []});
+    await client.getReleases('v17');
+
+    adapter.failConnection = true;
+    await expectLater(client.getCredits('v18'), throwsA(isA<DioException>()));
+
+    await Future<void>.delayed(NetworkNoticeNotifier.noticeDelay);
+    expect(notices, [true, false, true]);
+  });
+
+  testWidgets('a prompt response cancels a pending connection notice', (
+    tester,
+  ) async {
+    final container = ProviderContainer.test();
+    final monitor = container.read(networkNoticeProvider.notifier);
+    final notices = <bool>[];
+
+    container.listen(
+      networkNoticeProvider,
+      (_, unavailable) => notices.add(unavailable),
+    );
+
+    monitor.reportFailure();
+    await tester.pump(const Duration(milliseconds: 300));
+    monitor.reportResponse();
+    await tester.pump(NetworkNoticeNotifier.noticeDelay);
+
+    expect(notices, isEmpty);
+
+    monitor.reportFailure();
+    await tester.pump(NetworkNoticeNotifier.noticeDelay);
+    monitor.reportFailure();
+    await tester.pump(NetworkNoticeNotifier.noticeDelay);
+
+    expect(notices, [true]);
   });
 
   test('details reports a missing visual novel', () async {
@@ -129,6 +426,7 @@ void main() {
 class RecordingHttpClientAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   final List<ResponseBody> _responses = [];
+  bool failConnection = false;
 
   void enqueueJson(
     Map<String, dynamic> body, {
@@ -152,6 +450,13 @@ class RecordingHttpClientAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+
+    if (failConnection) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'Offline',
+      );
+    }
 
     if (_responses.isEmpty) {
       throw StateError('No response queued for ${options.uri}.');

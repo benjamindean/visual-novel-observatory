@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
+
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/utils/share_utils.dart';
 
 import '../../../../auth/providers/auth_provider.dart';
-import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 import '../../../widgets/connect_vndb_button.dart';
@@ -40,7 +41,7 @@ class VnDetailActions extends ConsumerWidget {
           const SizedBox(width: 12),
           ActionButton(
             icon: Icons.share_outlined,
-            onTap: () => _shareVn(vn),
+            onTap: () => shareText(context, 'https://vndb.org/${vn.id}'),
           ),
         ],
       );
@@ -54,11 +55,10 @@ class VnDetailActions extends ConsumerWidget {
     ref.listen<VnUlistState>(vnUlistProvider(vn.id), (previous, next) {
       if (next.errorMessage != null &&
           next.errorMessage != previous?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('VNDB Error: ${next.errorMessage}'),
-            backgroundColor: context.colorScheme.error,
-          ),
+        showAppToast(
+          context,
+          'VNDB Error: ${next.errorMessage}',
+          isError: true,
         );
       }
     });
@@ -93,17 +93,9 @@ class VnDetailActions extends ConsumerWidget {
         const SizedBox(width: 12),
         ActionButton(
           icon: Icons.share_outlined,
-          onTap: () => _shareVn(vn),
+          onTap: () => shareText(context, 'https://vndb.org/${vn.id}'),
         ),
       ],
-    );
-  }
-
-  void _shareVn(VisualNovel vn) {
-    SharePlus.instance.share(
-      ShareParams(
-        text: 'https://vndb.org/${vn.id}',
-      ),
     );
   }
 }

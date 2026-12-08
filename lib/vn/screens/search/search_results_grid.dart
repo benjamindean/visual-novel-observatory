@@ -52,7 +52,16 @@ class SearchResultsGrid extends ConsumerWidget {
             ),
           ),
         ),
-        if (searchState.hasMore) const SliverLoadingIndicator(),
+        if (searchState.isLoadMore) const SliverLoadingIndicator(),
+        if (searchState.errorMessage != null && searchState.hasMore)
+          SliverToBoxAdapter(
+            child: Center(
+              child: TextButton(
+                onPressed: ref.read(vnSearchProvider.notifier).retry,
+                child: const Text('Retry'),
+              ),
+            ),
+          ),
         // Padding to ensure grid items scroll past the floating bottom bar
         const SliverBottomPadding(height: 64),
       ],

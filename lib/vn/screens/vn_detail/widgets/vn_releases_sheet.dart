@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../theme/app_theme.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
+import '../../../../core/widgets/app_empty_state.dart';
 import '../../../models/vn_release.dart';
 import 'vn_release_tile.dart';
 
@@ -16,75 +18,30 @@ class VnReleasesSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      expand: false,
-      maxChildSize: 0.90,
-      builder: (context, scrollController) {
-        final theme = Theme.of(context);
-        final releaseCount = releases.length;
-        final releaseLabel = releaseCount == 1
-            ? '1 release'
-            : '$releaseCount releases';
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20.0, 16.0, 12.0, 12.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Releases',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: context.appTextPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          releaseLabel,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: context.appTextSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    icon: const Icon(Icons.close_rounded),
-                    color: context.appTextSecondary,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+    return AppListSheet(
+      title: 'Releases',
+      subtitle: releases.length == 1
+          ? '1 release'
+          : '${releases.length} releases',
+      child: releases.isEmpty
+          ? const AppEmptyState(
+              icon: Icons.inventory_2_outlined,
+              message: 'No releases listed.',
+            )
+          : ListView.separated(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                0,
+                20,
+                contentBottomPadding(context),
+              ),
+              itemCount: releases.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => VnReleaseTile(
+                vnId: vnId,
+                release: releases[index],
               ),
             ),
-            Expanded(
-              child: ListView.separated(
-                controller: scrollController,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 28.0),
-                itemCount: releases.length,
-                separatorBuilder: (context, index) {
-                  return const SizedBox(height: 12);
-                },
-                itemBuilder: (context, index) {
-                  final release = releases[index];
-
-                  return VnReleaseTile(
-                    vnId: vnId,
-                    release: release,
-                  );
-                },
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

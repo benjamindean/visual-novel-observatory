@@ -7,6 +7,9 @@ import 'theme/app_theme.dart';
 import 'settings/providers/settings_provider.dart';
 import 'core/storage/app_storage.dart';
 import 'core/navigation/router.dart';
+import 'core/api/network_notice_provider.dart';
+import 'core/widgets/app_notice_host.dart';
+import 'core/widgets/app_scroll_behavior.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +19,7 @@ void main() async {
 
   runApp(
     const ProviderScope(
+      retry: retryVndbProvider,
       child: VisualNovelObservatoryApp(),
     ),
   );
@@ -48,6 +52,8 @@ class VisualNovelObservatoryApp extends ConsumerWidget {
     );
 
     return MaterialApp.router(
+      builder: (context, child) => AppNoticeHost(child: child!),
+      scrollBehavior: const AppScrollBehavior(),
       title: 'Visual Novel Observatory',
       debugShowCheckedModeBanner: false,
       themeMode: getThemeMode(themeSettings.themeMode),

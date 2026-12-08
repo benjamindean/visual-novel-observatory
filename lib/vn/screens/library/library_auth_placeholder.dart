@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/navigation/app_navigation_scope.dart';
 import '../../../theme/app_theme.dart';
 import '../../widgets/connect_vndb_button.dart';
 
@@ -11,6 +12,7 @@ class LibraryAuthPlaceholder extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
+      bottomNavigationBar: AppNavigationScope.barOf(context),
       body: SafeArea(
         top: false,
         bottom: false,

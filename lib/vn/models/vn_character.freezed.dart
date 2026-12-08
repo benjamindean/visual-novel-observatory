@@ -658,7 +658,7 @@ as int?,
 /// @nodoc
 mixin _$VnCharacterTrait {
 
- String get id; String get name; int get spoiler;
+ String get id; String get name; int get spoiler;@JsonKey(name: 'group_name') String? get groupName; bool get sexual;
 /// Create a copy of VnCharacterTrait
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -672,20 +672,20 @@ $VnCharacterTraitCopyWith<VnCharacterTrait> get copyWith => _$VnCharacterTraitCo
 @override
 bool operator ==(Object other) {
   final _this = this as VnCharacterTrait;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VnCharacterTrait&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.spoiler, _this.spoiler) || other.spoiler == _this.spoiler));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VnCharacterTrait&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.spoiler, _this.spoiler) || other.spoiler == _this.spoiler)&&(identical(other.groupName, _this.groupName) || other.groupName == _this.groupName)&&(identical(other.sexual, _this.sexual) || other.sexual == _this.sexual));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VnCharacterTrait;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.spoiler);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.spoiler,_this.groupName,_this.sexual);
 }
 
 @override
 String toString() {
   final _this = this as VnCharacterTrait;
-  return 'VnCharacterTrait(id: ${_this.id}, name: ${_this.name}, spoiler: ${_this.spoiler})';
+  return 'VnCharacterTrait(id: ${_this.id}, name: ${_this.name}, spoiler: ${_this.spoiler}, groupName: ${_this.groupName}, sexual: ${_this.sexual})';
 }
 
 
@@ -696,7 +696,7 @@ abstract mixin class $VnCharacterTraitCopyWith<$Res>  {
   factory $VnCharacterTraitCopyWith(VnCharacterTrait value, $Res Function(VnCharacterTrait) _then) = _$VnCharacterTraitCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, int spoiler
+ String id, String name, int spoiler,@JsonKey(name: 'group_name') String? groupName, bool sexual
 });
 
 
@@ -713,12 +713,14 @@ class _$VnCharacterTraitCopyWithImpl<$Res>
 
 /// Create a copy of VnCharacterTrait
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? spoiler = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? spoiler = null,Object? groupName = freezed,Object? sexual = null,}) {
   return _then(VnCharacterTrait(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,spoiler: null == spoiler ? _self.spoiler : spoiler // ignore: cast_nullable_to_non_nullable
-as int,
+as int,groupName: freezed == groupName ? _self.groupName : groupName // ignore: cast_nullable_to_non_nullable
+as String?,sexual: null == sexual ? _self.sexual : sexual // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -803,10 +805,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int spoiler)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int spoiler, @JsonKey(name: 'group_name')  String? groupName,  bool sexual)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VnCharacterTrait() when $default != null:
-return $default(_that.id,_that.name,_that.spoiler);case _:
+return $default(_that.id,_that.name,_that.spoiler,_that.groupName,_that.sexual);case _:
   return orElse();
 
 }
@@ -824,10 +826,10 @@ return $default(_that.id,_that.name,_that.spoiler);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int spoiler)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int spoiler, @JsonKey(name: 'group_name')  String? groupName,  bool sexual)  $default,) {final _that = this;
 switch (_that) {
 case _VnCharacterTrait():
-return $default(_that.id,_that.name,_that.spoiler);case _:
+return $default(_that.id,_that.name,_that.spoiler,_that.groupName,_that.sexual);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -844,10 +846,10 @@ return $default(_that.id,_that.name,_that.spoiler);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int spoiler)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int spoiler, @JsonKey(name: 'group_name')  String? groupName,  bool sexual)?  $default,) {final _that = this;
 switch (_that) {
 case _VnCharacterTrait() when $default != null:
-return $default(_that.id,_that.name,_that.spoiler);case _:
+return $default(_that.id,_that.name,_that.spoiler,_that.groupName,_that.sexual);case _:
   return null;
 
 }
@@ -859,12 +861,14 @@ return $default(_that.id,_that.name,_that.spoiler);case _:
 @JsonSerializable()
 
 class _VnCharacterTrait implements VnCharacterTrait {
-  const _VnCharacterTrait({required this.id, required this.name, required this.spoiler});
+  const _VnCharacterTrait({required this.id, required this.name, required this.spoiler, @JsonKey(name: 'group_name') this.groupName, this.sexual = false});
   factory _VnCharacterTrait.fromJson(Map<String, dynamic> json) => _$VnCharacterTraitFromJson(json);
 
 @override final  String id;
 @override final  String name;
 @override final  int spoiler;
+@override@JsonKey(name: 'group_name') final  String? groupName;
+@override@JsonKey() final  bool sexual;
 
 /// Create a copy of VnCharacterTrait
 /// with the given fields replaced by the non-null parameter values.
@@ -879,18 +883,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VnCharacterTrait&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.spoiler, spoiler) || other.spoiler == spoiler));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VnCharacterTrait&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.spoiler, spoiler) || other.spoiler == spoiler)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.sexual, sexual) || other.sexual == sexual));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,spoiler);
+    return Object.hash(runtimeType,id,name,spoiler,groupName,sexual);
 }
 
 @override
 String toString() {
-    return 'VnCharacterTrait(id: $id, name: $name, spoiler: $spoiler)';
+    return 'VnCharacterTrait(id: $id, name: $name, spoiler: $spoiler, groupName: $groupName, sexual: $sexual)';
 }
 
 
@@ -901,7 +905,7 @@ abstract mixin class _$VnCharacterTraitCopyWith<$Res> implements $VnCharacterTra
   factory _$VnCharacterTraitCopyWith(_VnCharacterTrait value, $Res Function(_VnCharacterTrait) _then) = __$VnCharacterTraitCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, int spoiler
+ String id, String name, int spoiler,@JsonKey(name: 'group_name') String? groupName, bool sexual
 });
 
 
@@ -918,12 +922,14 @@ class __$VnCharacterTraitCopyWithImpl<$Res>
 
 /// Create a copy of VnCharacterTrait
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? spoiler = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? spoiler = null,Object? groupName = freezed,Object? sexual = null,}) {
   return _then(_VnCharacterTrait(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,spoiler: null == spoiler ? _self.spoiler : spoiler // ignore: cast_nullable_to_non_nullable
-as int,
+as int,groupName: freezed == groupName ? _self.groupName : groupName // ignore: cast_nullable_to_non_nullable
+as String?,sexual: null == sexual ? _self.sexual : sexual // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

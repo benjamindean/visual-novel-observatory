@@ -86,6 +86,8 @@ _VnCharacterTrait _$VnCharacterTraitFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       name: json['name'] as String,
       spoiler: (json['spoiler'] as num).toInt(),
+      groupName: json['group_name'] as String?,
+      sexual: json['sexual'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$VnCharacterTraitToJson(_VnCharacterTrait instance) =>
@@ -93,4 +95,6 @@ Map<String, dynamic> _$VnCharacterTraitToJson(_VnCharacterTrait instance) =>
       'id': instance.id,
       'name': instance.name,
       'spoiler': instance.spoiler,
+      'group_name': instance.groupName,
+      'sexual': instance.sexual,
     };
