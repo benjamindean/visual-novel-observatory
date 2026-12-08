@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/content_bottom_padding.dart';
+import '../../../core/widgets/app_empty_state.dart';
 import '../../constants/vndb_languages.dart';
 import '../../models/vndb_catalog.dart';
 import '../../providers/vndb_discovery_providers.dart';
@@ -36,7 +37,10 @@ class VnStaffCreditsList extends ConsumerWidget {
         .when(
           data: (credits) {
             if (credits.staff.isEmpty) {
-              return const Center(child: Text('No staff credits listed.'));
+              return const AppEmptyState(
+                icon: Icons.people_outline_rounded,
+                message: 'No staff credits listed.',
+              );
             }
 
             final editions = {

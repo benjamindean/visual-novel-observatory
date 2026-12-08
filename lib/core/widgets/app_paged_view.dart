@@ -13,6 +13,7 @@ class AppPagedView extends StatelessWidget {
     required this.onPageChanged,
     required this.builder,
     this.bottomInset = 0,
+    this.floatingActionButtonHeight = 0,
   });
 
   final int page;
@@ -20,21 +21,26 @@ class AppPagedView extends StatelessWidget {
   final ValueChanged<int> onPageChanged;
   final Widget Function(BuildContext, double bottomPadding) builder;
 
-  /// Height of a separate floating action button beside the pager, if present.
+  /// Space reserved below the pager, such as a floating search input.
   final double bottomInset;
+
+  /// Height of a separate floating action button beside the pager, if present.
+  final double floatingActionButtonHeight;
 
   @override
   Widget build(BuildContext context) {
     final showPagination = page > 1 || hasNextPage;
     final bottom = contentBottomPadding(
       context,
-      spacing: bottomInset > 0
-          ? kFloatingActionButtonMargin +
-                (bottomInset - AppPagination.height) / 2
-          : 12,
+      spacing:
+          bottomInset +
+          (floatingActionButtonHeight > 0
+              ? kFloatingActionButtonMargin +
+                    (floatingActionButtonHeight - AppPagination.height) / 2
+              : 12),
     );
     final controlsHeight = math.max(
-      bottomInset,
+      floatingActionButtonHeight,
       showPagination ? AppPagination.height : 0.0,
     );
 

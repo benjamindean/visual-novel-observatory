@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_back_button.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,7 +75,10 @@ class CatalogProfileScreen extends ConsumerWidget {
         child: profile.when(
           skipLoadingOnReload: false,
           data: (entry) => entry == null
-              ? const Center(child: Text('Entry unavailable.'))
+              ? const AppEmptyState(
+                  icon: Icons.search_off_rounded,
+                  message: 'Entry unavailable.',
+                )
               : CatalogProfileContent(target: target, entry: entry),
           loading: () => Center(
             child: CircularProgressIndicator(

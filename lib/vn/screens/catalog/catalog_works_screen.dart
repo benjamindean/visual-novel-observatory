@@ -42,7 +42,7 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
       body: CatalogPageView<VisualNovel>(
         result: ref.watch(provider),
         page: _page,
-        bottomInset: ReturnToVnButton.bottomInsetOf(context),
+        floatingActionButtonHeight: ReturnToVnButton.bottomInsetOf(context),
         onPageChanged: (page) => setState(() => _page = page),
         onRetry: () => ref.invalidate(provider),
         emptyMessage: 'No visual novels match your content settings.',

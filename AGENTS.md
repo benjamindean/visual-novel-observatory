@@ -98,6 +98,16 @@ Styling & Formatting Rules
   scaling and reduced motion; avoid fixed heights for wrapping text controls.
 - Evidence, limitations, and workaround removal criteria live in
   [docs/performance-review.md](docs/performance-review.md).
+- Use `showAppToast` for transient notices. `AppNoticeHost` owns the root toast
+  overlay and connection listener. Keep notices clear of floating navigation,
+  honor safe areas and accessibility settings, and avoid stacking duplicates.
+- Use `AppEmptyState` for icon-and-message empty content. Keep empty states
+  centered and usable with large text or a short viewport.
+- Pager space below a control (`bottomInset`) is different from the height of
+  a neighboring button (`floatingActionButtonHeight`). Test both arrangements
+  with the keyboard open when changing shared pagination layout.
+- Keep share feedback in `shareText` so each press has one light haptic request.
+- Async loaders must ignore disposed responses and avoid duplicate downloads.
 
 
 Codegen & Formatting Checks

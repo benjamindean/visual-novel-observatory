@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/content_bottom_padding.dart';
 
@@ -34,12 +35,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
+    if (_isValidating) {
+      return;
+    }
+
     final token = _tokenController.text.trim();
 
     if (token.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please enter a token')));
+      showAppToast(context, 'Please enter a token', isError: true);
 
       return;
     }

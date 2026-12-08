@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/error_utils.dart';
 import '../../../../core/widgets/app_paged_view.dart';
+import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_catalog.dart';
@@ -18,6 +19,7 @@ class CatalogPageView<T> extends StatelessWidget {
     this.emptyMessage = 'No results on this page.',
     this.sliverHeader,
     this.bottomInset = 0,
+    this.floatingActionButtonHeight = 0,
   });
 
   final AsyncValue<CatalogPage<T>> result;
@@ -28,6 +30,7 @@ class CatalogPageView<T> extends StatelessWidget {
   final String emptyMessage;
   final Widget? sliverHeader;
   final double bottomInset;
+  final double floatingActionButtonHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +43,7 @@ class CatalogPageView<T> extends StatelessWidget {
       hasNextPage: hasMore,
       onPageChanged: onPageChanged,
       bottomInset: bottomInset,
+      floatingActionButtonHeight: floatingActionButtonHeight,
       builder: (context, bottomPadding) => CustomScrollView(
         key: ValueKey(page),
         primary: false,
@@ -61,7 +65,10 @@ class CatalogPageView<T> extends StatelessWidget {
                 child: result.when(
                   skipLoadingOnRefresh: false,
                   skipLoadingOnReload: false,
-                  data: (_) => Center(child: Text(emptyMessage)),
+                  data: (_) => AppEmptyState(
+                    icon: Icons.search_off_rounded,
+                    message: emptyMessage,
+                  ),
                   loading: () => Center(
                     child: CircularProgressIndicator(
                       color: context.appAccentTeal,

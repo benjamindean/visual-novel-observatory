@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
+import '../../../../core/widgets/app_empty_state.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -130,16 +131,9 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                     .toList();
 
                 if (filteredLabels.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 32.0,
-                      horizontal: 20.0,
-                    ),
-                    child: Text(
-                      'No labels found.',
-                      style: TextStyle(color: context.appTextMuted),
-                      textAlign: TextAlign.center,
-                    ),
+                  return const AppEmptyState(
+                    icon: Icons.label_outline_rounded,
+                    message: 'No labels found.',
                   );
                 }
 

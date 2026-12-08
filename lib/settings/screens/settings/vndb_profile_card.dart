@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/app_toast.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../core/widgets/app_confirmation_dialog.dart';
 import '../../../theme/app_theme.dart';
@@ -32,9 +33,9 @@ class VndbProfileCard extends ConsumerWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Colors.black12,
+            color: context.colorScheme.shadow.withValues(alpha: 0.12),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -89,20 +90,17 @@ class VndbProfileCard extends ConsumerWidget {
                                 .syncUserListAndData();
 
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Data synced successfully!'),
-                                ),
+                              showAppToast(
+                                context,
+                                'Data synced successfully!',
                               );
                             }
                           } catch (e) {
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Failed to sync: ${cleanErrorMessage(e)}',
-                                  ),
-                                ),
+                              showAppToast(
+                                context,
+                                'Failed to sync: ${cleanErrorMessage(e)}',
+                                isError: true,
                               );
                             }
                           }
@@ -114,7 +112,7 @@ class VndbProfileCard extends ConsumerWidget {
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              context.colorScheme.inverseSurface,
+                              context.colorScheme.onPrimary,
                             ),
                           ),
                         )
@@ -147,7 +145,7 @@ class VndbProfileCard extends ConsumerWidget {
                   icon: Icon(
                     Icons.logout_rounded,
                     size: 18,
-                    color: context.colorScheme.onPrimary,
+                    color: context.colorScheme.onError,
                   ),
                   label: const Text(
                     'Disconnect',

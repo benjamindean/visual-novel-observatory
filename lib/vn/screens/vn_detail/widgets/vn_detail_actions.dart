@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/utils/share_utils.dart';
 
 import '../../../../auth/providers/auth_provider.dart';
-import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 import '../../../widgets/connect_vndb_button.dart';
@@ -55,11 +55,10 @@ class VnDetailActions extends ConsumerWidget {
     ref.listen<VnUlistState>(vnUlistProvider(vn.id), (previous, next) {
       if (next.errorMessage != null &&
           next.errorMessage != previous?.errorMessage) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('VNDB Error: ${next.errorMessage}'),
-            backgroundColor: context.colorScheme.error,
-          ),
+        showAppToast(
+          context,
+          'VNDB Error: ${next.errorMessage}',
+          isError: true,
         );
       }
     });

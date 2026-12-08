@@ -27,9 +27,17 @@ final catalogDirectoryProvider = FutureProvider.autoDispose
       request,
     ) async {
       final client = ref.watch(publicVndbClientProvider);
-      final settings = ref.watch(discoverySettingsProvider);
 
       if (request.kind == CatalogKind.character) {
+        final settings = ref.watch(
+          discoverySettingsProvider.select(
+            (settings) => (
+              spoilerLevel: settings.spoilerLevel,
+              disableExplicitContent: settings.disableExplicitContent,
+            ),
+          ),
+        );
+
         // Skip empty pages after filtering placeholders or hidden characters.
         var sourcePage = request.page;
 
@@ -64,11 +72,19 @@ final catalogDirectoryProvider = FutureProvider.autoDispose
         }
       }
 
+      final hideSexualContent = ref.watch(
+        settingsProvider.select(
+          (settings) =>
+              (request.kind == CatalogKind.tag ||
+                  request.kind == CatalogKind.trait) &&
+              settings.blurSexualContent,
+        ),
+      );
       final page = await client.getCatalogEntries(
         request.kind,
         query: request.query,
         page: request.page,
-        hideSexualContent: settings.blurSexualContent,
+        hideSexualContent: hideSexualContent,
       );
 
       return (
@@ -81,7 +97,12 @@ final catalogProfileProvider = FutureProvider.autoDispose
     .family<CatalogEntry?, CatalogProfileId>((ref, target) async {
       final client = ref.watch(publicVndbClientProvider);
       final hideSexualContent = ref.watch(
-        settingsProvider.select((settings) => settings.blurSexualContent),
+        settingsProvider.select(
+          (settings) =>
+              (target.kind == CatalogKind.tag ||
+                  target.kind == CatalogKind.trait) &&
+              settings.blurSexualContent,
+        ),
       );
       final result = await client.getCatalogEntries(
         target.kind,

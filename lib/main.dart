@@ -8,10 +8,8 @@ import 'settings/providers/settings_provider.dart';
 import 'core/storage/app_storage.dart';
 import 'core/navigation/router.dart';
 import 'core/api/network_notice_provider.dart';
-import 'core/utils/error_utils.dart';
+import 'core/widgets/app_notice_host.dart';
 import 'core/widgets/app_scroll_behavior.dart';
-
-final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,19 +51,8 @@ class VisualNovelObservatoryApp extends ConsumerWidget {
       ),
     );
 
-    ref.listen(networkNoticeProvider, (wasUnavailable, isUnavailable) {
-      if (isUnavailable && wasUnavailable != true) {
-        final messenger = _messengerKey.currentState;
-
-        messenger?.hideCurrentSnackBar();
-        messenger?.showSnackBar(
-          const SnackBar(content: Text(vndbConnectionMessage)),
-        );
-      }
-    });
-
     return MaterialApp.router(
-      scaffoldMessengerKey: _messengerKey,
+      builder: (context, child) => AppNoticeHost(child: child!),
       scrollBehavior: const AppScrollBehavior(),
       title: 'Visual Novel Observatory',
       debugShowCheckedModeBanner: false,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/widgets/scrolling_tab_view.dart';
+import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/sliver_bottom_padding.dart';
 import '../../../widgets/vn_list_load_more.dart';
 import '../../../../theme/app_theme.dart';
@@ -59,11 +60,11 @@ class HomeVnTabView extends ConsumerWidget {
                 child: Center(
                   child: listState.isLoading
                       ? CircularProgressIndicator(color: context.appAccentTeal)
-                      : Text(
-                          listState.errorMessage == null
+                      : AppEmptyState(
+                          icon: Icons.menu_book_outlined,
+                          message: listState.errorMessage == null
                               ? 'No visual novels found.'
                               : 'No saved titles for this tab.',
-                          style: TextStyle(color: context.appTextSecondary),
                         ),
                 ),
               )

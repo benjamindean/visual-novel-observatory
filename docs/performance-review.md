@@ -71,6 +71,50 @@ Fixes from both review passes:
 - Spoiler text follows accessibility text scaling and resets revealed fragments
   when its source text changes. Regex matches are collected once per build.
 
+## App review follow-up, 8 December 2026
+
+Rechecked app setup and navigation, shared UI and media, Home/Search/Library,
+detail and discovery pages, filters/settings/authentication, provider lifetimes,
+request/caching paths, models, and native configuration. This pass focused on
+concrete behavior and regressions rather than broad formatting changes.
+
+- Replaced snackbar call sites with shared top-center notifications using
+  [Toastification](https://pub.dev/packages/toastification) 3.2.2. Floating bottom
+  navigation is outside the toast area. New notices replace old notices; the
+  close control has a label, screen readers receive a live-region message, and
+  accessible-navigation mode keeps the notice open until it is dismissed.
+  The root host owns connection notices and cleans up toasts on disposal.
+- `shareText` requests one light haptic response before opening the native
+  share sheet, retaining the popover rectangle needed by iPad.
+- Empty quotes, staff credits, releases, catalog results/profiles, Home results,
+  and label views use centered icons with secondary message text. Shared empty
+  content supports short viewports and large text.
+- Quote rows now build lazily instead of creating every widget on a page. A
+  reused quote view resets pagination when its novel changes.
+- Catalog requests watch only relevant content settings. Changing image blur
+  does not refetch character directories or staff profiles; tag/trait visibility
+  still updates, and character spoiler settings still refresh their results.
+- Tag downloads reject duplicate starts and stop processing after provider
+  disposal. Repeated login presses cannot start concurrent token validation.
+- A regression test reproduced the catalog pager extending 34 logical pixels
+  into the floating search input. The pager now distinguishes space reserved
+  below it from the height of a neighboring Back to VN button. Tests cover Search
+  with and without the keyboard and preserve the existing return-button alignment.
+- Profile-card button icons and loading indicators use their matching theme
+  foreground colors.
+
+No device installation or physical-device performance measurement was performed.
+The earlier iPhone scroll-scheduling workaround remains pending device validation.
+
+Validation for this follow-up:
+
+- `flutter analyze` reported no issues, and all 132 tests passed with coverage.
+- Code generation completed without model changes. Formatting and
+  `git diff --check` passed.
+- The unsigned iOS release build and Android debug APK build passed without
+  installation. The existing obsolete-generator-option and CocoaPods-integration
+  notices remain; neither blocked validation.
+
 ## Validation
 
 - Baseline: analyzer clean; 88 tests passed.

@@ -95,6 +95,10 @@ class LocalTagsNotifier extends Notifier<LocalTagsState> {
   Future<void> _fetchAndCacheAllTags({
     required bool shouldSetLoading,
   }) async {
+    if (!ref.mounted || (shouldSetLoading && state.isLoading)) {
+      return;
+    }
+
     if (shouldSetLoading) {
       state = state.copyWith(
         isLoading: true,
@@ -110,8 +114,13 @@ class LocalTagsNotifier extends Notifier<LocalTagsState> {
       int page = 1;
       bool hasMore = true;
 
-      while (hasMore) {
+      while (hasMore && ref.mounted) {
         final data = await repository.getTagsPage(page: page);
+
+        if (!ref.mounted) {
+          return;
+        }
+
         final results = data['results'] as List? ?? [];
 
         for (final item in results) {
@@ -132,6 +141,10 @@ class LocalTagsNotifier extends Notifier<LocalTagsState> {
         await Future.delayed(const Duration(milliseconds: 50));
       }
 
+      if (!ref.mounted) {
+        return;
+      }
+
       final box = AppStorage.mainBox;
       final String jsonStr = jsonEncode(
         allTags.map((e) => e.toJson()).toList(),
@@ -139,8 +152,14 @@ class LocalTagsNotifier extends Notifier<LocalTagsState> {
 
       await box.put('vndb_tags_cache', jsonStr);
 
-      state = state.copyWith(tags: allTags, isLoading: false, progress: 1.0);
+      if (ref.mounted) {
+        state = state.copyWith(tags: allTags, isLoading: false, progress: 1.0);
+      }
     } catch (e) {
+      if (!ref.mounted) {
+        return;
+      }
+
       state = state.copyWith(
         isLoading: false,
         errorMessage: () => cleanErrorMessage(e),

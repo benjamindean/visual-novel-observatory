@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/app_toast.dart';
 import '../../theme/app_theme.dart';
 
 class ConnectVndbButton extends StatelessWidget {
@@ -30,13 +31,7 @@ class ConnectVndbButton extends StatelessWidget {
           return;
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Successfully logged in!'),
-            backgroundColor: context.appAccentTeal,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+        showAppToast(context, 'Successfully logged in!');
       },
       icon: Icon(
         Icons.login_rounded,

@@ -83,7 +83,9 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
                 query: _query,
                 traitId: target.traitId,
                 staffId: target.staffId,
-                bottomInset: ReturnToVnButton.bottomInsetOf(context),
+                floatingActionButtonHeight: ReturnToVnButton.bottomInsetOf(
+                  context,
+                ),
               ),
             ),
           ],

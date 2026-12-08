@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../settings/providers/settings_provider.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vn_tag.dart';
@@ -117,11 +118,10 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
     final name = _nameController.text.trim();
 
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Name this filter before creating a tab.'),
-          backgroundColor: context.colorScheme.error,
-        ),
+      showAppToast(
+        context,
+        'Name this filter before creating a tab.',
+        isError: true,
       );
 
       return;

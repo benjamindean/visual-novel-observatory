@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/utils/error_utils.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../providers/vn_providers.dart';
@@ -21,8 +22,7 @@ class LibraryEmptyLabelsView extends ConsumerWidget {
           final message = cleanErrorMessage(error);
 
           if (context.mounted && message != vndbConnectionMessage) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(message)));
+            showAppToast(context, message, isError: true);
           }
         }
       },
@@ -31,6 +31,7 @@ class LibraryEmptyLabelsView extends ConsumerWidget {
           parent: BouncingScrollPhysics(),
         ),
         message: 'No saved labels.',
+        icon: Icons.label_outline_rounded,
         messageColor: context.appTextMuted,
       ),
     );

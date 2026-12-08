@@ -28,6 +28,7 @@ dependencies:
   font_awesome_flutter: ^11.0.0
   flutter_secure_storage: ^11.2.0
   flutter_localized_locales: ^2.0.5
+  toastification: ^3.2.2
 
 dev_dependencies:
   flutter_test:

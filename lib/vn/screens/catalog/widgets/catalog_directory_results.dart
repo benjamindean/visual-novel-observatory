@@ -15,6 +15,7 @@ class CatalogDirectoryResults extends ConsumerStatefulWidget {
     this.staffId,
     this.sliverHeader,
     this.bottomInset = 0,
+    this.floatingActionButtonHeight = 0,
     this.onOpen,
   });
 
@@ -24,6 +25,7 @@ class CatalogDirectoryResults extends ConsumerStatefulWidget {
   final String? staffId;
   final Widget? sliverHeader;
   final double bottomInset;
+  final double floatingActionButtonHeight;
   final ValueChanged<CatalogEntry>? onOpen;
 
   @override
@@ -56,6 +58,7 @@ class CatalogDirectoryResultsState
       page: _pageStarts.length,
       sliverHeader: widget.sliverHeader,
       bottomInset: widget.bottomInset,
+      floatingActionButtonHeight: widget.floatingActionButtonHeight,
       onPageChanged: (page) => setState(() {
         if (page < _pageStarts.length) {
           _pageStarts.removeLast();
