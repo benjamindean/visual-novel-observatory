@@ -10,6 +10,8 @@ import 'core/navigation/router.dart';
 import 'core/api/network_notice_provider.dart';
 import 'core/widgets/app_notice_host.dart';
 import 'core/widgets/app_scroll_behavior.dart';
+import 'vn/widgets/release_notification_route_listener.dart';
+import 'vn/widgets/return_to_vn_button.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +54,10 @@ class VisualNovelObservatoryApp extends ConsumerWidget {
     );
 
     return MaterialApp.router(
-      builder: (context, child) => AppNoticeHost(child: child!),
+      builder: (context, child) => ReleaseNotificationRouteListener(
+        onOpen: (vn) => goRouter.pushNamed(vnDetailRouteName, extra: vn),
+        child: AppNoticeHost(child: child!),
+      ),
       scrollBehavior: const AppScrollBehavior(),
       title: 'Visual Novel Observatory',
       debugShowCheckedModeBanner: false,

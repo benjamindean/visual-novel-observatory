@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/visual_novel.dart';
 import '../../../widgets/detail_header.dart';
+import 'vn_cover_release_reminders.dart';
 
 class VnDetailCoverSliver extends StatelessWidget {
   const VnDetailCoverSliver({super.key, required this.vn});
@@ -20,7 +21,12 @@ class VnDetailCoverSliver extends StatelessWidget {
       delegate: _CoverHeaderDelegate(
         height: height,
         child: SizedBox.expand(
-          child: RepaintBoundary(child: DetailHeader(vn: vn)),
+          child: RepaintBoundary(
+            child: DetailHeader(
+              vn: vn,
+              trailing: VnCoverReleaseReminders(vnId: vn.id),
+            ),
+          ),
         ),
       ),
     );

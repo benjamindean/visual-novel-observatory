@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/tab_order_dialog.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_label.dart';
 import 'library_label_tab.dart';
@@ -8,9 +9,27 @@ class LibraryBottomTabBar extends StatelessWidget {
   const LibraryBottomTabBar({
     super.key,
     required this.activeLabels,
+    this.onReorder,
   });
 
   final List<VndbLabel> activeLabels;
+  final Future<void> Function(List<int>, int)? onReorder;
+
+  Future<void> _reorder(BuildContext context) async {
+    final selectedId = activeLabels[DefaultTabController.of(context).index].id;
+    final order = await TabOrderDialog.show<int>(
+      context,
+      builder: (_) => TabOrderDialog(
+        tabs: {
+          for (final label in activeLabels) label.id: label.label ?? 'Library',
+        },
+      ),
+    );
+
+    if (order != null && context.mounted) {
+      await onReorder?.call(order, selectedId);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,9 +61,13 @@ class LibraryBottomTabBar extends StatelessWidget {
           ),
           tabs: [
             for (final indexedLabel in activeLabels.indexed)
-              LibraryLabelTab(
-                label: indexedLabel.$2,
-                index: indexedLabel.$1,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onLongPress: onReorder == null ? null : () => _reorder(context),
+                child: LibraryLabelTab(
+                  label: indexedLabel.$2,
+                  index: indexedLabel.$1,
+                ),
               ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/navigation/app_navigation_scope.dart';
+import '../../../../core/widgets/app_refresh_indicator.dart';
 import '../../../../core/widgets/scrolling_tab_view.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/sliver_bottom_padding.dart';
@@ -30,10 +31,8 @@ class HomeVnTabView extends ConsumerWidget {
         ? ref.watch(recentlyOpenedSearchProvider)
         : listState.vns;
 
-    return RefreshIndicator(
-      color: context.appAccentTeal,
-      backgroundColor: context.appSurface,
-      onRefresh: () => ref.read(provider.notifier).resetAndFetch(),
+    return AppRefreshIndicator(
+      onRefresh: () => ref.read(provider.notifier).refresh(),
       child: NotificationListener<ScrollUpdateNotification>(
         onNotification: (notification) {
           if (notification.depth == 0 &&

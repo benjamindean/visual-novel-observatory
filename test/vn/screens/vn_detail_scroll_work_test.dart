@@ -58,6 +58,7 @@ void main() {
           ),
           novelCastProvider.overrideWith((ref, id) async => const []),
           vnReleasesProvider.overrideWith((ref, id) async => const []),
+          vnUpcomingReleasesProvider.overrideWith((ref, id) async => const []),
         ],
         child: const MaterialApp(
           scrollBehavior: AppScrollBehavior(),
@@ -117,6 +118,9 @@ void main() {
             novelCastProvider.overrideWith((ref, id) => cast.future),
             vnReleasesProvider.overrideWith(
               (ref, id) async => const [VnRelease(id: 'r1', title: 'Release')],
+            ),
+            vnUpcomingReleasesProvider.overrideWith(
+              (ref, id) async => const [],
             ),
           ],
           child: const MaterialApp(
@@ -212,6 +216,9 @@ void main() {
               releaseRequests++;
               return const [VnRelease(id: 'r1', title: 'First release')];
             }),
+            vnUpcomingReleasesProvider.overrideWith(
+              (ref, id) async => const [],
+            ),
           ],
           child: MaterialApp(
             scrollBehavior: const AppScrollBehavior(),

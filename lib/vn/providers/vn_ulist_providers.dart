@@ -145,7 +145,7 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
     }
   }
 
-  Future<void> fetchAllEntries() => syncUserListAndData();
+  Future<void> fetchAllEntries() => syncUserListAndData(showLoading: false);
 
   Future<void> syncUserListAndData({bool showLoading = true}) async {
     final refreshed = await _serializeOperation(() async {

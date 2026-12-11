@@ -1,10 +1,71 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/models/vn_tag.dart';
+import 'package:visual_novel_observatory/vn/screens/filter/filter_tags_tile.dart';
+import 'package:visual_novel_observatory/vn/screens/home/home_create_filter_screen.dart';
+import 'package:visual_novel_observatory/vn/screens/home/widgets/home_filter_name_field.dart';
 import 'package:visual_novel_observatory/vn/screens/language_filter/language_filter_screen.dart';
 import 'package:visual_novel_observatory/vn/screens/platform_filter/platform_filter_screen.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_by_tag/widgets/tag_home_filter_button.dart';
 import 'package:visual_novel_observatory/vn/widgets/filter_selectable_list_tile.dart';
 
+import '../../helpers/test_harness.dart';
+
 void main() {
+  testWidgets('tag action pre-fills the name and tag in a new filter', (
+    tester,
+  ) async {
+    const tag = VnTag(
+      id: 'g13',
+      name: 'A Tag With a Name Longer Than Thirty Characters',
+      category: 'cont',
+    );
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(
+            body: TagHomeFilterButton(tag: tag),
+          ),
+        ),
+        GoRoute(
+          path: '/home/create-filter',
+          builder: (_, state) => HomeCreateFilterScreen(
+            initialTag: state.extra as VnTag?,
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            () => TestSettingsNotifier(SettingsState()),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Home filter'));
+    await tester.pumpAndSettle();
+
+    final name = tester.widget<HomeFilterNameField>(
+      find.byType(HomeFilterNameField),
+    );
+    final tags = tester.widget<FilterTagsTile>(
+      find.byType(FilterTagsTile).first,
+    );
+
+    expect(name.controller.text, tag.name);
+    expect(name.maxLength, tag.name.length);
+    expect(tags.selectedTags, [tag]);
+  });
+
   testWidgets('language selector searches, selects, and returns language IDs', (
     tester,
   ) async {

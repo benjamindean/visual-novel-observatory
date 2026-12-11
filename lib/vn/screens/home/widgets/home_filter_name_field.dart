@@ -7,11 +7,13 @@ class HomeFilterNameField extends StatelessWidget {
   const HomeFilterNameField({
     super.key,
     required this.controller,
+    this.maxLength = defaultMaxLength,
   });
 
-  static const int maxLength = 30;
+  static const int defaultMaxLength = 30;
 
   final TextEditingController controller;
+  final int maxLength;
 
   @override
   Widget build(BuildContext context) {

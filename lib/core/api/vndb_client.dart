@@ -92,6 +92,12 @@ class VndbClient {
     String path,
     Map<String, dynamic> body, {
     Options? options,
+  }) async => (await _postResponse(path, body, options: options)).data!;
+
+  Future<Response<Map<String, dynamic>>> _postResponse(
+    String path,
+    Map<String, dynamic> body, {
+    Options? options,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -99,13 +105,11 @@ class VndbClient {
         data: body,
         options: options,
       );
-      final data = response.data;
-
-      if (data == null) {
+      if (response.data == null) {
         throw StateError('VNDB returned an empty response.');
       }
 
-      return data;
+      return response;
     } on DioException catch (error) {
       throw error.copyWith(
         message: 'Failed to query VNDB API at $path: ${error.message}',
@@ -177,16 +181,26 @@ class VndbClient {
     return results.first as Map<String, dynamic>;
   }
 
-  Future<List<Map<String, dynamic>>> getReleases(String vnId) async {
+  Future<List<Map<String, dynamic>>> getReleases(
+    String vnId, {
+    String? releasedAfter,
+  }) async {
+    final novelFilter = [
+      'vn',
+      '=',
+      ['id', '=', vnId],
+    ];
     final body = {
-      'filters': [
-        'vn',
-        '=',
-        ['id', '=', vnId],
-      ],
+      'filters': releasedAfter == null
+          ? novelFilter
+          : [
+              'and',
+              novelFilter,
+              ['released', '>', releasedAfter],
+            ],
       'fields': 'title,alttitle,released,platforms,languages{lang,title,latin,mtl,main},vns{id,title,rtype},minage,patch,freeware,uncensored,official',
       'sort': 'released',
-      'reverse': true,
+      'reverse': releasedAfter == null,
       'results': 100,
     };
 
@@ -347,7 +361,7 @@ class VndbClient {
       'page': page,
     };
 
-    final data = await _postQuery(
+    final response = await _postResponse(
       '/vn',
       body,
       options: Options(
@@ -357,12 +371,18 @@ class VndbClient {
         },
       ),
     );
+    final data = response.data!;
     final results = data['results'] as List? ?? [];
     final vns = _parseVisualNovels(results);
 
     final hasMore = data['more'] as bool? ?? false;
 
-    return {'vns': vns, 'hasMore': hasMore};
+    return {
+      'vns': vns,
+      'hasMore': hasMore,
+      if (response.extra[VndbCacheInterceptor.offlineFallback] == true)
+        'isOfflineFallback': true,
+    };
   }
 
   List<VisualNovel> readCachedVisualNovels(String key) {

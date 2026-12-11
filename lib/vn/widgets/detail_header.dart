@@ -15,8 +15,9 @@ import '../../settings/providers/settings_provider.dart';
 
 class DetailHeader extends ConsumerStatefulWidget {
   final VisualNovel vn;
+  final Widget? trailing;
 
-  const DetailHeader({super.key, required this.vn});
+  const DetailHeader({super.key, required this.vn, this.trailing});
 
   @override
   ConsumerState<DetailHeader> createState() {
@@ -77,16 +78,22 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
         ] else
           const ImagePlaceholder(iconSize: 64),
 
-        // Navigation Back Button overlay
-        Positioned(
+        PositionedDirectional(
           top: 16,
-          left: 16,
+          start: 16,
+          end: 16,
           child: SafeArea(
             bottom: false,
-            child: CircleAvatar(
-              backgroundColor: Colors.black45,
-              radius: 24,
-              child: const AppBackButton(color: Colors.white),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: Colors.black45,
+                  radius: 24,
+                  child: AppBackButton(color: Colors.white),
+                ),
+                const Spacer(),
+                ?widget.trailing,
+              ],
             ),
           ),
         ),

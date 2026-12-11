@@ -18,6 +18,9 @@ void main() {
     (
       tester,
     ) async {
+      List<int>? savedOrder;
+      int? selectedId;
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -38,14 +41,18 @@ void main() {
                   ),
                 ],
               ),
-              child: const DefaultTabController(
+              child: DefaultTabController(
                 length: 2,
                 child: Scaffold(
                   body: LibraryDataView(
-                    activeLabels: [
+                    activeLabels: const [
                       VndbLabel(id: 1, label: 'Playing'),
                       VndbLabel(id: 2, label: 'Finished'),
                     ],
+                    onReorder: (order, labelId) async {
+                      savedOrder = order;
+                      selectedId = labelId;
+                    },
                   ),
                 ),
               ),
@@ -62,6 +69,26 @@ void main() {
 
       expect(tabBar, findsOneWidget);
       expect(navigationBar, findsOneWidget);
+
+      await tester.longPress(
+        find.descendant(of: tabBar, matching: find.text('Finished')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reorder tabs'), findsOneWidget);
+
+      final dragHandle = find.byIcon(Icons.drag_indicator_rounded).last;
+      final gesture = await tester.startGesture(tester.getCenter(dragHandle));
+      for (var step = 0; step < 10; step++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(savedOrder, [2, 1]);
+      expect(selectedId, 1);
 
       final drag = await tester.startGesture(tester.getCenter(viewport));
       await drag.moveBy(const Offset(0, -40));

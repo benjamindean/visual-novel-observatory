@@ -4,6 +4,7 @@ import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../models/vn_release.dart';
+import 'vn_release_reminder_button.dart';
 import 'vn_release_tile.dart';
 
 class VnReleasesSheet extends StatelessWidget {
@@ -11,15 +12,17 @@ class VnReleasesSheet extends StatelessWidget {
     super.key,
     required this.vnId,
     required this.releases,
+    this.showReminders = false,
   });
 
   final String vnId;
   final List<VnRelease> releases;
+  final bool showReminders;
 
   @override
   Widget build(BuildContext context) {
     return AppListSheet(
-      title: 'Releases',
+      title: showReminders ? 'Release reminders' : 'Releases',
       subtitle: releases.length == 1
           ? '1 release'
           : '${releases.length} releases',
@@ -40,6 +43,12 @@ class VnReleasesSheet extends StatelessWidget {
               itemBuilder: (context, index) => VnReleaseTile(
                 vnId: vnId,
                 release: releases[index],
+                trailing: showReminders
+                    ? VnReleaseReminderButton(
+                        release: releases[index],
+                        vnId: vnId,
+                      )
+                    : null,
               ),
             ),
     );

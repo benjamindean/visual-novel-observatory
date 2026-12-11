@@ -72,10 +72,7 @@ class _TagsSectionState extends ConsumerState<TagsSection> {
                   label: tag.name,
                   score: tag.rating,
                   onTap: () {
-                    context.push(
-                      '/tag-list',
-                      extra: {'tagId': tag.id, 'tagName': tag.name},
-                    );
+                    context.push('/tag-list', extra: tag);
                   },
                 ),
               )

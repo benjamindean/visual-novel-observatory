@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/app_storage.dart';
 import '../../core/utils/error_utils.dart';
+import '../../core/utils/tab_order.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/visual_novel.dart';
 import 'vn_core_providers.dart';
@@ -77,24 +78,30 @@ class HomeTabsState {
   const HomeTabsState({
     required this.customTabs,
     required this.selectedTabId,
+    this.tabOrder = const [],
   });
 
   final List<HomeTabDefinition> customTabs;
   final String selectedTabId;
+  final List<String> tabOrder;
 
-  List<HomeTabDefinition> get tabs => [
-    _createFilterTab,
-    ...customTabs,
-    ...builtInHomeTabs(),
-  ];
+  List<HomeTabDefinition> get tabs => [_createFilterTab, ...reorderableTabs];
+
+  List<HomeTabDefinition> get reorderableTabs => applyTabOrder(
+    [...customTabs, ...builtInHomeTabs()],
+    tabOrder,
+    (tab) => tab.id,
+  );
 
   HomeTabsState copyWith({
     List<HomeTabDefinition>? customTabs,
     String? selectedTabId,
+    List<String>? tabOrder,
   }) {
     return HomeTabsState(
       customTabs: customTabs ?? this.customTabs,
       selectedTabId: selectedTabId ?? this.selectedTabId,
+      tabOrder: tabOrder ?? this.tabOrder,
     );
   }
 }
@@ -159,6 +166,7 @@ List<HomeTabDefinition> builtInHomeTabs() {
 class HomeTabsNotifier extends Notifier<HomeTabsState> {
   static const _customTabsKey = 'home_custom_filter_tabs';
   static const _selectedTabKey = 'home_selected_tab_id';
+  static const _orderKey = 'home_tab_order';
 
   @override
   HomeTabsState build() {
@@ -171,13 +179,21 @@ class HomeTabsNotifier extends Notifier<HomeTabsState> {
       for (final tab in customTabs) tab.id,
     };
     final selectedTabId =
-        savedSelectedId != null && tabIds.contains(savedSelectedId)
+        savedSelectedId != null &&
+            savedSelectedId != HomeTabIds.createFilter &&
+            tabIds.contains(savedSelectedId)
         ? savedSelectedId
         : HomeTabIds.mostPopular;
 
     return HomeTabsState(
       customTabs: customTabs,
       selectedTabId: selectedTabId,
+      tabOrder:
+          (box.get(_orderKey) as List?)
+              ?.whereType<String>()
+              .where((id) => id != HomeTabIds.createFilter)
+              .toList() ??
+          const [],
     );
   }
 
@@ -200,12 +216,25 @@ class HomeTabsNotifier extends Notifier<HomeTabsState> {
   }
 
   Future<void> selectTab(String tabId) async {
-    if (!state.tabs.any((tab) => tab.id == tabId)) {
+    if (tabId == state.selectedTabId ||
+        tabId == HomeTabIds.createFilter ||
+        !state.tabs.any((tab) => tab.id == tabId)) {
       return;
     }
 
     state = state.copyWith(selectedTabId: tabId);
     await AppStorage.mainBox.put(_selectedTabKey, tabId);
+  }
+
+  Future<void> reorderTabs(List<String> order) async {
+    final tabOrder = applyTabOrder(
+      state.reorderableTabs,
+      order,
+      (tab) => tab.id,
+    ).map((tab) => tab.id).toList();
+
+    await AppStorage.mainBox.put(_orderKey, tabOrder);
+    state = state.copyWith(tabOrder: tabOrder);
   }
 
   Future<void> addCustomTab({
@@ -227,13 +256,23 @@ class HomeTabsNotifier extends Notifier<HomeTabsState> {
       isCustom: true,
     );
     final customTabs = [tab, ...state.customTabs];
+    final tabOrder = [
+      if (state.tabOrder.isNotEmpty) ...[
+        tab.id,
+        ...state.reorderableTabs.map((tab) => tab.id),
+      ],
+    ];
 
     state = state.copyWith(
       customTabs: customTabs,
       selectedTabId: tab.id,
+      tabOrder: tabOrder,
     );
-    await _saveCustomTabs(customTabs);
-    await AppStorage.mainBox.put(_selectedTabKey, tab.id);
+    await AppStorage.mainBox.putAll({
+      _customTabsKey: customTabs.map((tab) => tab.toJson()).toList(),
+      _selectedTabKey: tab.id,
+      _orderKey: tabOrder,
+    });
   }
 
   Future<void> updateCustomTab({
@@ -279,13 +318,18 @@ class HomeTabsNotifier extends Notifier<HomeTabsState> {
     final selectedTabId = state.selectedTabId == tabId
         ? HomeTabIds.mostPopular
         : state.selectedTabId;
+    final tabOrder = state.tabOrder.where((id) => id != tabId).toList();
 
     state = state.copyWith(
       customTabs: customTabs,
       selectedTabId: selectedTabId,
+      tabOrder: tabOrder,
     );
-    await _saveCustomTabs(customTabs);
-    await AppStorage.mainBox.put(_selectedTabKey, selectedTabId);
+    await AppStorage.mainBox.putAll({
+      _customTabsKey: customTabs.map((tab) => tab.toJson()).toList(),
+      _selectedTabKey: selectedTabId,
+      _orderKey: tabOrder,
+    });
   }
 
   Future<void> _saveCustomTabs(List<HomeTabDefinition> customTabs) async {
@@ -386,7 +430,12 @@ class HomeVnListNotifier extends Notifier<VnListState> {
     return _cachedState();
   }
 
-  Future<void> fetchVns({bool refresh = false}) async {
+  Future<void> fetchVns({bool refresh = false}) => _fetchVns(refresh: refresh);
+
+  Future<void> _fetchVns({
+    required bool refresh,
+    VnListState? previousResults,
+  }) async {
     final tab = ref.read(homeTabDefinitionProvider(tabId));
 
     if (tab == null ||
@@ -437,6 +486,13 @@ class HomeVnListNotifier extends Notifier<VnListState> {
         return;
       }
 
+      if (response['isOfflineFallback'] == true &&
+          previousResults != null &&
+          previousResults.vns.isNotEmpty) {
+        state = previousResults.copyWith(isLoading: false, isLoadMore: false);
+        return;
+      }
+
       final allVns = response['vns'] as List<VisualNovel>;
       final hasMore = response['hasMore'] as bool;
 
@@ -452,7 +508,7 @@ class HomeVnListNotifier extends Notifier<VnListState> {
         return;
       }
 
-      state = state.copyWith(
+      state = (previousResults ?? state).copyWith(
         isLoading: false,
         isLoadMore: false,
         errorMessage: cleanErrorMessage(e),
@@ -475,6 +531,15 @@ class HomeVnListNotifier extends Notifier<VnListState> {
 
     state = _cachedState();
     await fetchVns(refresh: true);
+  }
+
+  Future<void> refresh() async {
+    final previous = state;
+    final visible = previous.vns.isEmpty ? _cachedState().vns : previous.vns;
+
+    _requestGeneration++;
+    state = VnListState.initial().copyWith(vns: visible);
+    await _fetchVns(refresh: true, previousResults: previous);
   }
 }
 

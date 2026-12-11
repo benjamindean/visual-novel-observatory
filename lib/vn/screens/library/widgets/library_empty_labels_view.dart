@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/app_refresh_indicator.dart';
 import '../../../../core/utils/error_utils.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../providers/vn_providers.dart';
@@ -12,9 +13,7 @@ class LibraryEmptyLabelsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return RefreshIndicator(
-      color: context.appAccentTeal,
-      backgroundColor: context.appSurface,
+    return AppRefreshIndicator(
       onRefresh: () async {
         try {
           await ref.read(userUlistProvider.notifier).fetchAllEntries();

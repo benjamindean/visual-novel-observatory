@@ -12,10 +12,12 @@ class VnReleaseTile extends StatelessWidget {
     super.key,
     required this.vnId,
     required this.release,
+    this.trailing,
   });
 
   final String vnId;
   final VnRelease release;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +67,7 @@ class VnReleaseTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                ?trailing,
               ],
             ),
             if (chips.isNotEmpty) ...[
