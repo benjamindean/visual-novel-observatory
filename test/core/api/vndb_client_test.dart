@@ -65,6 +65,30 @@ void main() {
     );
   });
 
+  test(
+    'requests upcoming releases after the local date, earliest first',
+    () async {
+      adapter.enqueueJson({'results': [], 'more': false});
+
+      await VndbClient(dio: dio).getReleases('v1', releasedAfter: '2026-12-11');
+
+      final request = adapter.requests.single;
+
+      expect(request.path, '/release');
+      expect(request.data['filters'], [
+        'and',
+        [
+          'vn',
+          '=',
+          ['id', '=', 'v1'],
+        ],
+        ['released', '>', '2026-12-11'],
+      ]);
+      expect(request.data['sort'], 'released');
+      expect(request.data['reverse'], isFalse);
+    },
+  );
+
   test('configures the VNDB endpoint and token header', () {
     VndbClient(dio: dio, token: 'secret-token');
 

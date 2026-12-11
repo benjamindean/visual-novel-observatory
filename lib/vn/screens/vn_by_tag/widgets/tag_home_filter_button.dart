@@ -28,13 +28,23 @@ class TagHomeFilterButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    return IconButton(
-      tooltip: 'Create Home filter',
-      onPressed: () => context.push(
-        '/home/create-filter',
-        extra: tag.copyWith(category: category),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.icon(
+          onPressed: () => context.push(
+            '/home/create-filter',
+            extra: tag.copyWith(category: category),
+          ),
+          icon: const Icon(Icons.filter_alt_outlined),
+          label: const Text('Create Home filter'),
+          style: FilledButton.styleFrom(
+            shape: const StadiumBorder(),
+            minimumSize: const Size(0, kMinInteractiveDimension),
+          ),
+        ),
       ),
-      icon: const Icon(Icons.playlist_add_rounded),
     );
   }
 }

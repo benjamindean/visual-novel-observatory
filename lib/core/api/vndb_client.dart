@@ -181,16 +181,26 @@ class VndbClient {
     return results.first as Map<String, dynamic>;
   }
 
-  Future<List<Map<String, dynamic>>> getReleases(String vnId) async {
+  Future<List<Map<String, dynamic>>> getReleases(
+    String vnId, {
+    String? releasedAfter,
+  }) async {
+    final novelFilter = [
+      'vn',
+      '=',
+      ['id', '=', vnId],
+    ];
     final body = {
-      'filters': [
-        'vn',
-        '=',
-        ['id', '=', vnId],
-      ],
+      'filters': releasedAfter == null
+          ? novelFilter
+          : [
+              'and',
+              novelFilter,
+              ['released', '>', releasedAfter],
+            ],
       'fields': 'title,alttitle,released,platforms,languages{lang,title,latin,mtl,main},vns{id,title,rtype},minage,patch,freeware,uncensored,official',
       'sort': 'released',
-      'reverse': true,
+      'reverse': releasedAfter == null,
       'results': 100,
     };
 

@@ -76,7 +76,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Reorder tabs'), findsOneWidget);
 
-      final dragHandle = find.byIcon(Icons.drag_handle_rounded).last;
+      final dragHandle = find.byIcon(Icons.drag_indicator_rounded).last;
       final gesture = await tester.startGesture(tester.getCenter(dragHandle));
       for (var step = 0; step < 10; step++) {
         await gesture.moveBy(const Offset(0, -10));

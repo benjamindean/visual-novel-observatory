@@ -135,8 +135,11 @@ class VnRepository {
     return _client.getTagsPage(page: page, resultsPerPage: resultsPerPage);
   }
 
-  Future<List<VnRelease>> getReleases(String vnId) async {
-    final list = await _client.getReleases(vnId);
+  Future<List<VnRelease>> getReleases(
+    String vnId, {
+    String? releasedAfter,
+  }) async {
+    final list = await _client.getReleases(vnId, releasedAfter: releasedAfter);
 
     return list.map((e) => VnRelease.fromJson(e)).toList();
   }

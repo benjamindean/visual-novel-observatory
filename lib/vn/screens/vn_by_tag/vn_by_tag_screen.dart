@@ -63,15 +63,6 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
         backgroundColor: context.appBackground,
         elevation: 0,
         leading: const AppBackButton(),
-        actions: [
-          TagHomeFilterButton(
-            tag: VnTag(
-              id: widget.tagId,
-              name: widget.tagName,
-              category: widget.tagCategory,
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         bottom: false,
@@ -80,6 +71,15 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
           physics: const BouncingScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(child: TagProfileHeader(tagId: widget.tagId)),
+            SliverToBoxAdapter(
+              child: TagHomeFilterButton(
+                tag: VnTag(
+                  id: widget.tagId,
+                  name: widget.tagName,
+                  category: widget.tagCategory,
+                ),
+              ),
+            ),
             if (listState.isLoading)
               SliverFillRemaining(
                 child: Center(

@@ -27,8 +27,8 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, _) => Scaffold(
-            appBar: AppBar(actions: const [TagHomeFilterButton(tag: tag)]),
+          builder: (_, _) => const Scaffold(
+            body: TagHomeFilterButton(tag: tag),
           ),
         ),
         GoRoute(
@@ -51,7 +51,7 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.tap(find.byTooltip('Create Home filter'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Home filter'));
     await tester.pumpAndSettle();
 
     final name = tester.widget<HomeFilterNameField>(

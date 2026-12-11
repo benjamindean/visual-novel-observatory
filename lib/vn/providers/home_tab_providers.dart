@@ -85,8 +85,10 @@ class HomeTabsState {
   final String selectedTabId;
   final List<String> tabOrder;
 
-  List<HomeTabDefinition> get tabs => applyTabOrder(
-    [_createFilterTab, ...customTabs, ...builtInHomeTabs()],
+  List<HomeTabDefinition> get tabs => [_createFilterTab, ...reorderableTabs];
+
+  List<HomeTabDefinition> get reorderableTabs => applyTabOrder(
+    [...customTabs, ...builtInHomeTabs()],
     tabOrder,
     (tab) => tab.id,
   );
@@ -187,7 +189,10 @@ class HomeTabsNotifier extends Notifier<HomeTabsState> {
       customTabs: customTabs,
       selectedTabId: selectedTabId,
       tabOrder:
-          (box.get(_orderKey) as List?)?.whereType<String>().toList() ??
+          (box.get(_orderKey) as List?)
+              ?.whereType<String>()
+              .where((id) => id != HomeTabIds.createFilter)
+              .toList() ??
           const [],
     );
   }
@@ -223,7 +228,7 @@ class HomeTabsNotifier extends Notifier<HomeTabsState> {
 
   Future<void> reorderTabs(List<String> order) async {
     final tabOrder = applyTabOrder(
-      state.tabs,
+      state.reorderableTabs,
       order,
       (tab) => tab.id,
     ).map((tab) => tab.id).toList();
@@ -251,13 +256,12 @@ class HomeTabsNotifier extends Notifier<HomeTabsState> {
       isCustom: true,
     );
     final customTabs = [tab, ...state.customTabs];
-    final tabOrder = state.tabOrder.isEmpty
-        ? <String>[]
-        : state.tabs.map((tab) => tab.id).toList();
-
-    if (tabOrder.isNotEmpty) {
-      tabOrder.insert(tabOrder.indexOf(HomeTabIds.createFilter) + 1, tab.id);
-    }
+    final tabOrder = [
+      if (state.tabOrder.isNotEmpty) ...[
+        tab.id,
+        ...state.reorderableTabs.map((tab) => tab.id),
+      ],
+    ];
 
     state = state.copyWith(
       customTabs: customTabs,

@@ -3,12 +3,12 @@ import '../../../core/widgets/app_back_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/widgets/app_confirmation_dialog.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/vn_tag.dart';
 import '../../providers/vn_providers.dart';
 import '../../widgets/bottom_action_bar.dart';
 import 'widgets/home_create_filter_tab.dart';
+import 'widgets/remove_home_filter_dialog.dart';
 
 class HomeCreateFilterScreen extends ConsumerStatefulWidget {
   const HomeCreateFilterScreen({super.key, this.tabId, this.initialTag});
@@ -28,12 +28,7 @@ class HomeCreateFilterScreenState
       GlobalKey<HomeCreateFilterTabState>();
 
   Future<void> _removeTab(HomeTabDefinition tab) async {
-    final shouldRemove = await showAppConfirmationDialog(
-      context: context,
-      title: 'Remove filter tab?',
-      message: 'Remove "${tab.title}" from Home?',
-      confirmLabel: 'Remove',
-    );
+    final shouldRemove = await showRemoveHomeFilterDialog(context, tab.title);
 
     if (!shouldRemove || !mounted) {
       return;

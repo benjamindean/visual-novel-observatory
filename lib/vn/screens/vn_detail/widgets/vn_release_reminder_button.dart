@@ -14,10 +14,12 @@ class VnReleaseReminderButton extends ConsumerWidget {
     super.key,
     required this.release,
     required this.vnId,
+    this.iconColor,
   });
 
   final VnRelease release;
   final String vnId;
+  final Color? iconColor;
 
   Future<void> _toggle(
     BuildContext context,
@@ -83,7 +85,7 @@ class VnReleaseReminderButton extends ConsumerWidget {
         isScheduled
             ? Icons.notifications_active_rounded
             : Icons.notifications_none_rounded,
-        color: isScheduled ? context.appAccentTeal : null,
+        color: iconColor ?? (isScheduled ? context.appAccentTeal : null),
       ),
     );
   }

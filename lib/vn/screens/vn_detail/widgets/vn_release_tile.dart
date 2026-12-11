@@ -6,17 +6,18 @@ import '../../../models/vn_release.dart';
 import '../../../utils/vndb_date_display.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/chip_overflow_wrap.dart';
-import 'vn_release_reminder_button.dart';
 
 class VnReleaseTile extends StatelessWidget {
   const VnReleaseTile({
     super.key,
     required this.vnId,
     required this.release,
+    this.trailing,
   });
 
   final String vnId;
   final VnRelease release;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +67,7 @@ class VnReleaseTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                VnReleaseReminderButton(release: release, vnId: vnId),
+                ?trailing,
               ],
             ),
             if (chips.isNotEmpty) ...[

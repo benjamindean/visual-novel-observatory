@@ -17,9 +17,14 @@ class LibraryBottomTabBar extends StatelessWidget {
 
   Future<void> _reorder(BuildContext context) async {
     final selectedId = activeLabels[DefaultTabController.of(context).index].id;
-    final order = await TabOrderDialog.show(context, {
-      for (final label in activeLabels) label.id: label.label ?? 'Library',
-    });
+    final order = await TabOrderDialog.show<int>(
+      context,
+      builder: (_) => TabOrderDialog(
+        tabs: {
+          for (final label in activeLabels) label.id: label.label ?? 'Library',
+        },
+      ),
+    );
 
     if (order != null && context.mounted) {
       await onReorder?.call(order, selectedId);

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,21 @@ void main() {
     (
       tester,
     ) async {
+      final haptics = <Object?>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add(call.arguments);
+        }
+
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -73,8 +89,21 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Reorder tabs'), findsOneWidget);
+      expect(find.text('New Filter'), findsNothing);
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      expect(
+        tester.getTopLeft(find.text('Reorder tabs')).dx,
+        tester
+            .getTopLeft(
+              find.descendant(
+                of: find.byType(AlertDialog),
+                matching: find.text('Most Popular'),
+              ),
+            )
+            .dx,
+      );
 
-      final dragHandle = find.byIcon(Icons.drag_handle_rounded).at(1);
+      final dragHandle = find.byIcon(Icons.drag_indicator_rounded).first;
       final gesture = await tester.startGesture(tester.getCenter(dragHandle));
       await gesture.moveBy(const Offset(0, 100));
       await tester.pumpAndSettle();
@@ -88,6 +117,7 @@ void main() {
       ).read(homeTabsProvider);
       expect(state.selectedTabId, HomeTabIds.mostPopular);
       expect(state.tabOrder.last, HomeTabIds.mostPopular);
+      expect(state.tabs.first.id, HomeTabIds.createFilter);
     },
   );
 }
@@ -97,6 +127,12 @@ class TestHomeTabs extends HomeTabsNotifier {
   HomeTabsState build() => const HomeTabsState(
     customTabs: [],
     selectedTabId: HomeTabIds.mostPopular,
+    tabOrder: [
+      HomeTabIds.mostPopular,
+      HomeTabIds.recentlyReleased,
+      HomeTabIds.createFilter,
+      HomeTabIds.upcomingReleases,
+    ],
   );
 
   @override

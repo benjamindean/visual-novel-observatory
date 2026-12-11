@@ -1,17 +1,28 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'tab_order_drag_handle.dart';
+
 class TabOrderDialog<Id> extends StatefulWidget {
-  const TabOrderDialog({super.key, required this.tabs});
+  const TabOrderDialog({
+    super.key,
+    required this.tabs,
+    this.wrapRow,
+  });
 
   final Map<Id, String> tabs;
+  final Widget Function(Id, Widget)? wrapRow;
 
   static Future<List<Id>?> show<Id>(
-    BuildContext context,
-    Map<Id, String> tabs,
-  ) {
+    BuildContext context, {
+    required WidgetBuilder builder,
+  }) {
+    unawaited(HapticFeedback.lightImpact());
     return showDialog<List<Id>>(
       context: context,
-      builder: (context) => TabOrderDialog<Id>(tabs: tabs),
+      builder: builder,
     );
   }
 
@@ -23,9 +34,17 @@ class TabOrderDialogState<Id> extends State<TabOrderDialog<Id>> {
   late final _order = widget.tabs.keys.toList();
 
   @override
+  void didUpdateWidget(covariant TabOrderDialog<Id> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _order.removeWhere((id) => !widget.tabs.containsKey(id));
+    _order.addAll(widget.tabs.keys.where((id) => !_order.contains(id)));
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Reorder tabs'),
+      titlePadding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 0),
       contentPadding: const EdgeInsets.symmetric(vertical: 12),
       content: SizedBox(
         width: 360,
@@ -38,17 +57,15 @@ class TabOrderDialogState<Id> extends State<TabOrderDialog<Id>> {
           },
           itemBuilder: (context, index) {
             final id = _order[index];
-
-            return ListTile(
-              key: ValueKey(id),
+            final row = ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               title: Text(widget.tabs[id]!),
-              trailing: ReorderableDragStartListener(
-                index: index,
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Icon(Icons.drag_handle_rounded),
-                ),
-              ),
+              trailing: TabOrderDragHandle(index: index),
+            );
+
+            return KeyedSubtree(
+              key: ValueKey(id),
+              child: widget.wrapRow?.call(id, row) ?? row,
             );
           },
         ),
@@ -59,7 +76,7 @@ class TabOrderDialogState<Id> extends State<TabOrderDialog<Id>> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, _order),
+          onPressed: () => Navigator.pop(context, List<Id>.of(_order)),
           child: const Text('Save'),
         ),
       ],
