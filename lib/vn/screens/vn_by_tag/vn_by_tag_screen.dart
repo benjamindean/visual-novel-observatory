@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../providers/vn_providers.dart';
 import 'widgets/tag_profile_header.dart';
+import 'widgets/tag_home_filter_button.dart';
+import '../../models/vn_tag.dart';
 import '../../widgets/vn_card.dart';
 import '../../../theme/app_theme.dart';
 import '../../../core/widgets/content_bottom_padding.dart';
@@ -15,8 +17,14 @@ import '../../widgets/vn_list_load_more.dart';
 class VnByTagScreen extends ConsumerStatefulWidget {
   final String tagId;
   final String tagName;
+  final String? tagCategory;
 
-  const VnByTagScreen({super.key, required this.tagId, required this.tagName});
+  const VnByTagScreen({
+    super.key,
+    required this.tagId,
+    required this.tagName,
+    this.tagCategory,
+  });
 
   @override
   ConsumerState<VnByTagScreen> createState() => _VnByTagScreenState();
@@ -55,6 +63,15 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
         backgroundColor: context.appBackground,
         elevation: 0,
         leading: const AppBackButton(),
+        actions: [
+          TagHomeFilterButton(
+            tag: VnTag(
+              id: widget.tagId,
+              name: widget.tagName,
+              category: widget.tagCategory,
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         bottom: false,
@@ -93,9 +110,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: () => ref
-                              .read(
-                                vnListByTagProvider(widget.tagId).notifier,
-                              )
+                              .read(vnListByTagProvider(widget.tagId).notifier)
                               .resetAndFetch(),
                           child: const Text('Retry'),
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/app_refresh_indicator.dart';
 import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/utils/error_utils.dart';
 import '../../../../core/widgets/scrolling_tab_view.dart';
@@ -49,11 +50,9 @@ class LibraryTabView extends ConsumerWidget {
       );
     }
 
-    return RefreshIndicator(
+    return AppRefreshIndicator(
       key: ValueKey('refresh_${label.id}'),
       onRefresh: () => _refresh(context, ref),
-      color: context.appAccentTeal,
-      backgroundColor: context.appSurface,
       child: vns.isEmpty
           ? LibraryEmptyLabelView(label: label)
           : CustomScrollView(

@@ -50,6 +50,19 @@ void main() {
     expect(repository.pages, [1, 2, 2]);
     expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
     expect(container.read(provider).errorMessage, isNull);
+
+    final refresh = notifier.refresh();
+    expect(repository.pages, [1, 2, 2, 1]);
+    expect(repository.refreshes.last, isTrue);
+    expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
+
+    repository.pending.removeAt(0).complete({
+      'vns': [const VisualNovel(id: 'v1', title: 'Novel')],
+      'hasMore': true,
+      'isOfflineFallback': true,
+    });
+    await refresh;
+    expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
   });
 
   for (final isTag in [true, false]) {
@@ -144,6 +157,7 @@ class ControlledCatalogRepository extends VnRepository {
   ControlledCatalogRepository() : super(VndbClient());
 
   final pages = <int>[];
+  final refreshes = <bool>[];
   final pending = <Completer<Map<String, dynamic>>>[];
 
   Future<Map<String, dynamic>> _request(int page) {
@@ -164,7 +178,10 @@ class ControlledCatalogRepository extends VnRepository {
     bool disableExplicitContentFilter = false,
     String? cacheKey,
     bool refresh = false,
-  }) => _request(page);
+  }) {
+    refreshes.add(refresh);
+    return _request(page);
+  }
 
   @override
   Future<Map<String, dynamic>> getVisualNovelsByTag({

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,12 +20,10 @@ import 'home_filter_name_field.dart';
 import 'home_filter_slider_field.dart';
 
 class HomeCreateFilterTab extends ConsumerStatefulWidget {
-  const HomeCreateFilterTab({
-    super.key,
-    this.initialTab,
-  });
+  const HomeCreateFilterTab({super.key, this.initialTab, this.initialTag});
 
   final HomeTabDefinition? initialTab;
+  final VnTag? initialTag;
 
   @override
   ConsumerState<HomeCreateFilterTab> createState() {
@@ -65,7 +65,8 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
   void didUpdateWidget(covariant HomeCreateFilterTab oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.initialTab?.id == widget.initialTab?.id) {
+    if (oldWidget.initialTab?.id == widget.initialTab?.id &&
+        oldWidget.initialTag == widget.initialTag) {
       return;
     }
 
@@ -85,11 +86,16 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
   }
 
   void _applyFieldsFromTab(HomeTabDefinition? tab) {
-    final filters = tab?.filters ?? const VnFilterState();
+    final tag = widget.initialTag;
+    final filters =
+        tab?.filters ??
+        (tag == null
+            ? const VnFilterState()
+            : VnFilterState(tags: [tag], minRating: 0, minVotes: 0));
     final blurSexual = ref.read(settingsProvider).blurSexualContent;
     final sort = tab?.sort;
 
-    _nameController.text = tab?.title ?? '';
+    _nameController.text = tab?.title ?? tag?.name ?? '';
     _selectedLangs = filters.lang;
     _selectedPlatforms = filters.platform;
     _selectedLengths = filters.length;
@@ -187,6 +193,10 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
                 children: [
                   HomeFilterNameField(
                     controller: _nameController,
+                    maxLength: math.max(
+                      HomeFilterNameField.defaultMaxLength,
+                      widget.initialTag?.name.characters.length ?? 0,
+                    ),
                   ),
                   const SizedBox(height: 12.0),
                   HomeFilterFormSection(

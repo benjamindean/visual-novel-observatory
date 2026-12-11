@@ -321,8 +321,39 @@ void main() {
     );
 
     expect(fallback['vns'], hasLength(1));
+    expect(fallback['isOfflineFallback'], isTrue);
     expect(connectionFailures, 1);
     expect(client.readCachedVisualNovels('home:unfiltered'), isEmpty);
+  });
+
+  test('a forced feed refresh skips a fresh cache and replaces it', () async {
+    final client = VndbClient(dio: dio, readCache: VndbReadCache());
+
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'v17', 'title': 'Old result'},
+      ],
+    });
+    await client.getVisualNovels(filters: [], page: 1, cacheKey: 'home:safe');
+
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'v17', 'title': 'New result'},
+      ],
+    });
+    final result = await client.getVisualNovels(
+      filters: [],
+      page: 1,
+      cacheKey: 'home:safe',
+      refresh: true,
+    );
+
+    expect(adapter.requests, hasLength(2));
+    expect(result['isOfflineFallback'], isNull);
+    expect(
+      client.readCachedVisualNovels('home:safe').single.title,
+      'New result',
+    );
   });
 
   test('one notice per outage and cache hits do not signal recovery', () async {

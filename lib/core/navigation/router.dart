@@ -16,6 +16,7 @@ import '../../vn/screens/vn_gallery/vn_gallery_screen.dart';
 import '../../settings/screens/settings/settings_screen.dart';
 import '../../settings/screens/login/login_screen.dart';
 import '../../vn/models/vn_voice_actor.dart';
+import '../../vn/models/vn_tag.dart';
 import '../../vn/screens/vn_character/character_screen.dart';
 import '../../vn/providers/vn_providers.dart';
 import 'app_navigation_scope.dart';
@@ -157,7 +158,12 @@ final goRouter = GoRouter(
     ),
     GoRoute(
       path: '/home/create-filter',
-      builder: (context, state) => const HomeCreateFilterScreen(),
+      builder: (context, state) => HomeCreateFilterScreen(
+        initialTag: switch (state.extra) {
+          final VnTag tag => tag,
+          _ => null,
+        },
+      ),
     ),
     GoRoute(
       path: '/home/edit-filter',
@@ -230,6 +236,14 @@ final goRouter = GoRouter(
       path: '/tag-list',
       builder: (context, state) {
         final extra = state.extra;
+
+        if (extra is VnTag) {
+          return VnByTagScreen(
+            tagId: extra.id,
+            tagName: extra.name,
+            tagCategory: extra.category,
+          );
+        }
 
         if (extra is! Map) {
           return const InvalidRouteScreen(

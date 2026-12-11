@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/vn_character.dart';
+import '../../../models/vn_tag.dart';
 import '../../../models/vn_voice_actor.dart';
 import '../../../models/vndb_catalog.dart';
 
@@ -46,13 +47,14 @@ class CatalogResultTile extends StatelessWidget {
           case CatalogKind.tag:
             context.push(
               '/tag-list',
-              extra: {'tagId': entry.id, 'tagName': entry.name},
+              extra: VnTag(
+                id: entry.id,
+                name: entry.name,
+                category: entry.category,
+              ),
             );
           case CatalogKind.trait || CatalogKind.staff || CatalogKind.producer:
-            context.push(
-              '/catalog-profile',
-              extra: (kind: kind, id: entry.id),
-            );
+            context.push('/catalog-profile', extra: (kind: kind, id: entry.id));
         }
       },
     );

@@ -5,17 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_confirmation_dialog.dart';
 import '../../../theme/app_theme.dart';
+import '../../models/vn_tag.dart';
 import '../../providers/vn_providers.dart';
 import '../../widgets/bottom_action_bar.dart';
 import 'widgets/home_create_filter_tab.dart';
 
 class HomeCreateFilterScreen extends ConsumerStatefulWidget {
-  const HomeCreateFilterScreen({
-    super.key,
-    this.tabId,
-  });
+  const HomeCreateFilterScreen({super.key, this.tabId, this.initialTag});
 
   final String? tabId;
+  final VnTag? initialTag;
 
   @override
   ConsumerState<HomeCreateFilterScreen> createState() {
@@ -65,9 +64,7 @@ class HomeCreateFilterScreenState
           elevation: 0,
           scrolledUnderElevation: 0,
         ),
-        body: const Center(
-          child: Text('Filter not found.'),
-        ),
+        body: const Center(child: Text('Filter not found.')),
       );
     }
 
@@ -102,6 +99,7 @@ class HomeCreateFilterScreenState
       body: HomeCreateFilterTab(
         key: _filterKey,
         initialTab: tab,
+        initialTag: widget.initialTag,
       ),
       bottomNavigationBar: BottomActionBar(
         label: isEditing ? 'Save Changes' : 'Create Tab',

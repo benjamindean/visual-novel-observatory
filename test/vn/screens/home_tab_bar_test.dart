@@ -67,6 +67,27 @@ void main() {
       expect(tabBar, findsOneWidget);
       expect(navigationBar, findsOneWidget);
       expect(tester.getSize(viewport).height, listHeight);
+
+      await tester.longPress(
+        find.descendant(of: tabBar, matching: find.text('Most Popular')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reorder tabs'), findsOneWidget);
+
+      final dragHandle = find.byIcon(Icons.drag_handle_rounded).at(1);
+      final gesture = await tester.startGesture(tester.getCenter(dragHandle));
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pumpAndSettle();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final state = ProviderScope.containerOf(
+        tester.element(find.byType(HomeTabbedView)),
+      ).read(homeTabsProvider);
+      expect(state.selectedTabId, HomeTabIds.mostPopular);
+      expect(state.tabOrder.last, HomeTabIds.mostPopular);
     },
   );
 }
@@ -77,6 +98,11 @@ class TestHomeTabs extends HomeTabsNotifier {
     customTabs: [],
     selectedTabId: HomeTabIds.mostPopular,
   );
+
+  @override
+  Future<void> reorderTabs(List<String> order) async {
+    state = state.copyWith(tabOrder: order);
+  }
 }
 
 class TestHomeVnList extends HomeVnListNotifier {

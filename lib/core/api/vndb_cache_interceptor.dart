@@ -17,6 +17,7 @@ class VndbCacheInterceptor extends Interceptor {
 
   static const cacheKeyOption = 'vndbCacheKey';
   static const refreshOption = 'vndbRefresh';
+  static const offlineFallback = 'vndbOfflineFallback';
   static const _maxAge = Duration(minutes: 15);
   static const _publicQueries = {
     '/vn',
@@ -94,6 +95,7 @@ class VndbCacheInterceptor extends Interceptor {
             requestOptions: err.requestOptions,
             data: cached,
             statusCode: 200,
+            extra: {offlineFallback: true},
           ),
         );
         return;
