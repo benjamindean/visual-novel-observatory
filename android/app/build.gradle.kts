@@ -15,7 +15,8 @@ val signingProperties = Properties().apply {
 
 android {
     namespace = "com.example.visual_novel_observatory"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications requires Android API 37 or newer.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -55,7 +56,7 @@ android {
 }
 
 dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 
 kotlin {
