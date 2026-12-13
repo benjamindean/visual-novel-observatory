@@ -74,7 +74,7 @@ void main() {
         find.descendant(of: tabBar, matching: find.text('Finished')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Reorder tabs'), findsOneWidget);
+      expect(find.text('Manage tabs'), findsOneWidget);
 
       final dragHandle = find.byIcon(Icons.drag_indicator_rounded).last;
       final gesture = await tester.startGesture(tester.getCenter(dragHandle));

@@ -3,12 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/storage/app_storage.dart';
-import '../../../../core/utils/tab_order.dart';
 import '../../../models/vndb_label.dart';
 import '../../../providers/library_tab_order_provider.dart';
 import '../../../providers/vn_providers.dart';
 import 'library_data_view.dart';
-import 'library_label_utils.dart';
 import 'library_loading_view.dart';
 import 'library_tab_change_listener.dart';
 
@@ -38,13 +36,7 @@ class LibraryContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final labels = ref.watch(ulistLabelsProvider);
-    final order = ref.watch(libraryTabOrderProvider(userId));
-    final activeLabels = applyTabOrder(
-      filterVisibleLibraryLabels(labels),
-      order,
-      (label) => label.id,
-    );
+    final activeLabels = ref.watch(orderedLibraryLabelsProvider(userId));
     if (activeLabels.isEmpty && ref.watch(userUlistIsLoadingProvider)) {
       return const LibraryLoadingView();
     }

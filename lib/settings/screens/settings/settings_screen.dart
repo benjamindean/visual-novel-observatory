@@ -7,6 +7,7 @@ import 'package:visual_novel_observatory/vn/widgets/vndb_source_note.dart';
 
 import '../../../auth/providers/auth_provider.dart';
 import '../../../theme/app_theme.dart';
+import 'layout_settings_card.dart';
 import 'settings_section_header.dart';
 import 'vndb_profile_card.dart';
 import 'vndb_connect_card.dart';
@@ -67,6 +68,10 @@ class SettingsScreen extends ConsumerWidget {
               const CoverColorSchemeTile(),
             ],
           ),
+          const SizedBox(height: 32),
+          const SettingsSectionHeader(title: 'Layout'),
+          const SizedBox(height: 12),
+          const LayoutSettingsCard(),
           const SizedBox(height: 32),
           const SettingsSectionHeader(title: 'Search Defaults'),
           const SizedBox(height: 12),

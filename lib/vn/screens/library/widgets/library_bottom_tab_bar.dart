@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/widgets/tab_order_dialog.dart';
+import '../../../../core/widgets/manage_tabs_sheet.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_label.dart';
 import 'library_label_tab.dart';
+import 'library_manage_tabs_sheet.dart';
 
 class LibraryBottomTabBar extends StatelessWidget {
   const LibraryBottomTabBar({
@@ -17,13 +18,9 @@ class LibraryBottomTabBar extends StatelessWidget {
 
   Future<void> _reorder(BuildContext context) async {
     final selectedId = activeLabels[DefaultTabController.of(context).index].id;
-    final order = await TabOrderDialog.show<int>(
+    final order = await ManageTabsSheet.show<int>(
       context,
-      builder: (_) => TabOrderDialog(
-        tabs: {
-          for (final label in activeLabels) label.id: label.label ?? 'Library',
-        },
-      ),
+      builder: (_) => LibraryManageTabsSheet(labels: activeLabels),
     );
 
     if (order != null && context.mounted) {

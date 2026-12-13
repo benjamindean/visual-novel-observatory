@@ -20,7 +20,15 @@ void showAppToast(
     ),
     icon: Icon(isError ? Icons.error_outline_rounded : Icons.info_outline),
     primaryColor: isError ? context.colorScheme.error : context.appAccentTeal,
-    backgroundColor: context.appSurface,
+    backgroundColor: context.colorScheme.surfaceContainerHigh,
+    borderSide: BorderSide.none,
+    boxShadow: [
+      BoxShadow(
+        color: context.colorScheme.shadow.withValues(alpha: 0.18),
+        blurRadius: 16,
+        offset: const Offset(0, 4),
+      ),
+    ],
     foregroundColor: context.appTextPrimary,
     borderRadius: BorderRadius.circular(16),
     showProgressBar: false,

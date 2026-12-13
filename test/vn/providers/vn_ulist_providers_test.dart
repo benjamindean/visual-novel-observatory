@@ -4,7 +4,7 @@ import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/models/vn_ulist_entry.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
-import 'package:visual_novel_observatory/vn/screens/library/widgets/library_label_utils.dart';
+import 'package:visual_novel_observatory/vn/utils/library_label_utils.dart';
 
 void main() {
   group('VnUlistEntry', () {

@@ -1,4 +1,4 @@
-import '../../../models/vndb_label.dart';
+import '../models/vndb_label.dart';
 
 List<VndbLabel> filterVisibleLibraryLabels(List<VndbLabel> labels) {
   return labels

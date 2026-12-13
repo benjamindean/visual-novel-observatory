@@ -25,10 +25,9 @@ class LibraryEmptyLabelsView extends ConsumerWidget {
           }
         }
       },
-      child: LibraryStatusScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
+      builder: (physics, refreshSliver) => LibraryStatusScrollView(
+        physics: physics,
+        refreshSliver: refreshSliver,
         message: 'No saved labels.',
         icon: Icons.label_outline_rounded,
         messageColor: context.appTextMuted,

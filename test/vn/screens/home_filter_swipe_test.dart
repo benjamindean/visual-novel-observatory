@@ -1,18 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:visual_novel_observatory/core/widgets/tab_order_dialog.dart';
+import 'package:visual_novel_observatory/core/widgets/manage_tabs_sheet.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/providers/home_tab_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_filter_providers.dart';
-import 'package:visual_novel_observatory/vn/screens/home/widgets/home_tab_order_dialog.dart';
+import 'package:visual_novel_observatory/vn/screens/home/widgets/home_manage_tabs_sheet.dart';
 
 import '../../helpers/test_harness.dart';
 
 void main() {
-  testWidgets('swiping edits saved filters or asks before removing them', (
+  testWidgets('filter actions edit or ask before removing a saved filter', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -24,9 +26,9 @@ void main() {
         child: testMaterialApp(
           Builder(
             builder: (context) => FilledButton(
-              onPressed: () => TabOrderDialog.show<String>(
+              onPressed: () => ManageTabsSheet.show<String>(
                 context,
-                builder: (_) => const HomeTabOrderDialog(),
+                builder: (_) => const HomeManageTabsSheet(),
               ),
               child: const Text('Open order dialog'),
             ),
@@ -37,16 +39,20 @@ void main() {
     await tester.tap(find.text('Open order dialog'));
     await tester.pumpAndSettle();
 
-    final filter = find.text('My filter');
-    await tester.drag(filter, const Offset(310, 0));
+    final filter = find.text(longFilterName);
+
+    expect(tester.widget<Text>(filter).overflow, TextOverflow.ellipsis);
+    expect(find.byTooltip('Edit filter').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Remove filter').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Edit filter'));
     await tester.pumpAndSettle();
     expect(find.text('Edit Filter'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Reorder tabs'), findsOneWidget);
+    expect(find.text('Manage tabs'), findsOneWidget);
 
-    await tester.drag(filter, const Offset(-310, 0));
+    await tester.drag(filter, const Offset(-160, 0));
     await tester.pumpAndSettle();
     expect(find.text('Remove filter tab?'), findsOneWidget);
 
@@ -60,17 +66,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(filter, findsOneWidget);
 
-    await tester.drag(filter, const Offset(-310, 0));
+    await tester.tap(find.byTooltip('Remove filter'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(of: confirmation, matching: find.text('Remove')),
     );
     await tester.pumpAndSettle();
     expect(filter, findsNothing);
-    expect(find.text('Reorder tabs'), findsOneWidget);
+    expect(find.text('Manage tabs'), findsOneWidget);
   });
 
-  testWidgets('the grip reorders rows in a scrollable dialog', (tester) async {
+  testWidgets('the grip reorders rows in a scrollable sheet', (tester) async {
     List<int>? savedOrder;
 
     await tester.pumpWidget(
@@ -78,9 +84,9 @@ void main() {
         Builder(
           builder: (context) => FilledButton(
             onPressed: () async {
-              savedOrder = await TabOrderDialog.show<int>(
+              savedOrder = await ManageTabsSheet.show<int>(
                 context,
-                builder: (_) => TabOrderDialog<int>(
+                builder: (_) => ManageTabsSheet<int>(
                   tabs: {
                     for (var index = 0; index < 20; index++)
                       index: 'Tab $index',
@@ -98,7 +104,7 @@ void main() {
 
     final scroll = tester.state<ScrollableState>(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(BottomSheet),
         matching: find.byType(Scrollable),
       ),
     );
@@ -130,13 +136,15 @@ void main() {
   });
 }
 
+const longFilterName = 'My very long saved filter name that needs an ellipsis';
+
 class SwipeTestHomeTabs extends HomeTabsNotifier {
   @override
   HomeTabsState build() => const HomeTabsState(
     customTabs: [
       HomeTabDefinition(
         id: 'my_filter',
-        title: 'My filter',
+        title: longFilterName,
         filters: VnFilterState(),
         sort: VnSortState(field: 'rating'),
         isCustom: true,

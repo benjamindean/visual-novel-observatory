@@ -3,26 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../theme/app_theme.dart';
-import '../../../../core/widgets/tab_order_dialog.dart';
 import '../../../providers/vn_providers.dart';
-import 'home_tab_order_dialog.dart';
+import 'home_manage_tabs_sheet.dart';
 import 'home_tab_label.dart';
 
 class HomeBottomTabBar extends ConsumerWidget {
   const HomeBottomTabBar({super.key, required this.tabs});
 
   final List<HomeTabDefinition> tabs;
-
-  Future<void> _reorder(BuildContext context, WidgetRef ref) async {
-    final order = await TabOrderDialog.show<String>(
-      context,
-      builder: (_) => const HomeTabOrderDialog(),
-    );
-
-    if (order != null && context.mounted) {
-      await ref.read(homeTabsProvider.notifier).reorderTabs(order);
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,7 +64,7 @@ class HomeBottomTabBar extends ConsumerWidget {
             for (final tab in tabs)
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onLongPress: () => _reorder(context, ref),
+                onLongPress: () => HomeManageTabsSheet.show(context, ref),
                 child: HomeTabLabel(tab: tab),
               ),
           ],

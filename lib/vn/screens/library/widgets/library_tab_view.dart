@@ -53,15 +53,18 @@ class LibraryTabView extends ConsumerWidget {
     return AppRefreshIndicator(
       key: ValueKey('refresh_${label.id}'),
       onRefresh: () => _refresh(context, ref),
-      child: vns.isEmpty
-          ? LibraryEmptyLabelView(label: label)
+      builder: (physics, refreshSliver) => vns.isEmpty
+          ? LibraryEmptyLabelView(
+              label: label,
+              physics: physics,
+              refreshSliver: refreshSliver,
+            )
           : CustomScrollView(
               key: PageStorageKey('library_grid_${label.id}'),
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
+              physics: physics,
               slivers: [
                 LibrarySliverAppBar(title: label.label ?? 'Library'),
+                refreshSliver,
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
                     16,

@@ -8,9 +8,13 @@ class LibraryEmptyLabelView extends StatelessWidget {
   const LibraryEmptyLabelView({
     super.key,
     required this.label,
+    required this.physics,
+    required this.refreshSliver,
   });
 
   final VndbLabel label;
+  final ScrollPhysics physics;
+  final Widget refreshSliver;
 
   @override
   Widget build(BuildContext context) {
@@ -18,11 +22,10 @@ class LibraryEmptyLabelView extends StatelessWidget {
 
     return CustomScrollView(
       key: PageStorageKey('library_empty_scroll_${label.id}'),
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
+      physics: physics,
       slivers: [
         LibrarySliverAppBar(title: label.label ?? 'Library'),
+        refreshSliver,
         SliverFillRemaining(
           hasScrollBody: false,
           child: Center(

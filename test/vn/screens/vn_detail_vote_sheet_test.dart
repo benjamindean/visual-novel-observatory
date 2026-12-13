@@ -26,7 +26,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final heading = tester.getRect(find.text('Rate Visual Novel'));
+    final heading = tester.getRect(find.text('My Rating'));
     final current = tester.getRect(find.text('Current: 8.5'));
 
     expect(heading.center.dy, current.center.dy);

@@ -105,7 +105,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                 overflowSpacing: 8,
                 children: [
                   Text(
-                    'Rate Visual Novel',
+                    'My Rating',
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

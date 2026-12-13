@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:visual_novel_observatory/core/navigation/app_navigation_scope.dart';
+import 'package:visual_novel_observatory/core/widgets/manage_tab_tile.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/providers/home_tab_providers.dart';
@@ -88,25 +89,20 @@ void main() {
         find.descendant(of: tabBar, matching: find.text('Most Popular')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Reorder tabs'), findsOneWidget);
+      expect(find.text('Manage tabs'), findsOneWidget);
       expect(find.text('New Filter'), findsNothing);
       expect(haptics, ['HapticFeedbackType.lightImpact']);
       expect(
-        tester.getTopLeft(find.text('Reorder tabs')).dx,
-        tester
-            .getTopLeft(
-              find.descendant(
-                of: find.byType(AlertDialog),
-                matching: find.text('Most Popular'),
-              ),
-            )
-            .dx,
+        tester.getTopLeft(find.text('Manage tabs')).dx,
+        tester.getTopLeft(find.byType(ManageTabTile).first).dx,
       );
 
       final dragHandle = find.byIcon(Icons.drag_indicator_rounded).first;
       final gesture = await tester.startGesture(tester.getCenter(dragHandle));
-      await gesture.moveBy(const Offset(0, 100));
-      await tester.pumpAndSettle();
+      for (var step = 0; step < 15; step++) {
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await gesture.up();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));
