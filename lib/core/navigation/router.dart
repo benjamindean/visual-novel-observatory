@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../vn/models/visual_novel.dart';
+import '../../vn/models/vn_developer.dart';
 import '../../vn/models/vn_screenshot.dart';
 import '../../vn/models/vndb_catalog.dart';
 import '../../vn/screens/home/home_screen.dart';
@@ -129,6 +130,10 @@ final goRouter = GoRouter(
         final target = state.extra;
 
         return switch (target) {
+          VnDeveloper(:final id, :final name) => CatalogProfileScreen(
+            target: (kind: CatalogKind.producer, id: id),
+            developerName: name,
+          ),
           VoiceActorProfileTarget(:final id) => CatalogProfileScreen(
             target: (kind: CatalogKind.staff, id: id),
             isVoiceActor: true,

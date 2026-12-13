@@ -43,11 +43,12 @@ class AppPagedView extends StatelessWidget {
       floatingActionButtonHeight,
       showPagination ? AppPagination.height : 0.0,
     );
+    final gap = controlsHeight > 0 ? floatingControlGap : 12.0;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        builder(context, bottom + 12 + controlsHeight),
+        builder(context, bottom + controlsHeight + gap),
         if (showPagination)
           Positioned(
             left: 0,

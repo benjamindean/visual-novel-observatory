@@ -3,9 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_theme.dart';
 
 class SheetSaveButton extends StatelessWidget {
-  const SheetSaveButton({super.key, required this.onPressed});
+  const SheetSaveButton({
+    super.key,
+    required this.onPressed,
+    this.label = 'Save',
+    this.isLoading = false,
+  });
 
   final VoidCallback? onPressed;
+  final String label;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -19,14 +26,22 @@ class SheetSaveButton extends StatelessWidget {
         ),
         elevation: 0,
       ),
-      onPressed: onPressed,
-      child: const Text(
-        'Save',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 16.0,
-        ),
-      ),
+      onPressed: isLoading ? null : onPressed,
+      child: isLoading
+          ? SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: context.appTextSecondary,
+              ),
+            )
+          : Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16.0,
+              ),
+            ),
     );
   }
 }

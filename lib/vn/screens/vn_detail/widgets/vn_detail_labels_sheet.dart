@@ -1,13 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../theme/app_theme.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
-import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_sheet_header.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/sheet_save_button.dart';
+import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -39,46 +39,24 @@ class VnDetailLabelsSheet extends ConsumerStatefulWidget {
 }
 
 class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
-  List<int>? tempLabels;
+  List<int>? _selectedLabels;
 
-  void _ensureTempLabels(VnUlistState ulistState) {
-    if (tempLabels != null) {
-      return;
-    }
-
-    if (ulistState.entry != null) {
-      tempLabels = List<int>.from(ulistState.entry!.labels);
-    } else if (!ulistState.isLoading) {
-      tempLabels = <int>[];
-    }
-  }
-
-  void _save(VnUlistState ulistState) {
-    if (tempLabels != null) {
-      final originalLabels = ulistState.entry?.labels ?? const <int>[];
-      final hasChanged =
-          originalLabels.length != tempLabels!.length ||
-          !originalLabels.every(tempLabels!.contains);
-
-      if (hasChanged) {
-        ref
-            .read(userUlistProvider.notifier)
-            .updateLabels(widget.vn.id, tempLabels!, vn: widget.vn);
-      }
-    }
-
-    context.pop();
+  void _save(List<int> labels) {
+    ref
+        .read(userUlistProvider.notifier)
+        .updateLabels(widget.vn.id, labels, vn: widget.vn);
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final labelsAsync = ref.watch(ulistLabelsProvider);
     final ulistState = ref.watch(vnUlistProvider(widget.vn.id));
-    final theme = Theme.of(context);
-
-    _ensureTempLabels(ulistState);
-
-    final currentSelected = tempLabels ?? const <int>[];
+    final originalLabels = ulistState.entry?.labels ?? const <int>[];
+    final currentSelected = _selectedLabels ?? originalLabels;
+    final hasChanges =
+        currentSelected.length != originalLabels.length ||
+        !originalLabels.every(currentSelected.contains);
 
     return Material(
       color: context.appBackground,
@@ -89,34 +67,13 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsets.only(
-          top: 16,
           bottom: contentBottomPadding(context),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40.0,
-                height: 4.0,
-                decoration: BoxDecoration(
-                  color: context.colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2.0),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16.0),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Text(
-                'My Labels',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16.0),
+            const AppSheetHeader(title: 'My Labels'),
             Flexible(
               child: () {
                 final filteredLabels = labelsAsync
@@ -140,9 +97,7 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
 
                 return ListView.builder(
                   shrinkWrap: true,
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom,
-                  ),
+                  padding: EdgeInsets.zero,
                   physics: const BouncingScrollPhysics(),
                   itemCount: filteredLabels.length,
                   itemBuilder: (context, index) {
@@ -166,17 +121,17 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                         ),
                       ),
                       value: isSelected,
-                      onChanged: ulistState.isLoading || tempLabels == null
+                      onChanged: ulistState.isLoading
                           ? null
                           : (val) {
                               HapticFeedback.lightImpact();
 
                               setState(() {
-                                if (val == true) {
-                                  tempLabels!.add(label.id);
-                                } else {
-                                  tempLabels!.remove(label.id);
-                                }
+                                _selectedLabels = val == true
+                                    ? [...currentSelected, label.id]
+                                    : currentSelected
+                                          .where((id) => id != label.id)
+                                          .toList();
                               });
                             },
                     );
@@ -185,11 +140,11 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
               }(),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: SheetSaveButton(
-                onPressed: ulistState.isLoading
-                    ? null
-                    : () => _save(ulistState),
+                onPressed: !ulistState.isLoading && hasChanges
+                    ? () => _save(currentSelected)
+                    : null,
               ),
             ),
           ],

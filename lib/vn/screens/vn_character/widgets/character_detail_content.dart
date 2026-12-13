@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../settings/providers/settings_provider.dart';
 import '../../../models/vn_character.dart';
 import '../../../models/vn_staff.dart';
@@ -76,7 +75,7 @@ class CharacterDetailContent extends ConsumerWidget {
         20,
         8,
         20,
-        contentBottomPadding(context) + ReturnToVnButton.bottomInsetOf(context),
+        ReturnToVnButton.contentPaddingOf(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

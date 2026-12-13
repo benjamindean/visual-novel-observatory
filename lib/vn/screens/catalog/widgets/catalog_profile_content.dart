@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vndb_catalog.dart';
 import '../../../providers/vndb_discovery_providers.dart';
@@ -29,7 +28,7 @@ class CatalogProfileContent extends StatelessWidget {
         staffId: null,
       ),
       CatalogKind.staff => (
-        title: 'Voiced characters',
+        title: entry.name,
         traitId: null,
         staffId: entry.id,
       ),
@@ -44,7 +43,7 @@ class CatalogProfileContent extends StatelessWidget {
         20,
         12,
         20,
-        contentBottomPadding(context) + ReturnToVnButton.bottomInsetOf(context),
+        ReturnToVnButton.contentPaddingOf(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

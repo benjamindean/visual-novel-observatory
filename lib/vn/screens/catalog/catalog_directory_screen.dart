@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/app_back_button.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/vndb_catalog.dart';
 import '../../widgets/app_search_input.dart';
+import '../../widgets/detail_app_bar.dart';
 import '../../widgets/return_to_vn_button.dart';
 import 'widgets/catalog_directory_results.dart';
 
@@ -52,16 +52,9 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
     return Scaffold(
       backgroundColor: context.appBackground,
       floatingActionButton: const ReturnToVnButton(),
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        title: Text(
-          target.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        backgroundColor: context.appBackground,
-        elevation: 0,
-        scrolledUnderElevation: 0,
+      appBar: DetailAppBar(
+        title: target.title,
+        subtitle: target.staffId == null ? 'Characters' : 'Voiced characters',
       ),
       body: SafeArea(
         top: false,

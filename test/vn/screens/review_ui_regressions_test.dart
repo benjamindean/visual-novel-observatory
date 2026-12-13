@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/models/vn_tag.dart';
+import 'package:visual_novel_observatory/vn/models/vn_ulist_entry.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_tags_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
@@ -121,40 +122,39 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(
+      tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+      isNull,
+    );
+    expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       isFalse,
     );
   });
 
-  testWidgets('label sheet retains main spacing around the Save button', (
+  testWidgets('Save compares label membership and ignores selection order', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final notifier = RecordingLabelsNotifier();
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          userUlistProvider.overrideWith(() => notifier),
           ulistLabelsProvider.overrideWith(
-            (ref) => const [VndbLabel(id: 1, label: 'Playing')],
+            (ref) => const [
+              VndbLabel(id: 1, label: 'Playing'),
+              VndbLabel(id: 2, label: 'Finished'),
+            ],
           ),
-          vnUlistProvider.overrideWith((ref, id) => const VnUlistState()),
         ],
-        child: MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              padding: const EdgeInsets.only(bottom: 34),
-            ),
-            child: child!,
-          ),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showVnLabelsSheet(
-                  context,
-                  const VisualNovel(id: 'v1', title: 'Novel'),
-                ),
-                child: const Text('Open labels'),
+        child: testMaterialApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showVnLabelsSheet(
+                context,
+                const VisualNovel(id: 'v1', title: 'Novel'),
               ),
+              child: const Text('Open labels'),
             ),
           ),
         ),
@@ -162,13 +162,103 @@ void main() {
     );
     await tester.tap(find.text('Open labels'));
     await tester.pumpAndSettle();
-    final label = tester.getRect(find.byType(CheckboxListTile));
-    final save = tester.getRect(find.byType(ElevatedButton));
+    final save = find.widgetWithText(ElevatedButton, 'Save');
 
-    expect(save.top - label.bottom, 34);
-    expect(844 - save.bottom, 34 + 24);
-    expect(tester.takeException(), isNull);
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Playing'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNotNull);
+    await tester.tap(find.text('Playing'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(notifier.writes, [
+      unorderedEquals([1, 7]),
+    ]);
+    expect(find.byType(VnDetailLabelsSheet), findsNothing);
   });
+
+  testWidgets(
+    'My Labels keeps a fixed gap above Save for any bottom inset',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ulistLabelsProvider.overrideWith(
+              (ref) => const [VndbLabel(id: 1, label: 'Playing')],
+            ),
+            vnUlistProvider.overrideWith((ref, id) => const VnUlistState()),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showVnLabelsSheet(
+                    context,
+                    const VisualNovel(id: 'v1', title: 'Novel'),
+                  ),
+                  child: const Text('Open labels'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open labels'));
+
+      for (final inset in [0.0, 34.0]) {
+        tester.view.viewPadding = FakeViewPadding(bottom: inset);
+        tester.view.padding = FakeViewPadding(bottom: inset);
+        await tester.pumpAndSettle();
+        final label = tester.getRect(find.byType(CheckboxListTile));
+        final save = tester.getRect(find.byType(ElevatedButton));
+
+        expect(save.top - label.bottom, 16);
+        expect(844 - save.bottom, inset + 24);
+      }
+
+      await tester.tap(find.text('Playing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VnDetailLabelsSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+}
+
+class RecordingLabelsNotifier extends UserUlistNotifier {
+  final writes = <List<int>>[];
+
+  @override
+  Future<UserUlistState> build() async => const UserUlistState(
+    entries: {
+      'v1': VnUlistEntry(id: 'v1', labels: [1, 2, 7]),
+    },
+  );
+
+  @override
+  Future<bool> updateLabels(
+    String vnId,
+    List<int> labels, {
+    VisualNovel? vn,
+  }) async {
+    writes.add(labels);
+
+    return true;
+  }
 }
 
 class RetryTagsNotifier extends LocalTagsNotifier {

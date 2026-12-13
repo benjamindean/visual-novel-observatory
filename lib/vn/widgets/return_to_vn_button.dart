@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/content_bottom_padding.dart';
+
 const vnDetailRouteName = 'visualNovelDetail';
 
 class ReturnToVnButton extends StatelessWidget {
@@ -20,6 +22,17 @@ class ReturnToVnButton extends StatelessWidget {
 
   static double bottomInsetOf(BuildContext context) =>
       _hasNovelPage(context) ? kMinInteractiveDimension : 0;
+
+  static double contentPaddingOf(BuildContext context) {
+    final height = bottomInsetOf(context);
+
+    return height == 0
+        ? contentBottomPadding(context)
+        : contentBottomPadding(
+            context,
+            spacing: kFloatingActionButtonMargin + height + floatingControlGap,
+          );
+  }
 
   @override
   Widget build(BuildContext context) {

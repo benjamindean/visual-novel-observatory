@@ -2,13 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/core/navigation/router.dart';
 import 'package:visual_novel_observatory/core/widgets/app_pagination.dart';
+import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
+import 'package:visual_novel_observatory/vn/models/vn_character.dart';
+import 'package:visual_novel_observatory/vn/models/vn_developer.dart';
+import 'package:visual_novel_observatory/vn/models/vn_staff.dart';
+import 'package:visual_novel_observatory/vn/models/vn_voice_actor.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_character_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
-import 'package:visual_novel_observatory/vn/screens/catalog/catalog_directory_screen.dart';
 import 'package:visual_novel_observatory/vn/screens/catalog/catalog_profile_screen.dart';
-import 'package:visual_novel_observatory/vn/screens/catalog/catalog_works_screen.dart';
+import 'package:visual_novel_observatory/vn/widgets/developers_section.dart';
 import 'package:visual_novel_observatory/vn/widgets/return_to_vn_button.dart';
 
 void main() {
@@ -21,6 +27,7 @@ void main() {
     tester.view.padding = const FakeViewPadding(bottom: 34);
     addTearDown(tester.view.reset);
 
+    const character = VnCharacter(id: 'c1', name: 'Sample character');
     final scroll = ScrollController();
     final vnList = GlobalKey();
     final router = GoRouter(
@@ -34,8 +41,14 @@ void main() {
                   onPressed: () => context.push('/detail'),
                   child: const Text('Open VN'),
                 ),
+                const DevelopersSection(
+                  developers: [VnDeveloper(id: 'p1', name: 'Sample Studio')],
+                ),
                 TextButton(
-                  onPressed: () => context.push('/voice'),
+                  onPressed: () => context.push(
+                    '/catalog-profile',
+                    extra: const VoiceActorProfileTarget('s1'),
+                  ),
                   child: const Text('Open staff directly'),
                 ),
               ],
@@ -51,7 +64,10 @@ void main() {
                 IconButton(
                   tooltip: 'Open character',
                   icon: const Icon(Icons.person),
-                  onPressed: () => context.push('/character'),
+                  onPressed: () => context.push(
+                    '/character',
+                    extra: const VnVoiceActorAssociation(character: character),
+                  ),
                 ),
               ],
             ),
@@ -63,33 +79,14 @@ void main() {
             ),
           ),
         ),
-        GoRoute(
-          path: '/character',
-          builder: (context, state) => Scaffold(
-            body: TextButton(
-              onPressed: () => context.push('/voice'),
-              child: const Text('Open actor'),
-            ),
-          ),
-        ),
-        GoRoute(
-          path: '/voice',
-          builder: (context, state) => const CatalogProfileScreen(
-            target: (kind: CatalogKind.staff, id: 's1'),
-            isVoiceActor: true,
-          ),
-        ),
-        GoRoute(
-          path: '/catalog',
-          builder: (context, state) => CatalogDirectoryScreen(
-            target: state.extra as CatalogDirectoryTarget,
-          ),
-        ),
-        GoRoute(
-          path: '/catalog-works',
-          builder: (context, state) =>
-              CatalogWorksScreen(request: state.extra as CatalogWorksTarget),
-        ),
+        for (final route in goRouter.configuration.routes.whereType<GoRoute>())
+          if (const {
+            '/character',
+            '/catalog-profile',
+            '/catalog',
+            '/catalog-works',
+          }.contains(route.path))
+            route,
       ],
     );
     addTearDown(router.dispose);
@@ -98,12 +95,35 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          settingsProvider.overrideWithBuild((_, _) => SettingsState()),
+          vnCharacterProvider.overrideWith((_, _) async => character),
+          visibleCharacterAppearancesProvider.overrideWith(
+            (_, _) async => [
+              for (var i = 1; i <= 20; i++)
+                VnCharacterVn(id: 'v$i', title: 'Novel $i'),
+            ],
+          ),
+          novelCreditsProvider.overrideWith(
+            (_, _) async => const VnCredits(
+              voices: [
+                VnVoiceActorAssociation(
+                  character: character,
+                  staff: VnStaff(id: 's1', name: 'Actor'),
+                ),
+              ],
+            ),
+          ),
           catalogProfileProvider.overrideWith(
-            (ref, target) async => const CatalogEntry(id: 's1', name: 'Actor'),
+            (_, target) async => target.kind == CatalogKind.producer
+                ? const CatalogEntry(id: 'p1', name: 'Sample Studio')
+                : const CatalogEntry(id: 's1', name: 'Actor'),
           ),
           catalogDirectoryProvider.overrideWith(
             (ref, request) async => (
-              entries: const [CatalogEntry(id: 'c1', name: 'Character')],
+              entries: [
+                for (var i = 1; i <= 20; i++)
+                  CatalogEntry(id: 'c$i', name: 'Character $i'),
+              ],
               nextPage: 2,
             ),
           ),
@@ -120,12 +140,22 @@ void main() {
         ),
       ),
     );
+    await tester.tap(find.text('Sample Studio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Developer'), findsOneWidget);
+    expect(
+      tester.getCenter(find.text('Developer')).dy,
+      greaterThan(tester.getCenter(find.text('Sample Studio')).dy),
+    );
+    router.pop();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Open staff directly'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Voice actor'), findsOneWidget);
     expect(find.byTooltip('Back to visual novel'), findsNothing);
 
     final actorBar = find.byType(AppBar);
+    expect(find.text('Voice actor'), findsOneWidget);
     final actorTitle = find.byWidget(tester.widget<AppBar>(actorBar).title!);
     final mic = find.descendant(
       of: actorBar,
@@ -149,7 +179,33 @@ void main() {
 
     await tester.tap(find.byTooltip('Open character'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open actor'));
+    expect(find.text('Character'), findsOneWidget);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byType(ReturnToVnButton)).dy -
+          tester.getBottomLeft(find.byType(ExpansionTile).last).dy,
+      greaterThanOrEqualTo(24),
+    );
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Novel 1'));
+    await tester.pumpAndSettle();
+    final actor = find.widgetWithText(ListTile, 'Actor');
+    final header = find.widgetWithText(ListTile, 'Novel 1');
+    final open = find.widgetWithText(ListTile, 'Open visual novel');
+
+    expect(tester.getTopLeft(actor).dy, tester.getBottomLeft(header).dy);
+    expect(tester.getBottomLeft(actor).dy, tester.getTopLeft(open).dy);
+    expect(
+      Material.of(tester.element(actor)),
+      same(Material.of(tester.element(open))),
+    );
+    await tester.tap(actor);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Voice actor'), findsOneWidget);
 
@@ -157,11 +213,22 @@ void main() {
     await tester.pumpAndSettle();
     expectPaginationAlignedWithReturnButton(tester);
 
+    expect(find.text('Voiced characters'), findsOneWidget);
+    expect(find.text('Actor'), findsOneWidget);
     tester.view.viewInsets = const FakeViewPadding(bottom: 286);
     tester.view.padding = const FakeViewPadding();
     await tester.pumpAndSettle();
     expectPaginationAlignedWithReturnButton(tester);
 
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1400));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byType(AppPagination)).dy -
+          tester
+              .getBottomLeft(find.widgetWithText(ListTile, 'Character 20'))
+              .dy,
+      closeTo(24, 0.1),
+    );
     tester.view.resetViewInsets();
     tester.view.padding = const FakeViewPadding(bottom: 34);
     router.pop();

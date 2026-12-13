@@ -1,14 +1,13 @@
-import '../../../core/widgets/app_back_button.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../theme/app_theme.dart';
-import '../../providers/vn_providers.dart';
-import '../../widgets/vn_card.dart';
 import '../../../core/widgets/content_bottom_padding.dart';
 import '../../../core/widgets/sliver_bottom_padding.dart';
+import '../../../theme/app_theme.dart';
+import '../../providers/vn_providers.dart';
+import '../../widgets/detail_app_bar.dart';
+import '../../widgets/vn_card.dart';
 import '../../widgets/vn_list_load_more.dart';
 
 class VnByDeveloperScreen extends ConsumerStatefulWidget {
@@ -57,11 +56,9 @@ class _VnByDeveloperScreenState extends ConsumerState<VnByDeveloperScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.developerName),
-        backgroundColor: context.appBackground,
-        elevation: 0,
-        leading: const AppBackButton(),
+      appBar: DetailAppBar(
+        title: widget.developerName,
+        subtitle: 'Developer',
       ),
       body: SafeArea(
         bottom: false,
