@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_toast.dart';
-import '../../../../settings/providers/settings_provider.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vn_tag.dart';
 import '../../../providers/vn_providers.dart';
@@ -43,7 +42,6 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
   int _minVotes = 50;
   String? _releasedFrom;
   String? _releasedTo;
-  List<VnTag> _selectedTags = [];
   VnFilterState _discovery = const VnFilterState();
   String _selectedSortField = 'rating';
   bool _selectedSortDescending = true;
@@ -92,7 +90,6 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
         (tag == null
             ? const VnFilterState()
             : VnFilterState(tags: [tag], minRating: 0, minVotes: 0));
-    final blurSexual = ref.read(settingsProvider).blurSexualContent;
     final sort = tab?.sort;
 
     _nameController.text = tab?.title ?? tag?.name ?? '';
@@ -104,23 +101,12 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
     _minVotes = filters.minVotes;
     _releasedFrom = filters.releasedFrom;
     _releasedTo = filters.releasedTo;
-    _selectedTags = filters.tags
-        .where((tag) => !blurSexual || tag.category != 'ero')
-        .toList();
-    _discovery = filters.copyWith(
-      excludedTags: filters.excludedTags
-          .where((tag) => !blurSexual || tag.category != 'ero')
-          .toList(),
-    );
+    _discovery = filters;
     _selectedSortField = sort?.field ?? 'rating';
     _selectedSortDescending = sort?.descending ?? true;
   }
 
   Future<void> _submitTab() async {
-    final settings = ref.read(settingsProvider);
-    final tags = settings.blurSexualContent
-        ? _selectedTags.where((tag) => tag.category != 'ero').toList()
-        : _selectedTags;
     final name = _nameController.text.trim();
 
     if (name.isEmpty) {
@@ -133,20 +119,15 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
       return;
     }
 
-    final filters = VnFilterState(
+    final filters = _discovery.copyWith(
       lang: _selectedLangs,
       platform: _selectedPlatforms,
       length: _selectedLengths,
       devStatus: _selectedDevStatuses,
       minRating: _minRating,
       minVotes: _minVotes,
-      releasedFrom: _releasedFrom,
-      releasedTo: _releasedTo,
-      tags: tags,
-      originalLanguages: _discovery.originalLanguages,
-      excludedTags: _discovery.excludedTags,
-      releaseTypes: _discovery.releaseTypes,
-      matchSameRelease: _discovery.matchSameRelease,
+      releasedFrom: () => _releasedFrom,
+      releasedTo: () => _releasedTo,
     );
     final sort = VnSortState(
       field: _selectedSortField,
@@ -353,10 +334,10 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
                         ),
                         const SizedBox(height: 8.0),
                         FilterTagsTile(
-                          selectedTags: _selectedTags,
+                          selectedTags: _discovery.tags,
                           onTagsChanged: (tags) {
                             setState(() {
-                              _selectedTags = tags;
+                              _discovery = _discovery.copyWith(tags: tags);
                             });
                           },
                         ),

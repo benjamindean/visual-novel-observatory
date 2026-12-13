@@ -43,7 +43,12 @@ class FilterTagsTile extends ConsumerWidget {
               )
               .then((result) {
                 if (context.mounted && result != null) {
-                  onTagsChanged(result);
+                  // The picker can only edit the tags shown to the user.
+                  onTagsChanged([
+                    ...result,
+                    if (hideSexualContent)
+                      ...selectedTags.where((tag) => tag.category == 'ero'),
+                  ]);
                 }
               });
         },

@@ -392,39 +392,28 @@ class HomeVnListNotifier extends Notifier<VnListState> {
 
   @override
   VnListState build() {
-    ref.listen<HomeTabDefinition?>(homeTabDefinitionProvider(tabId), (
-      previous,
-      next,
-    ) {
-      if (previous != next && next != null) {
-        _requestGeneration++;
-        Future.microtask(() => resetAndFetch());
-      }
-    });
-
-    ref.listen<int>(
-      settingsProvider.select((settings) => settings.spoilerLevel),
-      (previous, next) {
-        _requestGeneration++;
-        Future.microtask(() => resetAndFetch());
-      },
+    // Let Riverpod defer recomputing inactive feeds until they are watched again.
+    ref.watch(
+      homeTabDefinitionProvider(tabId)
+          .select((tab) => (tab?.filters, tab?.sort)),
     );
-
-    ref.listen(
+    ref.watch(
       settingsProvider.select(
         (settings) => (
+          settings.spoilerLevel,
           settings.disableExplicitContent,
           settings.blurSexualContent,
         ),
       ),
-      (previous, next) {
-        _requestGeneration++;
-        Future.microtask(() => resetAndFetch());
-      },
     );
 
+    final generation = _requestGeneration;
+
+    ref.onDispose(() => _requestGeneration++);
     Future.microtask(() {
-      if (ref.mounted) fetchVns();
+      if (ref.mounted && generation == _requestGeneration) {
+        fetchVns(refresh: ref.isReload);
+      }
     });
 
     return _cachedState();
@@ -528,14 +517,6 @@ class HomeVnListNotifier extends Notifier<VnListState> {
     }
 
     await fetchVns();
-  }
-
-  Future<void> resetAndFetch() async {
-    _requestGeneration++;
-    if (!ref.mounted) return;
-
-    state = _cachedState();
-    await fetchVns(refresh: true);
   }
 
   Future<void> refresh() async {

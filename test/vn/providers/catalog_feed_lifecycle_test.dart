@@ -13,6 +13,59 @@ import 'package:visual_novel_observatory/vn/repository/vn_repository.dart';
 import '../../helpers/test_harness.dart';
 
 void main() {
+  test('only active Home feeds refresh when query settings change', () async {
+    final repository = ControlledCatalogRepository();
+    final container = ProviderContainer.test(
+      overrides: [
+        publicVnRepositoryProvider.overrideWithValue(repository),
+        settingsProvider.overrideWith(
+          () => TestSettingsNotifier(SettingsState()),
+        ),
+        homeTabsProvider.overrideWith(ReviewHomeTabs.new),
+      ],
+    );
+    final popular = homeVnListProvider(HomeTabIds.mostPopular);
+    final recent = homeVnListProvider(HomeTabIds.recentlyReleased);
+    final settings = container.read(settingsProvider.notifier);
+    final subscription = container.listen(popular, (_, _) {});
+
+    await container.pump();
+    subscription.close();
+    container.listen(recent, (_, _) {});
+    await container.pump();
+    settings.state = settings.state.copyWith(themeMode: 'dark');
+    await container.pump();
+    expect(repository.sorts, ['votecount', 'released']);
+
+    settings.state = settings.state.copyWith(spoilerLevel: 1);
+    await pumpEventQueue();
+    expect(repository.sorts, ['votecount', 'released', 'released']);
+    settings.state = settings.state.copyWith(disableExplicitContent: false);
+    await pumpEventQueue();
+    expect(repository.sorts.last, 'released');
+    expect(repository.sorts.length, 4);
+
+    final stale = repository.pending.removeAt(0);
+
+    container.listen(popular, (_, _) {});
+    await container.pump();
+    expect(repository.sorts.length, 5);
+    expect(repository.sorts.last, 'votecount');
+    expect(repository.refreshes.last, isTrue);
+    expect(repository.explicitFilters.last, isFalse);
+    repository.pending.last.complete({
+      'vns': [const VisualNovel(id: 'v2', title: 'Updated novel')],
+      'hasMore': false,
+    });
+    await container.pump();
+    stale.complete({
+      'vns': [const VisualNovel(id: 'v1', title: 'Old novel')],
+      'hasMore': true,
+    });
+    await container.pump();
+    expect(container.read(popular).vns.single.id, 'v2');
+  });
+
   test('home pagination retries without discarding loaded novels', () async {
     final repository = ControlledCatalogRepository();
     final container = ProviderContainer.test(
@@ -25,7 +78,7 @@ void main() {
       ],
     );
     final provider = homeVnListProvider(HomeTabIds.mostPopular);
-    container.listen(provider, (_, _) {});
+    final subscription = container.listen(provider, (_, _) {});
     await container.pump();
     repository.pending.removeAt(0).complete({
       'vns': [const VisualNovel(id: 'v1', title: 'Novel')],
@@ -50,6 +103,13 @@ void main() {
     expect(repository.pages, [1, 2, 2]);
     expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
     expect(container.read(provider).errorMessage, isNull);
+
+    subscription.close();
+    await container.pump();
+    container.listen(provider, (_, _) {});
+    await container.pump();
+    expect(repository.pages, [1, 2, 2]);
+    expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
 
     final refresh = notifier.refresh();
     expect(repository.pages, [1, 2, 2, 1]);
@@ -172,6 +232,8 @@ class ControlledCatalogRepository extends VnRepository {
   ControlledCatalogRepository() : super(VndbClient());
 
   final pages = <int>[];
+  final sorts = <String?>[];
+  final explicitFilters = <bool>[];
   final refreshes = <bool>[];
   final pending = <Completer<Map<String, dynamic>>>[];
 
@@ -194,6 +256,8 @@ class ControlledCatalogRepository extends VnRepository {
     String? cacheKey,
     bool refresh = false,
   }) {
+    sorts.add(sort);
+    explicitFilters.add(disableExplicitContentFilter);
     refreshes.add(refresh);
     return _request(page);
   }
