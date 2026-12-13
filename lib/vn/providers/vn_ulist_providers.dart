@@ -8,6 +8,8 @@ import '../models/vndb_label.dart';
 import '../models/vn_ulist_entry.dart';
 import '../repository/vn_repository.dart';
 import '../../auth/providers/auth_provider.dart';
+import 'library_sort_provider.dart';
+import 'title_preference_provider.dart';
 import 'vn_core_providers.dart';
 import '../../core/utils/error_utils.dart';
 
@@ -36,12 +38,14 @@ class UserUlistState {
   final bool isLoading;
   final String? errorMessage;
   final String? syncErrorMessage;
+  final DateTime? lastSyncedAt;
 
   const UserUlistState({
     this.entries = const {},
     this.isLoading = false,
     this.errorMessage,
     this.syncErrorMessage,
+    this.lastSyncedAt,
   });
 
   UserUlistState copyWith({
@@ -52,6 +56,7 @@ class UserUlistState {
   }) {
     return UserUlistState(
       entries: entries ?? this.entries,
+      lastSyncedAt: lastSyncedAt,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
       syncErrorMessage: syncErrorMessage != null
@@ -125,8 +130,14 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
       }
     });
 
-    return UserUlistState(entries: cachedEntries);
+    return UserUlistState(
+      entries: cachedEntries,
+      lastSyncedAt: _lastSync(session.id!),
+    );
   }
+
+  DateTime? _lastSync(String userId) =>
+      AppStorage.mainBox.get('library_last_sync_$userId') as DateTime?;
 
   Map<String, VnUlistEntry> _readCachedEntries() {
     try {
@@ -245,7 +256,10 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
       await _saveEntriesToCache(entries, session);
 
       return _isCurrentSession(session)
-          ? UserUlistState(entries: entries)
+          ? UserUlistState(
+              entries: entries,
+              lastSyncedAt: _lastSync(session.id!),
+            )
           : const UserUlistState();
     } catch (error) {
       if (!_isCurrentSession(session)) {
@@ -254,6 +268,7 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
 
       return UserUlistState(
         entries: cachedEntries,
+        lastSyncedAt: _lastSync(session.id!),
         syncErrorMessage: cleanErrorMessage(error),
       );
     }
@@ -278,6 +293,13 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
 
       if (_isCurrentSession(session)) {
         await box.deleteAll(removedKeys);
+      }
+
+      if (_isCurrentSession(session)) {
+        await AppStorage.mainBox.put(
+          'library_last_sync_${session.id}',
+          DateTime.now(),
+        );
       }
     } catch (error, stackTrace) {
       _logCacheWriteError(error, stackTrace);
@@ -432,15 +454,20 @@ final _libraryVnIndexProvider =
           return const {};
         }
 
-        final sorted =
-            entries.values
-                .where((entry) => entry.vn != null && entry.labels.isNotEmpty)
-                .toList()
-              ..sort((a, b) => (b.added ?? 0).compareTo(a.added ?? 0));
+        final sort = ref.watch(librarySortProvider);
+        final titles = sort.field == 'title'
+            ? ref.watch(titlePreferenceProvider)
+            : null;
+        final sorted = entries.values
+            .where((entry) => entry.vn != null)
+            .toList();
         final index = <int, List<VisualNovel>>{};
 
+        sortLibraryEntries(sorted, sort, titles);
+
         for (final entry in sorted) {
-          for (final labelId in entry.labels.toSet()) {
+          // VNDB derives the read-only Voted label from the vote itself.
+          for (final labelId in {...entry.labels, if (entry.vote != null) 7}) {
             (index[labelId] ??= []).add(entry.vn!);
           }
         }

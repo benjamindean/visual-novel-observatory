@@ -8,7 +8,9 @@ import 'package:visual_novel_observatory/settings/screens/settings/settings_scre
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
 import 'package:visual_novel_observatory/vn/providers/home_tab_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/library_tab_order_provider.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_release_reminder_provider.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
+import 'package:visual_novel_observatory/vn/services/vn_release_notifications.dart';
 
 import '../helpers/test_harness.dart';
 
@@ -24,7 +26,10 @@ void main() {
           settingsProvider.overrideWith(
             () => TestSettingsNotifier(SettingsState()),
           ),
-          userUlistIsLoadingProvider.overrideWithValue(false),
+          userUlistProvider.overrideWithBuild((_, _) => const UserUlistState()),
+          reminderTimingProvider.overrideWithBuild(
+            (_, _) => defaultReminderTiming,
+          ),
           ulistLabelsProvider.overrideWithValue(const [
             VndbLabel(id: 1, label: 'Playing'),
             VndbLabel(id: 2, label: 'Finished'),
@@ -74,9 +79,9 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Playing'), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);
-    expect(find.text('Voted'), findsNothing);
+    expect(find.text('Voted'), findsOneWidget);
 
-    final grip = find.byIcon(Icons.drag_indicator_rounded).last;
+    final grip = find.byIcon(Icons.drag_indicator_rounded).at(1);
     final drag = await tester.startGesture(tester.getCenter(grip));
 
     for (var step = 0; step < 9; step++) {
@@ -88,7 +93,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(savedOrder, [2, 1]);
+    expect(savedOrder, [2, 1, 7]);
   });
 }
 

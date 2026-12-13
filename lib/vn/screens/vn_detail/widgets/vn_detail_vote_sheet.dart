@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_sheet_header.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/sheet_save_button.dart';
 import '../../../../theme/app_theme.dart';
@@ -53,16 +54,37 @@ class VnDetailVoteSheet extends ConsumerStatefulWidget {
 class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
   int? _selectedVote;
 
-  void _saveVote(int? vote) {
-    HapticFeedback.lightImpact();
-    ref.read(userUlistProvider.notifier).updateVote(widget.vn, vote);
+  bool _saving = false;
 
-    Navigator.of(context).pop();
+  Future<void> _saveVote(int? vote) async {
+    HapticFeedback.lightImpact();
+    setState(() => _saving = true);
+
+    final saved = await ref
+        .read(userUlistProvider.notifier)
+        .updateVote(widget.vn, vote);
+
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    if (saved) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _saving = false);
+      showAppToast(
+        context,
+        ref.read(vnUlistProvider(widget.vn.id)).errorMessage ??
+            'Could not save vote.',
+        isError: true,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final ulistState = ref.watch(vnUlistProvider(widget.vn.id));
+    final isBusy = _saving || ulistState.isLoading;
     final originalVote = ulistState.entry?.vote;
     final selectedVote = _selectedVote ?? originalVote ?? 80;
     final hasChanges = _selectedVote != null && selectedVote != originalVote;
@@ -131,7 +153,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                 divisions: 90,
                 activeColor: context.appAccentTeal,
                 inactiveColor: context.appSurface,
-                onChanged: ulistState.isLoading
+                onChanged: isBusy
                     ? null
                     : (val) {
                         HapticFeedback.selectionClick();
@@ -147,7 +169,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
               child: SheetSaveButton(
                 label: 'Save Vote',
-                isLoading: ulistState.isLoading,
+                isLoading: isBusy,
                 onPressed: hasChanges ? () => _saveVote(selectedVote) : null,
               ),
             ),
@@ -164,9 +186,7 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                       borderRadius: BorderRadius.circular(24.0),
                     ),
                   ),
-                  onPressed: ulistState.isLoading
-                      ? null
-                      : () => _saveVote(null),
+                  onPressed: isBusy ? null : () => _saveVote(null),
                   child: const Text(
                     'Clear Vote',
                     style: TextStyle(

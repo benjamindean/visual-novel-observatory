@@ -12,7 +12,10 @@ final orderedLibraryLabelsProvider = Provider.autoDispose
       final order = ref.watch(libraryTabOrderProvider(userId));
 
       return applyTabOrder(
-        filterVisibleLibraryLabels(labels),
+        [
+          ...filterVisibleLibraryLabels(labels),
+          const VndbLabel(id: 7, label: 'Voted'),
+        ],
         order,
         (label) => label.id,
       );

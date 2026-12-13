@@ -12,6 +12,10 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/visual_novel.dart';
 import '../models/vn_release.dart';
 
+typedef ReminderTiming = ({int minutes, bool dayBefore});
+
+const defaultReminderTiming = (minutes: 9 * 60, dayBefore: false);
+
 typedef ScheduledReleaseReminder = ({VnRelease release, String vnId});
 
 final releaseNotificationsProvider = Provider<VnReleaseNotifications>((ref) {
@@ -132,7 +136,8 @@ class VnReleaseNotifications {
           );
   }
 
-  // Reserve the numeric VNDB release ID for its one local reminder.
+  // The positive ID is the release-day alert and identifies the release in
+  // Settings. Its negative counterpart is the optional advance alert.
   int _notificationId(String releaseId) => int.parse(releaseId.substring(1));
 
   Future<List<ScheduledReleaseReminder>> scheduledReminders() async {
@@ -198,36 +203,110 @@ class VnReleaseNotifications {
     required VnRelease release,
     required String vnId,
     required DateTime date,
+    ReminderTiming timing = defaultReminderTiming,
   }) async {
     await _ensureInitialized();
     if (!await _requestPermission()) {
       return false;
     }
 
+    final location = await _localZone();
+
+    try {
+      await _scheduleAlerts(
+        (release: release, vnId: vnId),
+        date,
+        timing,
+        location,
+      );
+    } catch (_) {
+      await cancel(release.id);
+      rethrow;
+    }
+
+    return true;
+  }
+
+  Future<void> reschedule(ReminderTiming timing) async {
+    final reminders = await scheduledReminders();
+
+    if (reminders.isEmpty) {
+      return;
+    }
+
+    final location = await _localZone();
+
+    for (final reminder in reminders) {
+      final date = DateTime.tryParse(reminder.release.released!);
+
+      if (date != null) {
+        await _scheduleAlerts(reminder, date, timing, location);
+      }
+    }
+  }
+
+  Future<tz.Location> _localZone() async {
     if (!_hasTimeZones) {
       tz_data.initializeTimeZones();
       _hasTimeZones = true;
     }
 
     final zone = await FlutterTimezone.getLocalTimezone();
-    final location = tz.getLocation(zone.identifier);
-    final reminderTime = tz.TZDateTime(
+
+    return tz.getLocation(zone.identifier);
+  }
+
+  Future<void> _scheduleAlerts(
+    ScheduledReleaseReminder reminder,
+    DateTime date,
+    ReminderTiming timing,
+    tz.Location location,
+  ) async {
+    final id = _notificationId(reminder.release.id);
+
+    // Construct both dates in local calendar time, even across a DST change.
+    tz.TZDateTime at(int day) => tz.TZDateTime(
       location,
       date.year,
       date.month,
-      date.day,
-      9,
+      day,
+      timing.minutes ~/ 60,
+      timing.minutes % 60,
     );
+
+    final onRelease = at(date.day);
+    final before = at(date.day - 1);
+
+    if (onRelease.isAfter(DateTime.now())) {
+      await _scheduleAlert(id, reminder, date, onRelease);
+    }
+
+    if (timing.dayBefore && before.isAfter(DateTime.now())) {
+      await _scheduleAlert(-id, reminder, date, before);
+    } else {
+      await _plugin.cancel(id: -id);
+    }
+  }
+
+  Future<void> _scheduleAlert(
+    int id,
+    ScheduledReleaseReminder reminder,
+    DateTime date,
+    tz.TZDateTime reminderTime,
+  ) async {
+    final (:release, :vnId) = reminder;
     final vnTitle =
         release.vns.where((vn) => vn.id == vnId).firstOrNull?.title ??
         release.title;
 
     await _plugin.zonedSchedule(
-      id: _notificationId(release.id),
+      id: id,
       scheduledDate: reminderTime,
       notificationDetails: _details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      title: '${release.title} releases today!',
+      title: id < 0
+          ? '${release.title} releases tomorrow!'
+          : '${release.title} releases today!',
       body: 'Tap to open the visual novel page.',
       payload: jsonEncode({
         'type': 'release',
@@ -239,11 +318,13 @@ class VnReleaseNotifications {
         'reminderTime': reminderTime.millisecondsSinceEpoch,
       }),
     );
-    return true;
   }
 
   Future<void> cancel(String releaseId) async {
+    final id = _notificationId(releaseId);
+
     await _ensureInitialized();
-    await _plugin.cancel(id: _notificationId(releaseId));
+    await _plugin.cancel(id: -id);
+    await _plugin.cancel(id: id);
   }
 }

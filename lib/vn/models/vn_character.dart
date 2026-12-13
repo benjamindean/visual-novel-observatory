@@ -2,6 +2,8 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'visual_novel.dart';
+
 part 'vn_character.freezed.dart';
 part 'vn_character.g.dart';
 
@@ -189,6 +191,7 @@ abstract class VnCharacterVn with _$VnCharacterVn {
   const factory VnCharacterVn({
     required String id,
     String? title,
+    @Default([]) List<VnTitle> titles,
     String? role,
     int? spoiler,
   }) = _VnCharacterVn;

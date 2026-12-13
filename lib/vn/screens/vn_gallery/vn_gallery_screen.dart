@@ -183,7 +183,7 @@ class _VnGalleryScreenState extends State<VnGalleryScreen> {
                       child: VnGalleryControls(
                         index: _currentIndex,
                         count: widget.screenshots.length,
-                        imageUrl: widget.screenshots[_currentIndex].url,
+                        screenshot: widget.screenshots[_currentIndex],
                       ),
                     ),
                   ),

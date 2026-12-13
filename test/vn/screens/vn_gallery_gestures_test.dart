@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/models/vn_release.dart';
 import 'package:visual_novel_observatory/vn/models/vn_screenshot.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_gallery/vn_gallery_screen.dart';
 
@@ -20,7 +21,15 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     const screenshots = [
-      VnScreenshot(url: 'https://example.test/one.png', dims: [800, 600]),
+      VnScreenshot(
+        url: 'https://example.test/one.png',
+        dims: [800, 600],
+        release: VnRelease(
+          id: 'r42',
+          title: 'Winter edition',
+          released: '2025-01-21',
+        ),
+      ),
       VnScreenshot(url: 'https://example.test/two.png', dims: [800, 600]),
     ];
 
@@ -82,6 +91,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('Winter edition'), findsOneWidget);
+    expect(find.text('Release r42 · 21 Jan 2025'), findsOneWidget);
     expect(
       tester.widget<AnimatedContainer>(dismissal).transform,
       restingTransform,
@@ -97,6 +108,7 @@ void main() {
     await tester.drag(galleryFinder, const Offset(-340, 0));
     await tester.pumpAndSettle();
     expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('Winter edition'), findsNothing);
     expect(controller.position, Offset.zero);
     expect(controller.scale ?? contained, contained);
     expect(tester.takeException(), isNull);

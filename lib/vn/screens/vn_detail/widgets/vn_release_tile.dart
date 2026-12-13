@@ -143,7 +143,7 @@ class VnReleaseTile extends StatelessWidget {
       );
     }
 
-    for (final language in release.languages.take(2)) {
+    for (final language in release.languages) {
       chips.add(
         AppChip(
           label: _languageLabel(language),
@@ -153,7 +153,7 @@ class VnReleaseTile extends StatelessWidget {
       );
     }
 
-    for (final platformCode in release.platforms.take(2)) {
+    for (final platformCode in release.platforms) {
       final platform = vndbPlatformById(platformCode.toLowerCase());
 
       chips.add(

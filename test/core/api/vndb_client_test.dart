@@ -104,6 +104,13 @@ void main() {
           'id': 'v17',
           'title': 'Ever17',
           'rating': 85,
+          'screenshots': [
+            {
+              'url': 'https://example.test/one.jpg',
+              'release': {'id': 'r1', 'title': 'First edition'},
+            },
+            {'url': 'https://example.test/two.jpg', 'release': null},
+          ],
           'image': {
             'url': 'https://example.test/cover.jpg',
             'dims': [600, 900],
@@ -136,6 +143,9 @@ void main() {
     expect(result['hasMore'], isTrue);
     expect(vns.single.id, 'v17');
     expect(vns.single.rating, 8.5);
+    expect(body['fields'], contains('release{id,title,released}'));
+    expect(vns.single.screenshots.first.release.title, 'First edition');
+    expect(vns.single.screenshots.last.release, isNull);
   });
 
   test('safe search applies request-level content predicates', () async {

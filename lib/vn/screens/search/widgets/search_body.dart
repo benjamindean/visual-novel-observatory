@@ -51,7 +51,12 @@ class SearchBody extends ConsumerWidget {
       final term = query.trim().toLowerCase();
       final matches = ref.watch(recentlyOpenedSearchProvider).where((vn) {
         return vn.title.toLowerCase().contains(term) ||
-            (vn.altTitle?.toLowerCase().contains(term) ?? false);
+            (vn.altTitle?.toLowerCase().contains(term) ?? false) ||
+            vn.titles.any(
+              (title) =>
+                  title.title.toLowerCase().contains(term) ||
+                  (title.latin?.toLowerCase().contains(term) ?? false),
+            );
       }).toList();
 
       return matches.isEmpty

@@ -69,6 +69,11 @@ _VnCharacterVn _$VnCharacterVnFromJson(Map<String, dynamic> json) =>
     _VnCharacterVn(
       id: json['id'] as String,
       title: json['title'] as String?,
+      titles:
+          (json['titles'] as List<dynamic>?)
+              ?.map((e) => VnTitle.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
       role: json['role'] as String?,
       spoiler: (json['spoiler'] as num?)?.toInt(),
     );
@@ -77,6 +82,7 @@ Map<String, dynamic> _$VnCharacterVnToJson(_VnCharacterVn instance) =>
     <String, dynamic>{
       'id': instance.id,
       'title': instance.title,
+      'titles': instance.titles,
       'role': instance.role,
       'spoiler': instance.spoiler,
     };

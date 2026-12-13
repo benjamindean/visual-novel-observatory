@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/visual_novel.dart';
 import '../../models/vndb_catalog.dart';
+import '../../providers/title_preference_provider.dart';
 import '../../providers/vndb_discovery_providers.dart';
 import '../../widgets/detail_app_bar.dart';
 import '../../widgets/return_to_vn_button.dart';
@@ -26,6 +27,7 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final titles = ref.watch(titlePreferenceProvider);
     final provider = catalogWorksProvider((widget.request.target, _page));
 
     return Scaffold(
@@ -45,7 +47,7 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
         onRetry: () => ref.invalidate(provider),
         emptyMessage: 'No visual novels match your content settings.',
         itemBuilder: (context, vn) => ListTile(
-          title: Text(vn.title),
+          title: Text(titles.forNovel(vn)),
           subtitle: Text(vn.releaseYear, style: context.appTileSubtitle),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/detail', extra: vn),

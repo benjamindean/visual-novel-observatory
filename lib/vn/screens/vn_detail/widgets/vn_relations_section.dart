@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../models/vn_relation.dart';
+import '../../../providers/title_preference_provider.dart';
+import '../../../widgets/vn_card_actions.dart';
 import '../../../utils/vndb_content_sensitivity.dart';
 import '../../../widgets/cached_app_image.dart';
 import '../../../widgets/rating_badge.dart';
@@ -96,6 +98,7 @@ class VnRelationCard extends ConsumerWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: InkWell(
+          onLongPress: () => VnCardActions.show(context, vn),
           onTap: () {
             context.push('/detail', extra: vn);
           },
@@ -186,7 +189,7 @@ class VnRelationCard extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      vn.title,
+                      ref.watch(titlePreferenceProvider).forNovel(vn),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,

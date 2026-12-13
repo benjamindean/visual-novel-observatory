@@ -7,6 +7,8 @@ import 'package:visual_novel_observatory/settings/providers/settings_provider.da
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/models/vn_ulist_entry.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
+import 'package:visual_novel_observatory/vn/providers/library_sort_provider.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_filter_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/library/widgets/library_bottom_tab_bar.dart';
 import 'package:visual_novel_observatory/vn/screens/library/widgets/library_data_view.dart';
@@ -29,6 +31,9 @@ void main() {
         ProviderScope(
           overrides: [
             authProvider.overrideWith(() => _LibraryAuth(connected)),
+            librarySortProvider.overrideWithBuild(
+              (_, _) => const VnSortState(field: 'added'),
+            ),
             settingsProvider.overrideWith(
               () => TestSettingsNotifier(SettingsState()),
             ),
@@ -75,6 +80,9 @@ void main() {
               () => TestSettingsNotifier(SettingsState()),
             ),
             userUlistProvider.overrideWith(LibraryTestList.new),
+            librarySortProvider.overrideWithBuild(
+              (_, _) => const VnSortState(field: 'added'),
+            ),
           ],
           child: MaterialApp(
             home: AppNavigationScope(

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/visual_novel.dart';
+import '../providers/title_preference_provider.dart';
+import 'vn_card_actions.dart';
 import '../utils/vndb_content_sensitivity.dart';
 import 'cached_app_image.dart';
 import 'rating_badge.dart';
@@ -38,6 +40,7 @@ class VnCard extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: onTap,
+        onLongPress: () => VnCardActions.show(context, vn),
         child: AspectRatio(
           aspectRatio: 2 / 3,
           child: Stack(
@@ -95,7 +98,7 @@ class VnCard extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      vn.title,
+                      ref.watch(titlePreferenceProvider).forNovel(vn),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,

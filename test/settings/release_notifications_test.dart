@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:visual_novel_observatory/core/widgets/app_notice_host.dart';
 import 'package:visual_novel_observatory/settings/screens/settings/release_notifications_tile.dart';
 import 'package:visual_novel_observatory/vn/models/vn_release.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_release_reminder_provider.dart';
 import 'package:visual_novel_observatory/vn/services/vn_release_notifications.dart';
 
 void main() {
@@ -101,7 +102,10 @@ const _reminder = (
 );
 
 Widget _app(_Notifications notifications) => ProviderScope(
-  overrides: [releaseNotificationsProvider.overrideWithValue(notifications)],
+  overrides: [
+    releaseNotificationsProvider.overrideWithValue(notifications),
+    reminderTimingProvider.overrideWithBuild((_, _) => defaultReminderTiming),
+  ],
   child: MaterialApp(
     builder: (_, child) => AppNoticeHost(child: child!),
     home: const Scaffold(body: ReleaseNotificationsTile()),
@@ -129,6 +133,7 @@ class _Notifications extends Fake implements VnReleaseNotifications {
     required VnRelease release,
     required String vnId,
     required DateTime date,
+    ReminderTiming timing = defaultReminderTiming,
   }) async {
     if (allowed) {
       pending.add((release: release, vnId: vnId));

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/utils/share_utils.dart';
 
 import '../../../../auth/providers/auth_provider.dart';
@@ -51,17 +50,6 @@ class VnDetailActions extends ConsumerWidget {
     final activeLabelsCount =
         ulistState.entry?.labels.where((id) => id != 0 && id != 7).length ?? 0;
     final vote = ulistState.entry?.vote;
-
-    ref.listen<VnUlistState>(vnUlistProvider(vn.id), (previous, next) {
-      if (next.errorMessage != null &&
-          next.errorMessage != previous?.errorMessage) {
-        showAppToast(
-          context,
-          'VNDB Error: ${next.errorMessage}',
-          isError: true,
-        );
-      }
-    });
 
     return Row(
       children: [

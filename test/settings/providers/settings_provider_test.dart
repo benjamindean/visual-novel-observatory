@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:visual_novel_observatory/core/storage/app_storage.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_release_reminder_provider.dart';
+import 'package:visual_novel_observatory/vn/services/vn_release_notifications.dart';
 
 void main() {
   late Directory storageDirectory;
@@ -112,6 +114,35 @@ void main() {
     expect(settings.blurViolentContent, isFalse);
   });
 
+  test(
+    'reminder timing persists and reverts when rescheduling fails',
+    () async {
+      const timing = (minutes: 8 * 60 + 15, dayBefore: true);
+      final notifications = _ScheduledAlerts();
+      final scope = ProviderContainer(
+        overrides: [
+          releaseNotificationsProvider.overrideWithValue(notifications),
+        ],
+      );
+      addTearDown(scope.dispose);
+
+      expect(scope.read(reminderTimingProvider), defaultReminderTiming);
+      await scope.read(reminderTimingProvider.notifier).save(timing);
+      expect(notifications.timing, timing);
+      scope.invalidate(reminderTimingProvider);
+      expect(scope.read(reminderTimingProvider), timing);
+
+      notifications.failNext = true;
+      await expectLater(
+        scope.read(reminderTimingProvider.notifier).save(defaultReminderTiming),
+        throwsException,
+      );
+      expect(notifications.timing, timing);
+      scope.invalidate(reminderTimingProvider);
+      expect(scope.read(reminderTimingProvider), timing);
+    },
+  );
+
   test('theme and spoiler updates are persisted', () async {
     container.read(settingsProvider);
     final notifier = container.read(settingsProvider.notifier);
@@ -131,4 +162,18 @@ void main() {
     expect(settings.spoilerLevel, 2);
     expect(AppStorage.mainBox.get('settings_theme_name'), 'sakura');
   });
+}
+
+class _ScheduledAlerts extends Fake implements VnReleaseNotifications {
+  bool failNext = false;
+  ReminderTiming? timing;
+
+  @override
+  Future<void> reschedule(ReminderTiming timing) async {
+    this.timing = timing;
+    if (failNext) {
+      failNext = false;
+      throw Exception('Device unavailable');
+    }
+  }
 }

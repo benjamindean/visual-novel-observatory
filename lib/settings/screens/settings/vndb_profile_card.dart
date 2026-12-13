@@ -22,6 +22,10 @@ class VndbProfileCard extends ConsumerWidget {
       ),
     );
     final isSyncing = ref.watch(userUlistIsLoadingProvider);
+    final synced = ref
+        .watch(userUlistProvider.select((list) => list.value?.lastSyncedAt))
+        ?.toLocal();
+    final dates = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
 
     return Container(
@@ -62,6 +66,11 @@ class VndbProfileCard extends ConsumerWidget {
                         color: context.appTextMuted,
                       ),
                     ),
+                    if (synced != null)
+                      Text(
+                        'Last synced ${dates.formatMediumDate(synced)} · ${TimeOfDay.fromDateTime(synced).format(context)}',
+                        style: context.appTileSubtitle,
+                      ),
                   ],
                 ),
               ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_sheet_header.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/sheet_save_button.dart';
 import '../../../../theme/app_theme.dart';
@@ -41,17 +42,37 @@ class VnDetailLabelsSheet extends ConsumerStatefulWidget {
 class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
   List<int>? _selectedLabels;
 
-  void _save(List<int> labels) {
-    ref
+  bool _saving = false;
+
+  Future<void> _save(List<int> labels) async {
+    setState(() => _saving = true);
+
+    final saved = await ref
         .read(userUlistProvider.notifier)
         .updateLabels(widget.vn.id, labels, vn: widget.vn);
-    Navigator.of(context).pop();
+
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    if (saved) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _saving = false);
+      showAppToast(
+        context,
+        ref.read(vnUlistProvider(widget.vn.id)).errorMessage ??
+            'Could not save labels.',
+        isError: true,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final labelsAsync = ref.watch(ulistLabelsProvider);
     final ulistState = ref.watch(vnUlistProvider(widget.vn.id));
+    final isBusy = _saving || ulistState.isLoading;
     final originalLabels = ulistState.entry?.labels ?? const <int>[];
     final currentSelected = _selectedLabels ?? originalLabels;
     final hasChanges =
@@ -121,7 +142,7 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                         ),
                       ),
                       value: isSelected,
-                      onChanged: ulistState.isLoading
+                      onChanged: isBusy
                           ? null
                           : (val) {
                               HapticFeedback.lightImpact();
@@ -142,9 +163,8 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: SheetSaveButton(
-                onPressed: !ulistState.isLoading && hasChanges
-                    ? () => _save(currentSelected)
-                    : null,
+                isLoading: isBusy,
+                onPressed: hasChanges ? () => _save(currentSelected) : null,
               ),
             ),
           ],

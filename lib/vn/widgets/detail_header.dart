@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/visual_novel.dart';
+import '../providers/title_preference_provider.dart';
 import '../utils/vndb_content_sensitivity.dart';
 import 'cached_app_image.dart';
 import 'detail_cover_fade.dart';
@@ -41,6 +42,8 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
       ),
     );
     final vn = widget.vn;
+    final title = ref.watch(titlePreferenceProvider).forNovel(vn);
+    final alternative = vn.altTitle == title ? vn.title : vn.altTitle;
     final hasMultipleTitles = vn.titles.length > 1;
 
     final hiddenReasons = vndbContentSensitivityReasons(
@@ -112,7 +115,7 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
                     : null,
                 behavior: HitTestBehavior.opaque,
                 child: Text(
-                  vn.title,
+                  title,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -121,9 +124,9 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
               const SizedBox(height: 4),
 
               // Alternative original title
-              if (vn.altTitle != null && vn.altTitle != vn.title)
+              if (alternative != null && alternative != title)
                 Text(
-                  vn.altTitle!,
+                  alternative,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: context.appTextSecondary,
                     fontStyle: FontStyle.italic,

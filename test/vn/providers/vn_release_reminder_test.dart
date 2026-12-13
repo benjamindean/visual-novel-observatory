@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:visual_novel_observatory/vn/models/vn_release.dart';
 import 'package:visual_novel_observatory/vn/services/vn_release_notifications.dart';
 import 'package:visual_novel_observatory/vn/utils/vn_release_reminder_date.dart';
@@ -58,7 +59,8 @@ void main() {
             return allowed;
           case 'zonedSchedule':
             final args = Map<String, dynamic>.from(call.arguments as Map);
-            pending = [args];
+            pending.removeWhere((request) => request['id'] == args['id']);
+            pending.add(args);
             return null;
           case 'pendingNotificationRequests':
             return pending;
@@ -138,6 +140,47 @@ void main() {
       expect(reminder.release.title, release.title);
       expect(reminder.release.released, '${date.year}-07-01');
       expect(reminder.release.vns, release.vns);
+      await notifications.reschedule((minutes: 17 * 60 + 15, dayBefore: true));
+      expect(pending, hasLength(2));
+      final advance = pending.singleWhere((request) => request['id'] == -42);
+      final onRelease = pending.singleWhere((request) => request['id'] == 42);
+
+      expect(
+        advance['scheduledDateTime'],
+        startsWith('${date.year}-06-30T17:15'),
+      );
+      expect(advance['title'], 'Summer Release releases tomorrow!');
+      expect(
+        onRelease['scheduledDateTime'],
+        startsWith('${date.year}-07-01T17:15'),
+      );
+      expect(await notifications.scheduledReminders(), [reminder]);
+      expect(
+        VnReleaseNotifications.novelFromPayload(advance['payload'] as String),
+        novel,
+      );
+      await notifications.reschedule((minutes: 0, dayBefore: false));
+      expect(
+        pending.single['scheduledDateTime'],
+        startsWith('${date.year}-07-01T00:00'),
+      );
+      await notifications.reschedule((minutes: 600, dayBefore: true));
+      await notifications.cancel('r42');
+      expect(pending, isEmpty);
+
+      // Midnight today in Tallinn has passed, so tomorrow only needs one alert.
+      final now = tz.TZDateTime.now(tz.getLocation('Europe/Tallinn'));
+      final tomorrow = DateTime.utc(now.year, now.month, now.day + 1);
+
+      await notifications.schedule(
+        release: release,
+        vnId: 'v10',
+        date: tomorrow,
+        timing: (minutes: 0, dayBefore: true),
+      );
+      expect(pending.single['id'], 42);
+
+      await schedule();
       pending.addAll([
         {'id': 5, 'payload': '{broken'},
         {'id': 6, 'payload': request['payload']},

@@ -82,11 +82,11 @@ class VndbClient {
       'extlinks{id,name,label,url},'
       'developers{id,name,original},'
       'tags{id,name,spoiler,rating,category},'
-      'screenshots{url,dims,thumbnail,sexual,violence},'
-      'relations{id,relation,relation_official,title,alttitle,image{url,dims,sexual,violence},rating}';
+      'screenshots{url,dims,thumbnail,sexual,violence,release{id,title,released}},'
+      'relations{id,relation,relation_official,title,alttitle,titles{lang,title,latin,main},image{url,dims,sexual,violence},rating}';
 
   static const String _characterFields =
-      'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,role,spoiler},traits{id,name,group_name,sexual,spoiler}';
+      'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,titles{lang,title,latin,main},role,spoiler},traits{id,name,group_name,sexual,spoiler}';
 
   Future<Map<String, dynamic>> _postQuery(
     String path,

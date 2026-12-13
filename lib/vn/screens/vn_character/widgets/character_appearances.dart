@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
 import '../../../models/vn_character.dart';
+import '../../../providers/title_preference_provider.dart';
 import '../../../providers/vndb_discovery_providers.dart';
 import '../../../widgets/detail_section_status.dart';
 import '../../../widgets/detail_section_title.dart';
@@ -25,6 +26,7 @@ class CharacterAppearances extends ConsumerWidget {
     final provider = visibleCharacterAppearancesProvider(
       (characterId, currentVnId),
     );
+    final titles = ref.watch(titlePreferenceProvider);
     final appearances = ref.watch(provider);
     final novels = appearances.asData?.value;
 
@@ -60,7 +62,7 @@ class CharacterAppearances extends ConsumerWidget {
                     ExpansionTile(
                       key: ValueKey(novel.id),
                       shape: const Border(),
-                      title: Text(novel.title!),
+                      title: Text(titles.resolve(novel.title!, novel.titles)),
                       subtitle: novel.role == null
                           ? null
                           : Text(
@@ -81,6 +83,7 @@ class CharacterAppearances extends ConsumerWidget {
                             extra: VisualNovel(
                               id: novel.id,
                               title: novel.title!,
+                              titles: novel.titles,
                             ),
                           ),
                         ),

@@ -10,7 +10,10 @@ import 'package:visual_novel_observatory/core/storage/app_storage.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/models/vn_ulist_entry.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
+import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/providers/library_sort_provider.dart';
 import 'package:visual_novel_observatory/vn/providers/library_tab_order_provider.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_filter_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_core_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
 import 'package:visual_novel_observatory/vn/repository/vn_repository.dart';
@@ -38,6 +41,7 @@ void main() {
   });
 
   setUp(() async {
+    await AppStorage.mainBox.clear();
     await AppStorage.libraryBox.clear();
     await AppStorage.libraryBox.put(vn.id, original);
     repository = RecordingListRepository();
@@ -95,6 +99,85 @@ void main() {
       expect(AppStorage.libraryBox.get('v17'), original);
     },
   );
+
+  test(
+    'Voted includes entries without labels and updates after clearing a vote',
+    () async {
+      const other = VisualNovel(id: 'v22', title: 'Vote only');
+      final notifier = container.read(userUlistProvider.notifier);
+      final voted = libraryVnsByLabelProvider(7);
+
+      container.listen(voted, (_, _) {});
+      await notifier.updateVote(other, 90);
+      expect(container.read(voted), [other, vn]);
+      expect(container.read(libraryVnsByLabelProvider(1)), [vn]);
+      expect(
+        container
+            .read(userUlistProvider)
+            .requireValue
+            .entries[other.id]!
+            .labels,
+        isEmpty,
+      );
+      await notifier.updateVote(other, null);
+      expect(container.read(voted), [vn]);
+      expect(container.read(libraryVnCountByLabelProvider(7)), 1);
+    },
+  );
+
+  test(
+    'sort and localized title choices survive provider recreation',
+    () async {
+      const other = VisualNovel(
+        id: 'v22',
+        title: 'Apple',
+        titles: [VnTitle(lang: 'ja', title: '林檎', latin: 'Ringo', main: true)],
+      );
+      final settings = container.read(settingsProvider.notifier);
+      final notifier = container.read(userUlistProvider.notifier);
+      final sort = container.read(librarySortProvider.notifier);
+      final playing = libraryVnsByLabelProvider(1);
+
+      container.listen(playing, (_, _) {});
+      await notifier.updateLabels(other.id, [1], vn: other);
+      await sort.select(const VnSortState(field: 'vote', descending: false));
+      expect(container.read(playing), [vn, other]);
+      await settings.setTitleLanguage('ja');
+      await settings.setRomanizeTitles(false);
+      await sort.select(const VnSortState(field: 'title', descending: false));
+      container.invalidate(settingsProvider);
+      container.invalidate(librarySortProvider);
+      expect(container.read(settingsProvider).titleLanguage, 'ja');
+      expect(container.read(settingsProvider).romanizeTitles, isFalse);
+      expect(container.read(librarySortProvider).field, 'title');
+      expect(container.read(librarySortProvider).descending, isFalse);
+      expect(container.read(playing), [vn, other]);
+      await container
+          .read(librarySortProvider.notifier)
+          .select(const VnSortState(field: 'title'));
+      expect(container.read(playing), [other, vn]);
+      expect(repository.requests, hasLength(1));
+    },
+  );
+
+  test('only a successful full sync advances the stored time', () async {
+    final notifier = container.read(userUlistProvider.notifier);
+
+    expect(container.read(userUlistProvider).requireValue.lastSyncedAt, isNull);
+    await notifier.syncUserListAndData();
+    final synced = container.read(userUlistProvider).requireValue.lastSyncedAt;
+
+    expect(synced, isNotNull);
+    await notifier.updateVote(vn, 90);
+    expect(container.read(userUlistProvider).requireValue.lastSyncedAt, synced);
+    repository.shouldFailRefresh = true;
+    await expectLater(notifier.syncUserListAndData(), throwsException);
+    expect(container.read(userUlistProvider).requireValue.lastSyncedAt, synced);
+    expect(
+      container.read(userUlistProvider).requireValue.syncErrorMessage,
+      'Simulated sync failure',
+    );
+  });
 
   test('label save and restore preserve exact decimal vote', () async {
     final notifier = container.read(userUlistProvider.notifier);
@@ -271,7 +354,9 @@ class RecordingListRepository extends VnRepository {
     required int page,
     int resultsPerPage = 100,
   }) async {
-    refreshStarted.complete();
+    if (!refreshStarted.isCompleted) {
+      refreshStarted.complete();
+    }
     await refreshGate?.future;
 
     if (shouldFailRefresh) {
