@@ -25,7 +25,7 @@ class CoverColorSchemeTile extends ConsumerWidget {
       ),
       subtitle: Text(
         'Tint visual novel detail pages from the visible cover image',
-        style: TextStyle(fontSize: 12, color: context.appTextMuted),
+        style: context.appTileSubtitle,
       ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16.0,

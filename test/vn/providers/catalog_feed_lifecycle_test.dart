@@ -63,6 +63,21 @@ void main() {
     });
     await refresh;
     expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
+
+    final failedRefresh = notifier.refresh();
+    repository.pending.removeAt(0).completeError(Exception('Refresh failed'));
+    await failedRefresh;
+    expect(container.read(provider).vns.map((vn) => vn.id), ['v1', 'v2']);
+
+    final retryRefresh = notifier.retry();
+    expect(repository.pages, [1, 2, 2, 1, 1, 1]);
+    expect(repository.refreshes.last, isTrue);
+    repository.pending.removeAt(0).complete({
+      'vns': [const VisualNovel(id: 'v3', title: 'Updated novel')],
+      'hasMore': false,
+    });
+    await retryRefresh;
+    expect(container.read(provider).vns.single.id, 'v3');
   });
 
   for (final isTag in [true, false]) {

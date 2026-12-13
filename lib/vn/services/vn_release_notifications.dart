@@ -12,6 +12,8 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/visual_novel.dart';
 import '../models/vn_release.dart';
 
+typedef ScheduledReleaseReminder = ({VnRelease release, String vnId});
+
 final releaseNotificationsProvider = Provider<VnReleaseNotifications>((ref) {
   final notifications = VnReleaseNotifications(
     FlutterLocalNotificationsPlugin(),
@@ -26,6 +28,7 @@ class VnReleaseNotifications {
 
   static const _scene = MethodChannel('observatory/release_notification_scene');
   static const _icon = 'ic_release_reminder';
+  static final _maxReleaseTime = DateTime.utc(10000).millisecondsSinceEpoch;
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'release_reminders',
@@ -94,7 +97,11 @@ class VnReleaseNotifications {
     return _scene.invokeMethod<String>('takeLaunchPayload');
   }
 
-  static VisualNovel? novelFromPayload(String payload) {
+  static Map<String, dynamic>? _releasePayload(String? payload) {
+    if (payload == null) {
+      return null;
+    }
+
     try {
       final data = jsonDecode(payload);
 
@@ -102,10 +109,10 @@ class VnReleaseNotifications {
           case {
             'type': 'release',
             'vnId': final String id,
-            'vnTitle': final String title,
+            'vnTitle': String(),
           }
           when RegExp(r'^v\d+$').hasMatch(id)) {
-        return VisualNovel(id: id, title: title);
+        return data as Map<String, dynamic>;
       }
     } on FormatException {
       return null;
@@ -114,15 +121,57 @@ class VnReleaseNotifications {
     return null;
   }
 
+  static VisualNovel? novelFromPayload(String payload) {
+    final data = _releasePayload(payload);
+
+    return data == null
+        ? null
+        : VisualNovel(
+            id: data['vnId'] as String,
+            title: data['vnTitle'] as String,
+          );
+  }
+
   // Reserve the numeric VNDB release ID for its one local reminder.
   int _notificationId(String releaseId) => int.parse(releaseId.substring(1));
 
-  Future<bool> isScheduled(String releaseId) async {
+  Future<List<ScheduledReleaseReminder>> scheduledReminders() async {
     await _ensureInitialized();
-    final id = _notificationId(releaseId);
     final requests = await _plugin.pendingNotificationRequests();
+    final reminders = <ScheduledReleaseReminder>[];
 
-    return requests.any((request) => request.id == id);
+    for (final request in requests) {
+      final data = _releasePayload(request.payload);
+
+      if (data
+          case {
+            'vnId': final String vnId,
+            'vnTitle': final String vnTitle,
+            'releaseId': final String releaseId,
+            'reminderTime': final int time,
+          }
+          when releaseId == 'r${request.id}' &&
+              time > 0 &&
+              time < _maxReleaseTime) {
+        // Older reminders only stored the scheduled instant and novel title.
+        final date = DateTime.fromMillisecondsSinceEpoch(time);
+        final release = VnRelease(
+          id: releaseId,
+          title: data['releaseTitle'] is String
+              ? data['releaseTitle'] as String
+              : vnTitle,
+          released: data['released'] is String
+              ? data['released'] as String
+              : date.toIso8601String().split('T').first,
+          vns: [VnReleaseVn(id: vnId, title: vnTitle)],
+        );
+
+        reminders.add((release: release, vnId: vnId));
+      }
+    }
+
+    return reminders
+      ..sort((a, b) => a.release.released!.compareTo(b.release.released!));
   }
 
   Future<bool> _requestPermission() async {
@@ -185,6 +234,8 @@ class VnReleaseNotifications {
         'vnId': vnId,
         'vnTitle': vnTitle,
         'releaseId': release.id,
+        'releaseTitle': release.title,
+        'released': date.toIso8601String().split('T').first,
         'reminderTime': reminderTime.millisecondsSinceEpoch,
       }),
     );

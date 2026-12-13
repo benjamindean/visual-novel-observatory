@@ -10,6 +10,7 @@ import 'package:visual_novel_observatory/core/storage/app_storage.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/models/vn_ulist_entry.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
+import 'package:visual_novel_observatory/vn/providers/library_tab_order_provider.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_core_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
 import 'package:visual_novel_observatory/vn/repository/vn_repository.dart';
@@ -61,6 +62,21 @@ void main() {
     await Hive.close();
     await directory.delete(recursive: true);
   });
+
+  test(
+    'saving tab order from Settings keeps the selected Library label',
+    () async {
+      final order = libraryTabOrderProvider('u1');
+      final subscription = container.listen(order, (_, _) {});
+      final notifier = container.read(order.notifier);
+
+      await notifier.save([1, 2, 3], 2);
+      await notifier.save([3, 1, 2]);
+      expect(container.read(order), [3, 1, 2]);
+      expect(AppStorage.mainBox.get('settings_last_library_label_id'), 2);
+      subscription.close();
+    },
+  );
 
   test(
     'vote save and restore preserve labels, timestamp, and cached metadata',
@@ -159,7 +175,7 @@ void main() {
       final refreshGate = Completer<void>();
 
       repository.refreshGate = refreshGate;
-      final refresh = notifier.fetchAllEntries();
+      final refresh = notifier.syncUserListAndData();
 
       await repository.refreshStarted.future;
       final edit = notifier.updateVote(vn, 90);
@@ -223,7 +239,7 @@ void main() {
     repository.shouldFailRefresh = true;
 
     await expectLater(
-      container.read(userUlistProvider.notifier).fetchAllEntries(),
+      container.read(userUlistProvider.notifier).syncUserListAndData(),
       throwsException,
     );
 

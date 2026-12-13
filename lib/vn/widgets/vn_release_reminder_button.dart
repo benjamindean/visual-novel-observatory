@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/widgets/app_toast.dart';
-import '../../../../theme/app_theme.dart';
-import '../../../models/vn_release.dart';
-import '../../../providers/vn_release_reminder_provider.dart';
-import '../../../services/vn_release_notifications.dart';
-import '../../../utils/vn_release_reminder_date.dart';
-import '../../../utils/vndb_date_display.dart';
+import '../../core/widgets/app_toast.dart';
+import '../../theme/app_theme.dart';
+import '../models/vn_release.dart';
+import '../providers/vn_release_reminder_provider.dart';
+import '../services/vn_release_notifications.dart';
+import '../utils/vn_release_reminder_date.dart';
+import '../utils/vndb_date_display.dart';
 
 class VnReleaseReminderButton extends ConsumerWidget {
   const VnReleaseReminderButton({
@@ -24,7 +24,7 @@ class VnReleaseReminderButton extends ConsumerWidget {
   Future<void> _toggle(
     BuildContext context,
     WidgetRef ref,
-    DateTime date,
+    DateTime? date,
     bool wasScheduled,
   ) async {
     try {
@@ -46,6 +46,9 @@ class VnReleaseReminderButton extends ConsumerWidget {
             'Reminder set for ${formatVndbDate(release.released)}.',
         },
         isError: !success,
+        icon: success && !wasScheduled
+            ? Icons.notifications_active_rounded
+            : Icons.notifications_none_rounded,
       );
     } catch (_) {
       if (context.mounted) {
@@ -53,6 +56,7 @@ class VnReleaseReminderButton extends ConsumerWidget {
           context,
           'Could not change the release reminder.',
           isError: true,
+          icon: Icons.notifications_none_rounded,
         );
       }
     }
@@ -62,13 +66,17 @@ class VnReleaseReminderButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final date = upcomingReleaseReminderDate(release.released);
 
-    if (!VnReleaseNotifications.isSupported || date == null) {
+    if (!VnReleaseNotifications.isSupported) {
       return const SizedBox.shrink();
     }
 
     final provider = releaseReminderProvider(release.id);
     final reminder = ref.watch(provider);
     final isScheduled = reminder.value == true;
+
+    if (date == null && !isScheduled) {
+      return const SizedBox.shrink();
+    }
 
     return IconButton(
       tooltip: reminder.hasError
@@ -79,7 +87,7 @@ class VnReleaseReminderButton extends ConsumerWidget {
       onPressed: reminder.isLoading
           ? null
           : reminder.hasError
-          ? () => ref.invalidate(provider)
+          ? () => ref.invalidate(scheduledReleaseRemindersProvider)
           : () => _toggle(context, ref, date, isScheduled),
       icon: Icon(
         isScheduled

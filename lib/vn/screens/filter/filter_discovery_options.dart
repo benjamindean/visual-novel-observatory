@@ -54,8 +54,9 @@ class FilterDiscoveryOptions extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: SwitchListTile(
             title: const Text('Match the same release'),
-            subtitle: const Text(
+            subtitle: Text(
               'Match release language, platform and type together.',
+              style: context.appTileSubtitle,
             ),
             value: filters.matchSameRelease,
             onChanged: (value) => onChanged(

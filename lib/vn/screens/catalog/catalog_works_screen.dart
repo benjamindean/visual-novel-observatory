@@ -48,7 +48,7 @@ class CatalogWorksScreenState extends ConsumerState<CatalogWorksScreen> {
         emptyMessage: 'No visual novels match your content settings.',
         itemBuilder: (context, vn) => ListTile(
           title: Text(vn.title),
-          subtitle: Text(vn.releaseYear),
+          subtitle: Text(vn.releaseYear, style: context.appTileSubtitle),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/detail', extra: vn),
         ),

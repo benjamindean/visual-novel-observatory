@@ -37,7 +37,7 @@ class SpoilerTile extends ConsumerWidget {
                 ),
                 Text(
                   'Default spoiler level for tags',
-                  style: TextStyle(fontSize: 12, color: context.appTextMuted),
+                  style: context.appTileSubtitle,
                 ),
               ],
             ),

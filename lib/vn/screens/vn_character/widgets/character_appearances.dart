@@ -63,7 +63,10 @@ class CharacterAppearances extends ConsumerWidget {
                       title: Text(novel.title!),
                       subtitle: novel.role == null
                           ? null
-                          : Text(VnCharacterVn.roleLabel(novel.role!)),
+                          : Text(
+                              VnCharacterVn.roleLabel(novel.role!),
+                              style: context.appTileSubtitle,
+                            ),
                       children: [
                         CharacterVoiceActors(
                           vnId: novel.id,

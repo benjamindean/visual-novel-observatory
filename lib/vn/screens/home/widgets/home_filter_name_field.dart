@@ -27,7 +27,7 @@ class HomeFilterNameField extends StatelessWidget {
       keyboardType: TextInputType.text,
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
-        labelText: 'Filter Name',
+        labelText: 'Tab Name',
         prefixIcon: Icon(
           Icons.bookmark_add_outlined,
           color: context.appAccentTeal,

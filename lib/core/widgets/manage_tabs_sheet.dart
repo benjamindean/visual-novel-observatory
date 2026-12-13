@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_bottom_sheet.dart';
 import 'app_empty_state.dart';
 import 'manage_tab_tile.dart';
+import 'sheet_save_button.dart';
 import 'tab_order_drag_handle.dart';
 
 class ManageTabsSheet<Id> extends StatefulWidget {
@@ -15,7 +16,7 @@ class ManageTabsSheet<Id> extends StatefulWidget {
     this.buildRow,
   });
 
-  static const title = 'Manage tabs';
+  static const title = 'Manage Tabs';
 
   final Map<Id, String> tabs;
   final Widget Function(Id id, String title, Widget grip)? buildRow;
@@ -63,6 +64,7 @@ class _ManageTabsSheetState<Id> extends State<ManageTabsSheet<Id>> {
                   child: ReorderableListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     buildDefaultDragHandles: false,
+                    proxyDecorator: (child, index, animation) => child,
                     itemCount: _order.length,
                     onReorderItem: (oldIndex, newIndex) {
                       setState(() {
@@ -86,11 +88,10 @@ class _ManageTabsSheetState<Id> extends State<ManageTabsSheet<Id>> {
                 SafeArea(
                   top: false,
                   minimum: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: FilledButton(
+                  child: SheetSaveButton(
                     onPressed: hasChanges
                         ? () => Navigator.pop(context, List<Id>.of(_order))
                         : null,
-                    child: const Text('Save'),
                   ),
                 ),
               ],

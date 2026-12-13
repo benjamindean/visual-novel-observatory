@@ -54,12 +54,12 @@ class HomeCreateFilterScreenState
         backgroundColor: context.appBackground,
         appBar: AppBar(
           leading: const AppBackButton(),
-          title: const Text('Edit Filter'),
+          title: const Text('Edit Tab'),
           backgroundColor: context.appBackground,
           elevation: 0,
           scrolledUnderElevation: 0,
         ),
-        body: const Center(child: Text('Filter not found.')),
+        body: const Center(child: Text('Tab not found.')),
       );
     }
 
@@ -67,7 +67,7 @@ class HomeCreateFilterScreenState
       backgroundColor: context.appBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: Text(isEditing ? 'Edit Filter' : 'New Filter'),
+        title: Text(isEditing ? 'Edit Tab' : 'New Tab'),
         backgroundColor: context.appBackground,
         elevation: 0,
         scrolledUnderElevation: 0,

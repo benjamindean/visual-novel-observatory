@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:visual_novel_observatory/auth/providers/auth_provider.dart';
+import 'package:visual_novel_observatory/core/widgets/manage_tab_tile.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/settings/screens/settings/settings_screen.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
@@ -48,9 +49,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text('Manage tabs'), findsOneWidget);
+    expect(find.text('Manage Tabs'), findsOneWidget);
     expect(find.text('Most Popular'), findsOneWidget);
-    expect(find.text('New Filter'), findsNothing);
+    expect(find.text('New Tab'), findsNothing);
+    final save = find.widgetWithText(ElevatedButton, 'Save');
+
+    expect(tester.getSize(save).height, greaterThanOrEqualTo(52));
+    expect(
+      tester.getSize(save).width,
+      tester.getSize(find.byType(ManageTabTile).first).width,
+    );
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
 
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();

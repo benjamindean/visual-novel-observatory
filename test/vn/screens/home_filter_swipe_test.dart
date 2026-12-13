@@ -42,22 +42,22 @@ void main() {
     final filter = find.text(longFilterName);
 
     expect(tester.widget<Text>(filter).overflow, TextOverflow.ellipsis);
-    expect(find.byTooltip('Edit filter').hitTestable(), findsOneWidget);
-    expect(find.byTooltip('Remove filter').hitTestable(), findsOneWidget);
-    await tester.tap(find.byTooltip('Edit filter'));
+    expect(find.byTooltip('Edit tab').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Remove tab').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Edit tab'));
     await tester.pumpAndSettle();
-    expect(find.text('Edit Filter'), findsOneWidget);
+    expect(find.text('Edit Tab'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Manage tabs'), findsOneWidget);
+    expect(find.text('Manage Tabs'), findsOneWidget);
 
     await tester.drag(filter, const Offset(-160, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Remove filter tab?'), findsOneWidget);
+    expect(find.text('Remove tab?'), findsOneWidget);
 
     final confirmation = find.ancestor(
-      of: find.text('Remove filter tab?'),
+      of: find.text('Remove tab?'),
       matching: find.byType(AlertDialog),
     );
     await tester.tap(
@@ -66,14 +66,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(filter, findsOneWidget);
 
-    await tester.tap(find.byTooltip('Remove filter'));
+    await tester.tap(find.byTooltip('Remove tab'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(of: confirmation, matching: find.text('Remove')),
     );
     await tester.pumpAndSettle();
     expect(filter, findsNothing);
-    expect(find.text('Manage tabs'), findsOneWidget);
+    expect(find.text('Manage Tabs'), findsOneWidget);
   });
 
   testWidgets('the grip reorders rows in a scrollable sheet', (tester) async {
@@ -117,6 +117,14 @@ void main() {
       await gesture.moveBy(const Offset(0, 10));
       await tester.pump(const Duration(milliseconds: 16));
     }
+
+    final dragged = find.text('Tab 0');
+    final surfaces = tester.widgetList<Material>(
+      find.ancestor(of: dragged, matching: find.byType(Material)),
+    );
+
+    expect(surfaces.first.borderRadius, BorderRadius.circular(16));
+    expect(surfaces.any((material) => material.elevation > 0), isFalse);
 
     await gesture.up();
     await tester.pumpAndSettle();

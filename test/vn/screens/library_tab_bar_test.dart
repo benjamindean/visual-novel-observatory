@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/auth/providers/auth_provider.dart';
 import 'package:visual_novel_observatory/core/navigation/app_navigation_scope.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
@@ -13,6 +14,52 @@ import 'package:visual_novel_observatory/vn/screens/library/widgets/library_data
 import '../../helpers/test_harness.dart';
 
 void main() {
+  for (final (label, connected) in [
+    (1, true),
+    (2, true),
+    (null, true),
+    (1, false),
+  ]) {
+    testWidgets('pull sync for label $label when connected is $connected', (
+      tester,
+    ) async {
+      final library = LibraryTestList();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(() => _LibraryAuth(connected)),
+            settingsProvider.overrideWith(
+              () => TestSettingsNotifier(SettingsState()),
+            ),
+            userUlistProvider.overrideWith(() => library),
+          ],
+          child: testMaterialApp(
+            DefaultTabController(
+              length: 1,
+              child: LibraryDataView(
+                activeLabels: [
+                  if (label != null) VndbLabel(id: label, label: 'Playing'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryDataView)),
+      );
+
+      await container.read(authProvider.future);
+      await container.read(userUlistProvider.future);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 130));
+      await tester.pumpAndSettle();
+
+      expect(library.syncs, connected ? 1 : 0);
+    });
+  }
+
   testWidgets(
     'Library tabs follow the grid without jumping on small reversals',
     (
@@ -74,7 +121,7 @@ void main() {
         find.descendant(of: tabBar, matching: find.text('Finished')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Manage tabs'), findsOneWidget);
+      expect(find.text('Manage Tabs'), findsOneWidget);
 
       final dragHandle = find.byIcon(Icons.drag_indicator_rounded).last;
       final gesture = await tester.startGesture(tester.getCenter(dragHandle));
@@ -152,6 +199,13 @@ void main() {
 }
 
 class LibraryTestList extends UserUlistNotifier {
+  int syncs = 0;
+
+  @override
+  Future<void> syncUserListAndData({bool showLoading = true}) async {
+    syncs++;
+  }
+
   @override
   Future<UserUlistState> build() async {
     return UserUlistState(
@@ -166,4 +220,15 @@ class LibraryTestList extends UserUlistNotifier {
       },
     );
   }
+}
+
+class _LibraryAuth extends AuthNotifier {
+  _LibraryAuth(this.connected);
+
+  final bool connected;
+
+  @override
+  Future<AuthState> build() async => connected
+      ? const AuthState(userId: 'u1', token: 'test-token', username: 'Reader')
+      : const AuthState();
 }

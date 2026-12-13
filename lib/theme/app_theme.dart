@@ -276,5 +276,6 @@ extension AppThemeContext on BuildContext {
   Color get appAccentAmber => colorScheme.secondary;
   Color get appTextPrimary => colorScheme.onSurface;
   Color get appTextMuted => colorScheme.onSurfaceVariant.withValues(alpha: 0.5);
+  TextStyle get appTileSubtitle => TextStyle(fontSize: 12, color: appTextMuted);
   Color get appTextSecondary => colorScheme.onSurfaceVariant;
 }

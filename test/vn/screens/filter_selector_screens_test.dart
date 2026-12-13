@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/theme/app_theme.dart';
 import 'package:visual_novel_observatory/vn/models/vn_tag.dart';
 import 'package:visual_novel_observatory/vn/screens/filter/filter_tags_tile.dart';
 import 'package:visual_novel_observatory/vn/screens/home/home_create_filter_screen.dart';
@@ -15,7 +16,7 @@ import 'package:visual_novel_observatory/vn/widgets/filter_selectable_list_tile.
 import '../../helpers/test_harness.dart';
 
 void main() {
-  testWidgets('tag action pre-fills the name and tag in a new filter', (
+  testWidgets('tag action pre-fills the name and tag in a new tab', (
     tester,
   ) async {
     const tag = VnTag(
@@ -51,7 +52,17 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Create Home filter'));
+    final create = find.widgetWithText(FilledButton, 'Create Home Tab');
+    final button = find
+        .descendant(of: create, matching: find.byType(Material))
+        .first;
+
+    expect(tester.getSize(button).height, lessThan(kMinInteractiveDimension));
+    expect(
+      tester.getSize(create).height,
+      greaterThanOrEqualTo(kMinInteractiveDimension),
+    );
+    await tester.tap(create);
     await tester.pumpAndSettle();
 
     final name = tester.widget<HomeFilterNameField>(
@@ -61,9 +72,17 @@ void main() {
       find.byType(FilterTagsTile).first,
     );
 
+    expect(find.text('New Tab'), findsOneWidget);
     expect(name.controller.text, tag.name);
     expect(name.maxLength, tag.name.length);
     expect(tags.selectedTags, [tag]);
+    final subtitle = find.text(
+      'Match release language, platform and type together.',
+    );
+    final style = tester.widget<Text>(subtitle).style!;
+
+    expect(style.fontSize, 12);
+    expect(style.color, tester.element(subtitle).appTextMuted);
   });
 
   testWidgets('language selector searches, selects, and returns language IDs', (

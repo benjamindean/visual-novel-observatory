@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -70,7 +72,9 @@ void main() {
               },
             };
           case 'cancel':
-            pending = [];
+            final id = (call.arguments as Map)['id'];
+
+            pending.removeWhere((request) => request['id'] == id);
             return null;
         }
 
@@ -96,7 +100,7 @@ void main() {
       Future<bool> schedule() =>
           notifications.schedule(release: release, vnId: 'v10', date: date);
 
-      expect(await notifications.isScheduled('r42'), isFalse);
+      expect(await notifications.scheduledReminders(), isEmpty);
       expect(await schedule(), isFalse);
       expect(
         calls.map((call) => call.method),
@@ -127,9 +131,37 @@ void main() {
       expect(novel?.title, 'The Novel');
       expect(await notifications.initialPayload(), request['payload']);
       expect(VnReleaseNotifications.novelFromPayload('{broken'), isNull);
-      expect(await notifications.isScheduled('r42'), isTrue);
+      final reminder = (await notifications.scheduledReminders()).single;
+
+      expect(reminder.vnId, 'v10');
+      expect(reminder.release.id, release.id);
+      expect(reminder.release.title, release.title);
+      expect(reminder.release.released, '${date.year}-07-01');
+      expect(reminder.release.vns, release.vns);
+      pending.addAll([
+        {'id': 5, 'payload': '{broken'},
+        {'id': 6, 'payload': request['payload']},
+        {
+          'id': 7,
+          'payload': jsonEncode({
+            'type': 'release',
+            'vnId': 'v20',
+            'vnTitle': 'Earlier novel',
+            'releaseId': 'r7',
+            'reminderTime': DateTime(date.year, 2, 1, 9).millisecondsSinceEpoch,
+          }),
+        },
+      ]);
+      final sorted = await notifications.scheduledReminders();
+
+      expect(sorted.map((item) => item.release.id), ['r7', 'r42']);
+      expect(sorted.first.release.title, 'Earlier novel');
+      expect(sorted.first.release.released, '${date.year}-02-01');
       await notifications.cancel('r42');
-      expect(await notifications.isScheduled('r42'), isFalse);
+      expect(
+        (await notifications.scheduledReminders()).single.release.id,
+        'r7',
+      );
     },
   );
 }

@@ -126,7 +126,7 @@ class HomeCreateFilterTabState extends ConsumerState<HomeCreateFilterTab> {
     if (name.isEmpty) {
       showAppToast(
         context,
-        'Name this filter before creating a tab.',
+        'Enter a tab name.',
         isError: true,
       );
 

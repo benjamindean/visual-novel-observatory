@@ -4,7 +4,7 @@ import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../models/vn_release.dart';
-import 'vn_release_reminder_button.dart';
+import '../../../widgets/vn_release_reminder_button.dart';
 import 'vn_release_tile.dart';
 
 class VnReleasesSheet extends StatelessWidget {

@@ -64,7 +64,10 @@ class CharacterVoiceActors extends ConsumerWidget {
                       title: Text(voice.staff!.name),
                       subtitle: voice.note == null
                           ? null
-                          : SpoilerText(text: voice.note!),
+                          : SpoilerText(
+                              text: voice.note!,
+                              style: context.appTileSubtitle,
+                            ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => context.push(
                         '/catalog-profile',

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:visual_novel_observatory/core/widgets/app_refresh_indicator.dart';
@@ -12,8 +13,24 @@ void main() {
         tester,
       ) async {
         final refreshing = Completer<void>();
+        final haptics = <Object?>[];
+        final messenger = tester.binding.defaultBinaryMessenger;
         var refreshCount = 0;
         const topInset = 59.0;
+
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            haptics.add(call.arguments);
+          }
+
+          return null;
+        });
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -70,13 +87,29 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
         expect(refreshCount, 0);
+        expect(haptics, isEmpty);
         expect(ring, findsNothing);
 
-        await tester.dragFrom(const Offset(200, 190), const Offset(0, 125));
+        final pull = await tester.startGesture(const Offset(200, 190));
+        await pull.moveBy(const Offset(0, 125));
+        await tester.pump();
+        expect(tester.getTopLeft(novel).dy - initialNovelTop, greaterThan(96));
+        expect(haptics, isEmpty);
+        await pull.up();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
 
         expect(refreshCount, 1);
+        expect(haptics, ['HapticFeedbackType.mediumImpact']);
+        expect(tester.getTopLeft(novel).dy - initialNovelTop, 96);
+        final background = find
+            .ancestor(of: ring, matching: find.byType(ColoredBox))
+            .first;
+
+        expect(
+          tester.widget<ColoredBox>(background).color,
+          Theme.of(tester.element(ring)).scaffoldBackgroundColor,
+        );
         expect(tester.getRect(appBar).bottom, initialBottom);
         expect(tester.getTopLeft(ring).dy, greaterThan(initialBottom));
         expect(
@@ -85,8 +118,15 @@ void main() {
         );
 
         refreshing.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(
+          tester.getTopLeft(novel).dy - initialNovelTop,
+          inExclusiveRange(0, 96),
+        );
         await tester.pumpAndSettle();
 
+        expect(haptics, hasLength(1));
         expect(ring, findsNothing);
         expect(tester.getTopLeft(novel).dy, initialNovelTop);
       },

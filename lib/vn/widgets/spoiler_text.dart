@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../theme/app_theme.dart';
+import '../../theme/app_theme.dart';
 
 class SpoilerText extends StatefulWidget {
   final String text;

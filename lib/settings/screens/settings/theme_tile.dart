@@ -34,7 +34,7 @@ class ThemeTile extends ConsumerWidget {
                 ),
                 Text(
                   'Choose color scheme',
-                  style: TextStyle(fontSize: 12, color: context.appTextMuted),
+                  style: context.appTileSubtitle,
                 ),
               ],
             ),

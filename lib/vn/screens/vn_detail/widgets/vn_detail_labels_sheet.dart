@@ -7,6 +7,7 @@ import '../../../../theme/app_theme.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/sheet_save_button.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
 
@@ -185,26 +186,10 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: context.appAccentTeal,
-                  foregroundColor: context.colorScheme.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 16.0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24.0),
-                  ),
-                  elevation: 0,
-                ),
+              child: SheetSaveButton(
                 onPressed: ulistState.isLoading
                     ? null
                     : () => _save(ulistState),
-                child: const Text(
-                  'Save',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16.0,
-                  ),
-                ),
               ),
             ),
           ],

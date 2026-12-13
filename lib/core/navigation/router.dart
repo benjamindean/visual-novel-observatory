@@ -172,8 +172,8 @@ final goRouter = GoRouter(
 
         if (extra is! String) {
           return const InvalidRouteScreen(
-            title: 'Filter Not Found',
-            message: 'This filter editor was opened without a valid filter.',
+            title: 'Tab Not Found',
+            message: 'Open a saved Home tab to edit it.',
           );
         }
 

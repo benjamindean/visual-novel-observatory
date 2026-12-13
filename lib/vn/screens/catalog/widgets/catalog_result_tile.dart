@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../theme/app_theme.dart';
 import '../../../models/vn_character.dart';
 import '../../../models/vn_tag.dart';
 import '../../../models/vn_voice_actor.dart';
@@ -27,7 +28,7 @@ class CatalogResultTile extends StatelessWidget {
       title: Text(entry.name),
       subtitle: subtitle == null || subtitle == entry.name
           ? null
-          : Text(subtitle),
+          : Text(subtitle, style: context.appTileSubtitle),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () {
         onOpen?.call();

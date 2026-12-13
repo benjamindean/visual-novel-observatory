@@ -22,7 +22,7 @@ class DisableExplicitContentTile extends ConsumerWidget {
       ),
       subtitle: Text(
         'Filter sexual and violent visual novels before loading them from VNDB.',
-        style: TextStyle(fontSize: 12, color: context.appTextMuted),
+        style: context.appTileSubtitle,
       ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16.0,

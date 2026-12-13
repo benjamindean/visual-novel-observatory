@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
@@ -15,8 +18,24 @@ class AppRefreshIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return CustomRefreshIndicator(
-      onRefresh: onRefresh,
+      onRefresh: () {
+        unawaited(HapticFeedback.mediumImpact());
+        return onRefresh();
+      },
+      durations: RefreshIndicatorDurations(
+        settleDuration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        cancelDuration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        finalizeDuration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+      ),
       offsetToArmed: 72,
       autoRebuild: false,
       trailingScrollIndicatorVisible: false,
@@ -33,7 +52,7 @@ class AppRefreshIndicator extends StatelessWidget {
               state: controller,
               parent: const AlwaysScrollableScrollPhysics(),
             ),
-            _RefreshSliver(animation: controller),
+            _RefreshSliver(animation: controller, reduceMotion: reduceMotion),
           );
         },
       ),
@@ -55,11 +74,12 @@ class _RefreshControllerScope extends InheritedWidget {
 }
 
 class _RefreshSliver extends StatelessWidget {
-  const _RefreshSliver({required this.animation});
+  const _RefreshSliver({required this.animation, required this.reduceMotion});
 
-  static const _height = 56.0;
+  static const _height = 96.0;
 
-  final Animation<double> animation;
+  final IndicatorController animation;
+  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
@@ -81,19 +101,32 @@ class _RefreshSliver extends StatelessWidget {
             return const SizedBox.shrink();
           }
 
+          final reveal = animation.state.isFinalizing && !reduceMotion
+              ? Curves.easeInOutCubic.transform(progress)
+              : progress;
+          // Keep some resistance beyond the trigger and spring back on release.
+          final stretch = reduceMotion
+              ? 0.0
+              : (animation.value - progress) * 32;
+
           return ClipRect(
             child: ColoredBox(
-              color: context.colorScheme.surfaceContainer,
+              color: context.appBackground,
               child: SizedBox(
-                height: _height * progress,
+                height: _height * reveal + stretch,
                 width: double.infinity,
                 child: OverflowBox(
                   minHeight: _height,
                   maxHeight: _height,
                   child: Center(
                     child: Opacity(
-                      opacity: Curves.easeIn.transform(progress),
-                      child: ring,
+                      opacity: Curves.easeOut.transform(reveal),
+                      child: Transform.scale(
+                        scale: reduceMotion
+                            ? 1
+                            : Curves.easeOutBack.transform(reveal),
+                        child: ring,
+                      ),
                     ),
                   ),
                 ),

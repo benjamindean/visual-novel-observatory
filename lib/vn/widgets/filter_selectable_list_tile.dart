@@ -59,7 +59,7 @@ class FilterSelectableListTile extends StatelessWidget {
               ? null
               : Text(
                   subtitle!,
-                  style: TextStyle(color: context.appTextSecondary),
+                  style: context.appTileSubtitle,
                 ),
           trailing: Checkbox(
             activeColor: context.appAccentTeal,

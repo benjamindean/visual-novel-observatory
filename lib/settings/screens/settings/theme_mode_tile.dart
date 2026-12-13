@@ -37,7 +37,7 @@ class ThemeModeTile extends ConsumerWidget {
                 ),
                 Text(
                   'Light, Dark, or System mode',
-                  style: TextStyle(fontSize: 12, color: context.appTextMuted),
+                  style: context.appTileSubtitle,
                 ),
               ],
             ),

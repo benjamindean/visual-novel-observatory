@@ -7,6 +7,7 @@ void showAppToast(
   BuildContext context,
   String message, {
   bool isError = false,
+  IconData? icon,
 }) {
   toastification.dismissAll(delayForAnimation: false);
   toastification.show(
@@ -18,7 +19,9 @@ void showAppToast(
       liveRegion: true,
       child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
     ),
-    icon: Icon(isError ? Icons.error_outline_rounded : Icons.info_outline),
+    icon: Icon(
+      icon ?? (isError ? Icons.error_outline_rounded : Icons.info_outline),
+    ),
     primaryColor: isError ? context.colorScheme.error : context.appAccentTeal,
     backgroundColor: context.colorScheme.surfaceContainerHigh,
     borderSide: BorderSide.none,

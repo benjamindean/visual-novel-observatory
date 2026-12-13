@@ -37,7 +37,13 @@ class LibraryContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeLabels = ref.watch(orderedLibraryLabelsProvider(userId));
-    if (activeLabels.isEmpty && ref.watch(userUlistIsLoadingProvider)) {
+    final initialLoad =
+        activeLabels.isEmpty &&
+        ref.watch(
+          userUlistProvider.select((list) => list.isLoading && !list.hasValue),
+        );
+
+    if (initialLoad) {
       return const LibraryLoadingView();
     }
 

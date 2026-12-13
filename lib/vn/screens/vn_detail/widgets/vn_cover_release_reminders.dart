@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../providers/vn_releases_providers.dart';
 import '../../../services/vn_release_notifications.dart';
-import 'vn_release_reminder_button.dart';
+import '../../../widgets/vn_release_reminder_button.dart';
 import 'vn_releases_sheet.dart';
 
 class VnCoverReleaseReminders extends ConsumerWidget {

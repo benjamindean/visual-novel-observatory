@@ -89,11 +89,11 @@ void main() {
         find.descendant(of: tabBar, matching: find.text('Most Popular')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Manage tabs'), findsOneWidget);
-      expect(find.text('New Filter'), findsNothing);
+      expect(find.text('Manage Tabs'), findsOneWidget);
+      expect(find.text('New Tab'), findsNothing);
       expect(haptics, ['HapticFeedbackType.lightImpact']);
       expect(
-        tester.getTopLeft(find.text('Manage tabs')).dx,
+        tester.getTopLeft(find.text('Manage Tabs')).dx,
         tester.getTopLeft(find.byType(ManageTabTile).first).dx,
       );
 

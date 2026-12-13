@@ -37,13 +37,13 @@ class ManageTabTile extends StatelessWidget {
               ),
               if (onEdit != null)
                 IconButton(
-                  tooltip: 'Edit filter',
+                  tooltip: 'Edit tab',
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),
               if (onRemove != null)
                 IconButton(
-                  tooltip: 'Remove filter',
+                  tooltip: 'Remove tab',
                   color: context.colorScheme.error,
                   onPressed: onRemove,
                   icon: const Icon(Icons.delete_outline_rounded),

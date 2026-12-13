@@ -108,7 +108,7 @@ class HomeTabsState {
 
 const _createFilterTab = HomeTabDefinition(
   id: HomeTabIds.createFilter,
-  title: 'New Filter',
+  title: 'New Tab',
   filters: VnFilterState(minRating: 0.0, minVotes: 0),
   sort: VnSortState(field: 'rating', descending: true),
 );
@@ -508,7 +508,8 @@ class HomeVnListNotifier extends Notifier<VnListState> {
         return;
       }
 
-      state = (previousResults ?? state).copyWith(
+      // The visible results are already retained. Keep the failed page for Retry.
+      state = state.copyWith(
         isLoading: false,
         isLoadMore: false,
         errorMessage: cleanErrorMessage(e),
@@ -522,6 +523,10 @@ class HomeVnListNotifier extends Notifier<VnListState> {
     }
 
     state = state.copyWith(errorMessage: null);
+    if (state.page == 1) {
+      return refresh();
+    }
+
     await fetchVns();
   }
 
