@@ -10,10 +10,62 @@ import 'package:visual_novel_observatory/vn/providers/home_tab_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_list_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/home/widgets/home_bottom_tab_bar.dart';
 import 'package:visual_novel_observatory/vn/screens/home/widgets/home_tabbed_view.dart';
+import 'package:visual_novel_observatory/vn/screens/home/widgets/home_vn_tab_view.dart';
 
 import '../../helpers/test_harness.dart';
 
 void main() {
+  testWidgets('only Upcoming Releases cards show dates instead of ratings', (
+    tester,
+  ) async {
+    final tabs = builtInHomeTabs();
+    final list = VnListState.initial().copyWith(
+      vns: const [
+        VisualNovel(id: 'v1', title: 'Winter', released: '2099-01-21'),
+        VisualNovel(
+          id: 'v2',
+          title: 'Summer',
+          released: '2099-07',
+          rating: 8.5,
+        ),
+        VisualNovel(id: 'v3', title: 'Later', released: '2100'),
+        VisualNovel(id: 'v4', title: 'Undated'),
+      ],
+      hasMore: false,
+    );
+
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    Future<void> openTab(String id) async {
+      final tab = tabs.singleWhere((tab) => tab.id == id);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: ValueKey(id),
+          overrides: [
+            settingsProvider.overrideWithBuild((_, _) => SettingsState()),
+            homeVnListProvider(id).overrideWithBuild((_, _) => list),
+          ],
+          child: testMaterialApp(HomeVnTabView(tab: tab)),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await openTab(HomeTabIds.upcomingReleases);
+    for (final date in ['21 Jan 2099', 'Jul 2099', '2100', 'TBA']) {
+      expect(find.text(date), findsOneWidget);
+    }
+    expect(find.text('No Rating'), findsNothing);
+    expect(find.text('8.5'), findsNothing);
+
+    await openTab(HomeTabIds.recentlyReleased);
+    expect(find.text('21 Jan 2099'), findsNothing);
+    expect(find.text('No Rating'), findsNWidgets(3));
+    expect(find.text('8.5'), findsOneWidget);
+  });
+
   testWidgets(
     'Home tabs follow the scroll direction without resizing the list',
     (

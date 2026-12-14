@@ -9,10 +9,57 @@ import 'package:visual_novel_observatory/settings/providers/settings_provider.da
 import 'package:visual_novel_observatory/vn/models/vn_release.dart';
 import 'package:visual_novel_observatory/vn/models/vn_screenshot.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_gallery/vn_gallery_screen.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_gallery/widgets/vn_gallery_controls.dart';
 
 import '../../helpers/test_harness.dart';
 
 void main() {
+  testWidgets('the counter toggles the title and keeps the year visible', (
+    tester,
+  ) async {
+    const size = Size(320, 640);
+    const title = 'Northern Lights – Winter Edition with Developer Commentary';
+    const screenshot = VnScreenshot(
+      release: VnRelease(id: 'r42', title: title, released: '2025-01-21'),
+    );
+
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      testMaterialApp(
+        const MediaQuery(
+          data: MediaQueryData(size: size, textScaler: TextScaler.linear(2)),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: VnGalleryControls(
+              index: 0,
+              count: 2,
+              screenshot: screenshot,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final counter = find.text('1 / 2');
+    final position = tester.getCenter(counter);
+
+    expect(find.text(title), findsNothing);
+    expect(find.text('2025'), findsNothing);
+    await tester.tap(find.byIcon(Icons.info_outline_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsOneWidget);
+    expect(find.text('2025').hitTestable(), findsOneWidget);
+    expect(find.textContaining('r42'), findsNothing);
+    expect(find.textContaining('21 Jan'), findsNothing);
+    expect(tester.getCenter(counter), position);
+
+    await tester.tap(counter);
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsNothing);
+    expect(find.text('2025'), findsNothing);
+  });
+
   testWidgets('zoom locks paging and dismissal; page changes reset zoom', (
     tester,
   ) async {
@@ -62,6 +109,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final info = find.byIcon(Icons.info_outline_rounded);
+
+    expect(info, findsOneWidget);
+    expect(find.text('Winter edition'), findsNothing);
+    await tester.tap(find.text('1 / 2'));
+    await tester.pumpAndSettle();
+
     final galleryFinder = find.byType(PhotoViewGallery);
     final gallery = tester.widget<PhotoViewGallery>(galleryFinder);
     final options = gallery.builder!(tester.element(galleryFinder), 0);
@@ -92,7 +146,7 @@ void main() {
 
     expect(find.text('1 / 2'), findsOneWidget);
     expect(find.text('Winter edition'), findsOneWidget);
-    expect(find.text('Release r42 · 21 Jan 2025'), findsOneWidget);
+    expect(find.text('2025'), findsOneWidget);
     expect(
       tester.widget<AnimatedContainer>(dismissal).transform,
       restingTransform,
@@ -108,6 +162,7 @@ void main() {
     await tester.drag(galleryFinder, const Offset(-340, 0));
     await tester.pumpAndSettle();
     expect(find.text('2 / 2'), findsOneWidget);
+    expect(info, findsNothing);
     expect(find.text('Winter edition'), findsNothing);
     expect(controller.position, Offset.zero);
     expect(controller.scale ?? contained, contained);
@@ -130,6 +185,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.text('Winter edition'), findsNothing);
+    expect(info, findsOneWidget);
     expect(tester.widget<PhotoViewGallery>(galleryFinder).itemCount, 1);
     expect(tester.takeException(), isNull);
   });

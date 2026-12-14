@@ -5,7 +5,7 @@ import '../../../../core/utils/share_utils.dart';
 import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/vn_screenshot.dart';
-import '../../../utils/vndb_date_display.dart';
+import 'vn_gallery_counter.dart';
 
 class VnGalleryControls extends StatelessWidget {
   const VnGalleryControls({
@@ -21,7 +21,6 @@ class VnGalleryControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final release = screenshot.release;
     final background = context.appBackground.withValues(alpha: 0.65);
 
     return SafeArea(
@@ -36,6 +35,7 @@ class VnGalleryControls extends StatelessWidget {
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             CircleAvatar(
               backgroundColor: background,
@@ -46,42 +46,13 @@ class VnGalleryControls extends StatelessWidget {
               ),
             ),
             Flexible(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${index + 1} / $count',
-                      style: TextStyle(
-                        color: context.appTextPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                    if (release != null) ...[
-                      Text(
-                        release.title,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.theme.textTheme.bodyMedium,
-                      ),
-                      Text(
-                        'Release ${release.id} · ${formatVndbDate(release.released)}',
-                        textAlign: TextAlign.center,
-                        style: context.appTileSubtitle,
-                      ),
-                    ],
-                  ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: VnGalleryCounter(
+                  key: ValueKey((index, screenshot)),
+                  label: '${index + 1} / $count',
+                  release: screenshot.release,
+                  background: background,
                 ),
               ),
             ),

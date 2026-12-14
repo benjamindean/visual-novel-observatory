@@ -93,6 +93,8 @@ class HomeVnTabView extends ConsumerWidget {
 
                           return VnCard(
                             vn: vn,
+                            showReleaseDate:
+                                tab.id == HomeTabIds.upcomingReleases,
                             onTap: () => context.push('/detail', extra: vn),
                           );
                         },
