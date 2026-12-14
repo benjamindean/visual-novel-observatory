@@ -120,6 +120,49 @@ void main() {
     expect(container.read(popular).vns.single.id, 'v2');
   });
 
+  test('upcoming pages use the same local day until refreshed', () async {
+    const id = HomeTabIds.upcomingReleases;
+    final provider = homeVnListProvider(id);
+    final repository = ControlledCatalogRepository();
+    var now = DateTime(2026, 12, 31, 23, 58);
+    final container = ProviderContainer.test(
+      overrides: [
+        publicVnRepositoryProvider.overrideWithValue(repository),
+        settingsProvider.overrideWith(
+          () => TestSettingsNotifier(SettingsState()),
+        ),
+        homeTabsProvider.overrideWith(ReviewHomeTabs.new),
+        provider.overrideWith(() => HomeVnListNotifier(id, now: () => now)),
+      ],
+    );
+    final result = {
+      'vns': [const VisualNovel(id: 'v1', title: 'Winter')],
+      'hasMore': true,
+    };
+
+    container.listen(provider, (_, _) {});
+    await container.pump();
+    repository.pending.single.complete(result);
+    await container.pump();
+    now = DateTime(2027, 1, 1, 0, 1);
+    final notifier = container.read(provider.notifier);
+    final page = notifier.fetchVns();
+
+    repository.pending.last.complete(result);
+    await page;
+    final refresh = notifier.refresh();
+
+    repository.pending.last.complete(result);
+    await refresh;
+    expect(repository.pages, [1, 2, 1]);
+    expect(repository.queries, [
+      ['released', '>=', '2027-01-01'],
+      ['released', '>=', '2027-01-01'],
+      ['released', '>=', '2027-01-02'],
+    ]);
+    expect(repository.cacheKeys.first, isNot(repository.cacheKeys.last));
+  });
+
   test('home pagination retries without discarding loaded novels', () async {
     final repository = ControlledCatalogRepository();
     final container = ProviderContainer.test(
@@ -286,6 +329,8 @@ class ControlledCatalogRepository extends VnRepository {
   ControlledCatalogRepository() : super(VndbClient());
 
   final pages = <int>[];
+  final queries = <List<dynamic>>[];
+  final cacheKeys = <String?>[];
   final sorts = <String?>[];
   final explicitFilters = <bool>[];
   final refreshes = <bool>[];
@@ -310,6 +355,8 @@ class ControlledCatalogRepository extends VnRepository {
     String? cacheKey,
     bool refresh = false,
   }) {
+    queries.add(filters);
+    cacheKeys.add(cacheKey);
     sorts.add(sort);
     explicitFilters.add(disableExplicitContentFilter);
     refreshes.add(refresh);

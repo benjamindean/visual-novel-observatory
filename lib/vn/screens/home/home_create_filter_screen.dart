@@ -27,6 +27,7 @@ class HomeCreateFilterScreen extends ConsumerStatefulWidget {
 class HomeCreateFilterScreenState
     extends ConsumerState<HomeCreateFilterScreen> {
   final _nameController = TextEditingController();
+  bool _saving = false;
 
   @override
   void initState() {
@@ -69,24 +70,20 @@ class HomeCreateFilterScreenState
     final tabs = ref.read(homeTabsProvider.notifier);
     final tabId = widget.tabId;
 
-    if (tabId == null) {
-      await tabs.addCustomTab(
-        name: name,
-        filters: selection.filters,
-        sort: selection.sort,
-      );
-    } else {
-      await tabs.updateCustomTab(
-        tabId: tabId,
-        name: name,
-        filters: selection.filters,
-        sort: selection.sort,
-      );
-    }
-
-    if (mounted) {
-      Navigator.of(context).pop();
-    }
+    await _save(
+      () => tabId == null
+          ? tabs.addCustomTab(
+              name: name,
+              filters: selection.filters,
+              sort: selection.sort,
+            )
+          : tabs.updateCustomTab(
+              tabId: tabId,
+              name: name,
+              filters: selection.filters,
+              sort: selection.sort,
+            ),
+    );
   }
 
   Future<void> _removeTab(HomeTabDefinition tab) async {
@@ -96,10 +93,35 @@ class HomeCreateFilterScreenState
       return;
     }
 
-    await ref.read(homeTabsProvider.notifier).removeCustomTab(tab.id);
+    await _save(
+      () => ref.read(homeTabsProvider.notifier).removeCustomTab(tab.id),
+    );
+  }
 
-    if (mounted) {
-      Navigator.of(context).pop();
+  Future<void> _save(Future<void> Function() write) async {
+    if (_saving) {
+      return;
+    }
+
+    setState(() => _saving = true);
+
+    try {
+      await write();
+
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      } else if (mounted) {
+        setState(() => _saving = false);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        showAppToast(
+          context,
+          'Could not save tab changes. Please try again.',
+          isError: true,
+        );
+      }
     }
   }
 
@@ -150,7 +172,7 @@ class HomeCreateFilterScreenState
         if (tab != null)
           IconButton(
             tooltip: 'Remove',
-            onPressed: () => _removeTab(tab),
+            onPressed: _saving ? null : () => _removeTab(tab),
             icon: Icon(
               Icons.delete_outline_rounded,
               color: context.colorScheme.error,
@@ -160,7 +182,7 @@ class HomeCreateFilterScreenState
       actionLabel: isEditing ? 'Save Changes' : 'Create Tab',
       actionIcon: isEditing ? Icons.check_rounded : Icons.add_rounded,
       onReset: _resetName,
-      onSubmit: _submit,
+      onSubmit: _saving ? null : _submit,
     );
   }
 }

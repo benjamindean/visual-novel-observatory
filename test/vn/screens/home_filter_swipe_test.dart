@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +16,30 @@ import 'package:visual_novel_observatory/vn/screens/home/widgets/home_manage_tab
 import '../../helpers/test_harness.dart';
 
 void main() {
+  testWidgets('a second tap while saving cannot create another tab', (
+    tester,
+  ) async {
+    final tabs = SwipeTestHomeTabs();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            () => TestSettingsNotifier(SettingsState()),
+          ),
+          homeTabsProvider.overrideWith(() => tabs),
+        ],
+        child: const MaterialApp(home: HomeCreateFilterScreen()),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'My tab');
+    await tester.tap(find.text('Create Tab'));
+    await tester.tap(find.text('Create Tab'));
+    expect(tabs.creates, 1);
+    tabs.createGate.complete();
+    await tester.pumpAndSettle();
+  });
+
   for (final editTags in [false, true]) {
     final action = editTags ? 'Editing visible tags' : 'Renaming a tab';
 
@@ -228,6 +254,19 @@ const excluded = VnTag(id: 'g2', name: 'Hidden exclusion', category: 'ero');
 
 class SwipeTestHomeTabs extends HomeTabsNotifier {
   VnFilterState? saved;
+  final createGate = Completer<void>();
+  int creates = 0;
+
+  @override
+  Future<void> addCustomTab({
+    required String name,
+    required VnFilterState filters,
+    required VnSortState sort,
+  }) {
+    creates++;
+
+    return createGate.future;
+  }
 
   @override
   HomeTabsState build() => const HomeTabsState(

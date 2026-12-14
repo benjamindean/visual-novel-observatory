@@ -18,7 +18,6 @@ void main() {
   testWidgets('only Upcoming Releases cards show dates instead of ratings', (
     tester,
   ) async {
-    final tabs = builtInHomeTabs();
     final list = VnListState.initial().copyWith(
       vns: const [
         VisualNovel(id: 'v1', title: 'Winter', released: '2099-01-21'),
@@ -38,7 +37,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     Future<void> openTab(String id) async {
-      final tab = tabs.singleWhere((tab) => tab.id == id);
+      final tab = builtInHomeTabs.singleWhere((tab) => tab.id == id);
 
       await tester.pumpWidget(
         ProviderScope(
