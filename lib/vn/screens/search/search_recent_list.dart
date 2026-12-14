@@ -34,8 +34,9 @@ class SearchRecentList extends ConsumerWidget {
               20,
               0,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
               children: [
                 Text(
                   'Recent Searches',

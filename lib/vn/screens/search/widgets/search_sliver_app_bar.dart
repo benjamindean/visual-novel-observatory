@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../../providers/search_category_providers.dart';
 import '../../../providers/vn_providers.dart';
 import '../../../widgets/app_settings_button.dart';
+import 'search_filter_button.dart';
 
 class SearchSliverAppBar extends ConsumerWidget {
   const SearchSliverAppBar({super.key});
@@ -35,6 +37,8 @@ class SearchSliverAppBar extends ConsumerWidget {
         ),
       ),
       actions: [
+        if (ref.watch(searchCategoryProvider) == SearchCategory.novels)
+          const SearchFilterButton(),
         const AppSettingsButton(),
         const SizedBox(width: 20),
       ],

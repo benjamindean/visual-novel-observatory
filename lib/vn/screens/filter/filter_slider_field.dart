@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../theme/app_theme.dart';
+import '../../../theme/app_theme.dart';
 
-class HomeFilterSliderField extends StatelessWidget {
-  const HomeFilterSliderField({
+class FilterSliderField extends StatelessWidget {
+  const FilterSliderField({
     super.key,
     required this.title,
     required this.valueLabel,
@@ -27,20 +27,17 @@ class HomeFilterSliderField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          spacing: 12,
           children: [
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.theme.textTheme.bodyLarge?.copyWith(
-                  color: context.appTextPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
+            Text(
+              title,
+              style: context.theme.textTheme.bodyLarge?.copyWith(
+                color: context.appTextPrimary,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 12.0),
             Text(
               valueLabel,
               style: TextStyle(

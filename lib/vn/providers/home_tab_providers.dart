@@ -447,26 +447,18 @@ class HomeVnListNotifier extends Notifier<VnListState> {
 
     final currentPage = state.page;
     final repository = ref.read(publicVnRepositoryProvider);
-    final spoilerLevel = ref.read(
-      settingsProvider.select((settings) => settings.spoilerLevel),
-    );
-    final disableExplicitContent = ref.read(
-      settingsProvider.select((settings) => settings.disableExplicitContent),
-    );
-    final apiFilters = tab.filters.buildApiFilters(
-      spoilerLevel: spoilerLevel,
-      hideSexualContent: ref.read(settingsProvider).blurSexualContent,
-    );
+    final settings = ref.read(settingsProvider);
 
     try {
       final response = await repository.getVisualNovels(
-        filters: apiFilters.length > 1
-            ? ['and', ...apiFilters]
-            : (apiFilters.isNotEmpty ? apiFilters.first : []),
+        filters: tab.filters.buildQuery(
+          spoilerLevel: settings.spoilerLevel,
+          hideSexualContent: settings.blurSexualContent,
+        ),
         page: currentPage,
         sort: tab.sort.field,
         reverse: tab.sort.descending,
-        disableExplicitContentFilter: disableExplicitContent,
+        disableExplicitContentFilter: settings.disableExplicitContent,
         cacheKey: isInitial ? _cacheKey(tab) : null,
         refresh: refresh,
       );

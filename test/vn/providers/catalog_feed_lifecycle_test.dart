@@ -8,11 +8,65 @@ import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_core_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/home_tab_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_list_providers.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_search_providers.dart';
 import 'package:visual_novel_observatory/vn/repository/vn_repository.dart';
 
 import '../../helpers/test_harness.dart';
 
 void main() {
+  test(
+    'changing filters discards an older search page still in flight',
+    () async {
+      final repository = ControlledCatalogRepository();
+      final container = ProviderContainer.test(
+        overrides: [
+          publicVnRepositoryProvider.overrideWithValue(repository),
+          settingsProvider.overrideWith(
+            () => TestSettingsNotifier(SettingsState()),
+          ),
+        ],
+      );
+      final filters = container.read(searchFiltersProvider.notifier);
+
+      container.listen(vnSearchProvider, (_, _) {});
+      filters.apply((
+        filters: defaultSearchFilters.filters.copyWith(lang: ['en']),
+        sort: defaultSearchFilters.sort,
+      ));
+      await pumpEventQueue();
+      repository.pending.single.complete({
+        'vns': [const VisualNovel(id: 'v1', title: 'First match')],
+        'hasMore': true,
+      });
+      await container.pump();
+
+      final pendingPage = container.read(vnSearchProvider.notifier).fetchVns();
+
+      filters.apply((
+        filters: defaultSearchFilters.filters.copyWith(lang: ['ja']),
+        sort: defaultSearchFilters.sort,
+      ));
+      await pumpEventQueue();
+      expect(repository.pages, [1, 2, 1]);
+      expect(repository.explicitFilters, everyElement(isTrue));
+      repository.pending.last.complete({
+        'vns': [const VisualNovel(id: 'v3', title: 'New match')],
+        'hasMore': false,
+      });
+      await container.pump();
+      repository.pending[1].complete({
+        'vns': [const VisualNovel(id: 'v2', title: 'Stale match')],
+        'hasMore': true,
+      });
+      await pendingPage;
+
+      final result = container.read(vnSearchProvider);
+
+      expect(result.vns.single.id, 'v3');
+      expect(result.hasMore, isFalse);
+    },
+  );
+
   test('only active Home feeds refresh when query settings change', () async {
     final repository = ControlledCatalogRepository();
     final container = ProviderContainer.test(

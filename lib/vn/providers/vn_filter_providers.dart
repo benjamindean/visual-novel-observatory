@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/vn_tag.dart';
+import '../utils/vndb_safe_content_filter.dart';
 import '../../core/storage/app_storage.dart';
 
 class SearchQueryNotifier extends Notifier<String> {
@@ -14,6 +15,8 @@ class SearchQueryNotifier extends Notifier<String> {
 final searchQueryProvider = NotifierProvider<SearchQueryNotifier, String>(
   SearchQueryNotifier.new,
 );
+
+typedef VnFilterSelection = ({VnFilterState filters, VnSortState sort});
 
 class VnFilterState {
   final List<String> lang;
@@ -147,203 +150,64 @@ class VnFilterState {
     );
   }
 
+  List<dynamic> buildQuery({
+    String query = '',
+    required int spoilerLevel,
+    required bool hideSexualContent,
+  }) {
+    final term = query.trim();
+
+    return combineVndbFilters([
+      if (term.isNotEmpty) ['search', '=', term],
+      ...buildApiFilters(
+        spoilerLevel: spoilerLevel,
+        hideSexualContent: hideSexualContent,
+      ),
+    ]);
+  }
+
   List<dynamic> buildApiFilters({
     int spoilerLevel = 0,
     bool hideSexualContent = false,
   }) {
-    final filters = <dynamic>[];
     final tagSpoilerLevel = _normalizedSpoilerLevel(spoilerLevel);
-
-    final releaseFilters = <List<dynamic>>[
+    final releaseFilters = [
       if (matchSameRelease && lang.isNotEmpty) _oneOf('lang', lang),
       if (matchSameRelease && platform.isNotEmpty) _oneOf('platform', platform),
       if (releaseTypes.isNotEmpty) _oneOf('rtype', releaseTypes),
     ];
 
-    if (releaseFilters.isNotEmpty) {
-      filters.add([
-        'release',
-        '=',
-        releaseFilters.length == 1
-            ? releaseFilters.single
-            : ['and', ...releaseFilters],
-      ]);
-    }
-
-    if (originalLanguages.isNotEmpty) {
-      filters.add(_oneOf('olang', originalLanguages));
-    }
-
-    if (!matchSameRelease && lang.isNotEmpty) {
-      if (lang.length == 1) {
-        filters.add(
+    return [
+      if (releaseFilters.isNotEmpty)
+        ['release', '=', combineVndbFilters(releaseFilters)],
+      if (originalLanguages.isNotEmpty) _oneOf('olang', originalLanguages),
+      if (!matchSameRelease && lang.isNotEmpty) _oneOf('lang', lang),
+      if (!matchSameRelease && platform.isNotEmpty)
+        _oneOf('platform', platform),
+      if (length.isNotEmpty) _oneOf('length', length),
+      if (devStatus.isNotEmpty) _oneOf('devstatus', devStatus),
+      if (minRating > 0) ['rating', '>=', (minRating * 10).round()],
+      if (minVotes > 0) ['votecount', '>=', minVotes],
+      if (releasedFrom != null) ['released', '>=', releasedFrom],
+      if (releasedTo != null) ['released', '<=', releasedTo],
+      for (final tag in tags)
+        if (!hideSexualContent || tag.category != 'ero')
           [
-            'lang',
+            'tag',
             '=',
-            lang.first,
+            [tag.id, tagSpoilerLevel, 0],
           ],
-        );
-      } else {
-        filters.add(
+      for (final tag in excludedTags)
+        if (!hideSexualContent || tag.category != 'ero')
           [
-            'or',
-            ...lang.map(
-              (l) => [
-                'lang',
-                '=',
-                l,
-              ],
-            ),
+            'tag',
+            '!=',
+            [tag.id, tagSpoilerLevel, 0],
           ],
-        );
-      }
-    }
-
-    if (!matchSameRelease && platform.isNotEmpty) {
-      if (platform.length == 1) {
-        filters.add(
-          [
-            'platform',
-            '=',
-            platform.first,
-          ],
-        );
-      } else {
-        filters.add(
-          [
-            'or',
-            ...platform.map(
-              (p) => [
-                'platform',
-                '=',
-                p,
-              ],
-            ),
-          ],
-        );
-      }
-    }
-
-    if (length.isNotEmpty) {
-      if (length.length == 1) {
-        filters.add(
-          [
-            'length',
-            '=',
-            length.first,
-          ],
-        );
-      } else {
-        filters.add(
-          [
-            'or',
-            ...length.map(
-              (l) => [
-                'length',
-                '=',
-                l,
-              ],
-            ),
-          ],
-        );
-      }
-    }
-
-    if (devStatus.isNotEmpty) {
-      if (devStatus.length == 1) {
-        filters.add(
-          [
-            'devstatus',
-            '=',
-            devStatus.first,
-          ],
-        );
-      } else {
-        filters.add(
-          [
-            'or',
-            ...devStatus.map(
-              (d) => [
-                'devstatus',
-                '=',
-                d,
-              ],
-            ),
-          ],
-        );
-      }
-    }
-
-    if (minRating > 0.0) {
-      filters.add(
-        [
-          'rating',
-          '>=',
-          (minRating * 10).round(),
-        ],
-      );
-    }
-
-    if (minVotes > 0) {
-      filters.add(
-        [
-          'votecount',
-          '>=',
-          minVotes,
-        ],
-      );
-    }
-
-    if (releasedFrom != null) {
-      filters.add(
-        [
-          'released',
-          '>=',
-          releasedFrom!,
-        ],
-      );
-    }
-
-    if (releasedTo != null) {
-      filters.add(
-        [
-          'released',
-          '<=',
-          releasedTo!,
-        ],
-      );
-    }
-
-    for (final tag in tags.where(
-      (tag) => !hideSexualContent || tag.category != 'ero',
-    )) {
-      filters.add(
-        [
-          'tag',
-          '=',
-          [
-            tag.id,
-            tagSpoilerLevel,
-            0,
-          ],
-        ],
-      );
-    }
-
-    for (final tag in excludedTags.where(
-      (tag) => !hideSexualContent || tag.category != 'ero',
-    )) {
-      filters.add([
-        'tag',
-        '!=',
-        [tag.id, tagSpoilerLevel, 0],
-      ]);
-    }
-
-    return filters;
+    ];
   }
 
-  List<dynamic> _oneOf(String field, List<String> values) => values.length == 1
+  List<dynamic> _oneOf(String field, List<Object> values) => values.length == 1
       ? [field, '=', values.single]
       : [
           'or',
@@ -446,6 +310,8 @@ final hasActiveHomeFiltersProvider = Provider<bool>((ref) {
 });
 
 class VnSortState {
+  static const relevance = VnSortState(field: 'searchrank', descending: false);
+
   final String field;
   final bool descending;
 

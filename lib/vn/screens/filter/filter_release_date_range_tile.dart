@@ -8,14 +8,12 @@ class FilterReleaseDateRangeTile extends StatelessWidget {
     super.key,
     required this.releasedFrom,
     required this.releasedTo,
-    required this.onFromChanged,
-    required this.onToChanged,
+    required this.onChanged,
   });
 
   final String? releasedFrom;
   final String? releasedTo;
-  final ValueChanged<String?> onFromChanged;
-  final ValueChanged<String?> onToChanged;
+  final void Function(String? from, String? to) onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -47,10 +45,7 @@ class FilterReleaseDateRangeTile extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () {
-                onFromChanged(null);
-                onToChanged(null);
-              },
+              onPressed: () => onChanged(null, null),
               icon: const Icon(Icons.close_rounded, size: 18.0),
               label: const Text('Clear dates'),
               style: TextButton.styleFrom(
@@ -83,7 +78,7 @@ class FilterReleaseDateRangeTile extends StatelessWidget {
       return;
     }
 
-    onFromChanged(_formatDate(picked));
+    onChanged(_formatDate(picked), releasedTo);
   }
 
   Future<void> _pickToDate(BuildContext context) async {
@@ -106,7 +101,7 @@ class FilterReleaseDateRangeTile extends StatelessWidget {
       return;
     }
 
-    onToChanged(_formatDate(picked));
+    onChanged(releasedFrom, _formatDate(picked));
   }
 
   Future<DateTime?> _showReleaseDatePicker({

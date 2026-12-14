@@ -34,10 +34,10 @@ List<dynamic> applyVndbSafeContentFilters({
   final normalizedFilters = _normalizedFilters(filters);
 
   if (!disableExplicitContent) {
-    return _combineWithAnd(normalizedFilters);
+    return combineVndbFilters(normalizedFilters);
   }
 
-  return _combineWithAnd([
+  return combineVndbFilters([
     ...normalizedFilters,
     ...vndbSafeContentFilters(),
   ]);
@@ -75,7 +75,7 @@ List<dynamic> _normalizedFilters(List<dynamic> filters) {
   return [filters];
 }
 
-List<dynamic> _combineWithAnd(List<dynamic> filters) {
+List<dynamic> combineVndbFilters(List<dynamic> filters) {
   if (filters.isEmpty) {
     return const [];
   }

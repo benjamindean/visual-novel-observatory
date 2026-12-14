@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../theme/app_theme.dart';
+import '../../../theme/app_theme.dart';
 
-class HomeFilterFormSection extends StatelessWidget {
-  const HomeFilterFormSection({
+class FilterFormSection extends StatelessWidget {
+  const FilterFormSection({
     super.key,
     required this.title,
     required this.icon,
@@ -58,8 +58,6 @@ class HomeFilterFormSection extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: context.theme.textTheme.titleMedium?.copyWith(
                             color: context.appTextPrimary,
                             fontWeight: FontWeight.bold,
@@ -69,8 +67,6 @@ class HomeFilterFormSection extends StatelessWidget {
                           const SizedBox(height: 2.0),
                           Text(
                             subtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: context.theme.textTheme.bodySmall?.copyWith(
                               color: context.appTextSecondary,
                             ),

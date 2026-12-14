@@ -227,28 +227,15 @@ class VndbClient {
     required int page,
     int resultsPerPage = 15,
     bool disableExplicitContentFilter = false,
-  }) async {
-    final body = {
-      'filters': applyVndbSafeContentFilters(
-        filters: ['search', '=', query],
-        disableExplicitContent: disableExplicitContentFilter,
-      ),
-      'fields': _vnFields,
-      'sort': 'searchrank',
-      'reverse': false,
-      'results': resultsPerPage,
-      'page': page,
-    };
-
-    final data = await _postQuery('/vn', body);
-
-    final results = data['results'] as List? ?? [];
-
-    final vns = _parseVisualNovels(results);
-
-    final hasMore = data['more'] as bool? ?? false;
-
-    return {'vns': vns, 'hasMore': hasMore};
+  }) {
+    return getVisualNovels(
+      filters: ['search', '=', query],
+      page: page,
+      resultsPerPage: resultsPerPage,
+      sort: 'searchrank',
+      reverse: false,
+      disableExplicitContentFilter: disableExplicitContentFilter,
+    );
   }
 
   /// Get visual novels filtered by a tag ID (paginated)

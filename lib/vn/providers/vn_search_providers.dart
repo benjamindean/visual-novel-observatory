@@ -9,6 +9,7 @@ import '../../settings/providers/settings_provider.dart';
 import '../models/visual_novel.dart';
 import 'vn_core_providers.dart';
 import 'search_category_providers.dart';
+import 'vn_filter_providers.dart';
 import 'vn_list_providers.dart';
 import '../../core/utils/error_utils.dart';
 
@@ -24,60 +25,99 @@ final searchScreenQueryProvider =
       SearchScreenQueryNotifier.new,
     );
 
+const defaultSearchFilters = (
+  filters: VnFilterState(minRating: 0, minVotes: 0),
+  sort: VnSortState.relevance,
+);
+
+class SearchFiltersNotifier extends Notifier<VnFilterSelection> {
+  @override
+  VnFilterSelection build() => defaultSearchFilters;
+
+  void apply(VnFilterSelection selection) => state = selection;
+}
+
+final searchFiltersProvider =
+    NotifierProvider<SearchFiltersNotifier, VnFilterSelection>(
+      SearchFiltersNotifier.new,
+    );
+
+// A null request keeps recents visible and never fetches the whole catalog.
+final vnSearchRequestProvider = Provider((ref) {
+  if (ref.watch(searchCategoryProvider) != SearchCategory.novels) {
+    return null;
+  }
+
+  final term = ref.watch(
+    searchScreenQueryProvider.select((text) => text.trim()),
+  );
+  final selection = ref.watch(searchFiltersProvider);
+  final filters = selection.filters;
+  final hasTags = filters.tags.isNotEmpty || filters.excludedTags.isNotEmpty;
+  final settings = ref.watch(
+    settingsProvider.select(
+      (settings) => (
+        disableExplicitContent: settings.disableExplicitContent,
+        blurSexualContent: hasTags && settings.blurSexualContent,
+        spoilerLevel: hasTags ? settings.spoilerLevel : 0,
+      ),
+    ),
+  );
+  final predicates = filters.buildQuery(
+    query: term,
+    spoilerLevel: settings.spoilerLevel,
+    hideSexualContent: settings.blurSexualContent,
+  );
+  final automatic = selection.sort == VnSortState.relevance;
+
+  if (predicates.isEmpty && automatic) {
+    return null;
+  }
+
+  return (
+    term: term,
+    filters: predicates,
+    sort: automatic && term.isEmpty
+        ? const VnSortState(field: 'rating')
+        : selection.sort,
+    disableExplicitContent: settings.disableExplicitContent,
+  );
+});
+
 class VnSearchNotifier extends Notifier<VnListState> {
-  Timer? _debounceTimer;
   int _requestGeneration = 0;
+  String? _lastTerm;
 
   @override
   VnListState build() {
-    ref.listen(searchCategoryProvider, (_, _) => resetAndFetch());
-    ref.listen<String>(searchScreenQueryProvider, (previous, next) {
-      if (previous?.trim() == next.trim()) {
-        return;
-      }
+    final request = ref.watch(vnSearchRequestProvider);
+    final termChanged = _lastTerm != request?.term;
 
-      _requestGeneration++;
-      _debounceTimer?.cancel();
-      _debounceTimer = null;
+    _lastTerm = request?.term;
+    ref.onDispose(() => _requestGeneration++);
 
-      if (next.trim().isEmpty ||
-          ref.read(searchCategoryProvider) != SearchCategory.novels) {
-        state = VnListState.initial();
-        return;
-      }
+    if (request == null) {
+      return VnListState.initial();
+    }
 
-      state = VnListState.initial().copyWith(isLoading: true);
-      _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-        _debounceTimer = null;
-        resetAndFetch();
-      });
-    });
+    final delay = termChanged && request.term.isNotEmpty
+        ? const Duration(milliseconds: 500)
+        : Duration.zero;
+    final timer = Timer(delay, resetAndFetch);
 
-    ref.listen(
-      settingsProvider.select((settings) => settings.disableExplicitContent),
-      (_, _) => resetAndFetch(),
-    );
+    ref.onDispose(timer.cancel);
 
-    ref.onDispose(() {
-      _debounceTimer?.cancel();
-    });
-
-    return VnListState.initial();
+    return VnListState.initial().copyWith(isLoading: true);
   }
 
   Future<void> fetchVns() async {
-    if (ref.read(searchCategoryProvider) != SearchCategory.novels ||
-        _debounceTimer != null ||
+    final request = ref.read(vnSearchRequestProvider);
+
+    if (request == null ||
         state.isLoading ||
         state.isLoadMore ||
         state.errorMessage != null ||
         !state.hasMore) {
-      return;
-    }
-
-    final query = ref.read(searchScreenQueryProvider).trim();
-
-    if (query.isEmpty) {
       return;
     }
 
@@ -92,13 +132,14 @@ class VnSearchNotifier extends Notifier<VnListState> {
 
     final currentPage = state.page;
     final repository = ref.read(publicVnRepositoryProvider);
-    final settings = ref.read(settingsProvider);
 
     try {
-      final response = await repository.searchVisualNovels(
-        query: query,
+      final response = await repository.getVisualNovels(
+        filters: request.filters,
         page: currentPage,
-        disableExplicitContentFilter: settings.disableExplicitContent,
+        sort: request.sort.field,
+        reverse: request.sort.descending,
+        disableExplicitContentFilter: request.disableExplicitContent,
       );
 
       if (!ref.mounted || requestGeneration != _requestGeneration) {
@@ -134,8 +175,6 @@ class VnSearchNotifier extends Notifier<VnListState> {
   }
 
   Future<void> resetAndFetch() async {
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
     _requestGeneration++;
     state = VnListState.initial();
     await fetchVns();

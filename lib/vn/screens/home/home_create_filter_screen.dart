@@ -1,13 +1,15 @@
-import '../../../core/widgets/app_back_button.dart';
+import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/vn_tag.dart';
 import '../../providers/vn_providers.dart';
-import '../../widgets/bottom_action_bar.dart';
-import 'widgets/home_create_filter_tab.dart';
+import '../filter/vn_filter_editor.dart';
+import 'widgets/home_filter_name_field.dart';
 import 'widgets/remove_home_filter_dialog.dart';
 
 class HomeCreateFilterScreen extends ConsumerStatefulWidget {
@@ -24,8 +26,68 @@ class HomeCreateFilterScreen extends ConsumerStatefulWidget {
 
 class HomeCreateFilterScreenState
     extends ConsumerState<HomeCreateFilterScreen> {
-  final GlobalKey<HomeCreateFilterTabState> _filterKey =
-      GlobalKey<HomeCreateFilterTabState>();
+  final _nameController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _resetName();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeCreateFilterScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (widget.tabId != oldWidget.tabId ||
+        widget.initialTag != oldWidget.initialTag) {
+      _resetName();
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _resetName() {
+    final id = widget.tabId;
+
+    _nameController.text = id == null
+        ? widget.initialTag?.name ?? ''
+        : ref.read(homeTabDefinitionProvider(id))?.title ?? '';
+  }
+
+  Future<void> _submit(VnFilterSelection selection) async {
+    final name = _nameController.text.trim();
+
+    if (name.isEmpty) {
+      showAppToast(context, 'Enter a tab name.', isError: true);
+      return;
+    }
+
+    final tabs = ref.read(homeTabsProvider.notifier);
+    final tabId = widget.tabId;
+
+    if (tabId == null) {
+      await tabs.addCustomTab(
+        name: name,
+        filters: selection.filters,
+        sort: selection.sort,
+      );
+    } else {
+      await tabs.updateCustomTab(
+        tabId: tabId,
+        name: name,
+        filters: selection.filters,
+        sort: selection.sort,
+      );
+    }
+
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
 
   Future<void> _removeTab(HomeTabDefinition tab) async {
     final shouldRemove = await showRemoveHomeFilterDialog(context, tab.title);
@@ -63,46 +125,42 @@ class HomeCreateFilterScreenState
       );
     }
 
-    return Scaffold(
-      backgroundColor: context.appBackground,
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        title: Text(isEditing ? 'Edit Tab' : 'New Tab'),
-        backgroundColor: context.appBackground,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        actions: [
+    final tag = widget.initialTag;
+    final filters =
+        tab?.filters ??
+        (tag == null
+            ? const VnFilterState()
+            : VnFilterState(tags: [tag], minRating: 0, minVotes: 0));
+
+    return VnFilterEditor(
+      key: ValueKey((tabId, tag)),
+      title: isEditing ? 'Edit Tab' : 'New Tab',
+      initial: (
+        filters: filters,
+        sort: tab?.sort ?? const VnSortState(field: 'rating'),
+      ),
+      header: HomeFilterNameField(
+        controller: _nameController,
+        maxLength: math.max(
+          HomeFilterNameField.defaultMaxLength,
+          tag?.name.characters.length ?? 0,
+        ),
+      ),
+      actions: [
+        if (tab != null)
           IconButton(
-            tooltip: 'Reset',
-            onPressed: () {
-              _filterKey.currentState?.resetFilters();
-            },
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          if (tab != null)
-            IconButton(
-              tooltip: 'Remove',
-              onPressed: () => _removeTab(tab),
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                color: context.colorScheme.error,
-              ),
+            tooltip: 'Remove',
+            onPressed: () => _removeTab(tab),
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              color: context.colorScheme.error,
             ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: HomeCreateFilterTab(
-        key: _filterKey,
-        initialTab: tab,
-        initialTag: widget.initialTag,
-      ),
-      bottomNavigationBar: BottomActionBar(
-        label: isEditing ? 'Save Changes' : 'Create Tab',
-        icon: isEditing ? Icons.check_rounded : Icons.add_rounded,
-        onPressed: () {
-          _filterKey.currentState?.submitTab();
-        },
-      ),
+          ),
+      ],
+      actionLabel: isEditing ? 'Save Changes' : 'Create Tab',
+      actionIcon: isEditing ? Icons.check_rounded : Icons.add_rounded,
+      onReset: _resetName,
+      onSubmit: _submit,
     );
   }
 }

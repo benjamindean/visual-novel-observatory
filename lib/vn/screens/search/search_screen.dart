@@ -27,8 +27,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     final query = ref.read(searchScreenQueryProvider);
 
-    ref.read(vnSearchProvider.notifier);
-
     _searchController.text = query;
   }
 

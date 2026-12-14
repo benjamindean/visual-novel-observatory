@@ -126,38 +126,22 @@ class VnListNotifier extends Notifier<VnListState> {
 
     final query = ref.read(searchQueryProvider);
     final filtersState = ref.read(vnFilterProvider);
-    final spoilerLevel = ref.read(
-      settingsProvider.select((settings) => settings.spoilerLevel),
-    );
-    final disableExplicitContent = ref.read(
-      settingsProvider.select((settings) => settings.disableExplicitContent),
-    );
+    final settings = ref.read(settingsProvider);
     final sortState = ref.read(vnSortProvider);
     final currentPage = state.page;
     final repository = ref.read(publicVnRepositoryProvider);
 
     try {
-      final apiFilters = <dynamic>[];
-
-      if (query.trim().isNotEmpty) {
-        apiFilters.add(['search', '=', query]);
-      }
-
-      apiFilters.addAll(
-        filtersState.buildApiFilters(
-          spoilerLevel: spoilerLevel,
-          hideSexualContent: ref.read(settingsProvider).blurSexualContent,
-        ),
-      );
-
       final response = await repository.getVisualNovels(
-        filters: apiFilters.length > 1
-            ? ['and', ...apiFilters]
-            : (apiFilters.isNotEmpty ? apiFilters.first : []),
+        filters: filtersState.buildQuery(
+          query: query,
+          spoilerLevel: settings.spoilerLevel,
+          hideSexualContent: settings.blurSexualContent,
+        ),
         page: currentPage,
         sort: query.trim().isEmpty ? sortState.field : null,
         reverse: query.trim().isEmpty ? sortState.descending : true,
-        disableExplicitContentFilter: disableExplicitContent,
+        disableExplicitContentFilter: settings.disableExplicitContent,
       );
 
       if (requestGeneration != _requestGeneration) {
