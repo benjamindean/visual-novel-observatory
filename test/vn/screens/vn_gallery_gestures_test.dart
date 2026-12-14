@@ -25,27 +25,48 @@ void main() {
 
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      testMaterialApp(
-        const MediaQuery(
-          data: MediaQueryData(size: size, textScaler: TextScaler.linear(2)),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: VnGalleryControls(
-              index: 0,
-              count: 2,
-              screenshot: screenshot,
+    Future<void> showPage(int index) async {
+      await tester.pumpWidget(
+        testMaterialApp(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: size,
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: VnGalleryControls(
+                index: index,
+                count: 2,
+                screenshot: index == 0
+                    ? screenshot
+                    : const VnScreenshot(
+                        release: VnRelease(
+                          id: 'r43',
+                          title: 'Spring edition',
+                          released: '2026',
+                        ),
+                      ),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showPage(0);
 
     final counter = find.text('1 / 2');
     final position = tester.getCenter(counter);
 
     expect(find.text(title), findsNothing);
     expect(find.text('2025'), findsNothing);
+    final toggle = tester.widget<InkWell>(
+      find.ancestor(of: counter, matching: find.byType(InkWell)),
+    );
+
+    expect(toggle.splashFactory, NoSplash.splashFactory);
     await tester.tap(find.byIcon(Icons.info_outline_rounded));
     await tester.pumpAndSettle();
     expect(find.text(title), findsOneWidget);
@@ -54,8 +75,16 @@ void main() {
     expect(find.textContaining('21 Jan'), findsNothing);
     expect(tester.getCenter(counter), position);
 
-    await tester.tap(counter);
+    await showPage(1);
+    expect(find.text('Spring edition'), findsOneWidget);
+    expect(find.text('2026'), findsOneWidget);
+    expect(find.text('2025'), findsNothing);
+    expect(find.text(title), findsNothing);
+
+    await tester.tap(find.text('2 / 2'));
     await tester.pumpAndSettle();
+    expect(find.text('Spring edition'), findsNothing);
+    await showPage(0);
     expect(find.text(title), findsNothing);
     expect(find.text('2025'), findsNothing);
   });
@@ -167,6 +196,12 @@ void main() {
     expect(controller.position, Offset.zero);
     expect(controller.scale ?? contained, contained);
     expect(tester.takeException(), isNull);
+
+    await tester.drag(galleryFinder, const Offset(340, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('Winter edition'), findsOneWidget);
+    expect(find.text('2025'), findsOneWidget);
 
     await tester.pumpWidget(
       ProviderScope(

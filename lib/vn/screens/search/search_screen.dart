@@ -1,14 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../providers/vn_providers.dart';
-
-import '../../widgets/app_search_input.dart';
 import '../../../core/navigation/app_navigation_scope.dart';
 import '../../../theme/app_theme.dart';
-import 'widgets/search_body.dart';
 import '../../providers/search_category_providers.dart';
-import 'widgets/search_category_button.dart';
+import '../../providers/vn_providers.dart';
+import 'widgets/search_body.dart';
+import 'widgets/search_input_bar.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -77,20 +75,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: const SearchBody(),
           ),
 
-          // Floating organic bottom search bar (thumb-stretch aware)
           Align(
             alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 0.0, 16.0, 16.0),
-              child: AppSearchInput(
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                onChanged: (val) {
-                  ref.read(searchScreenQueryProvider.notifier).update(val);
-                },
-                hintText: ref.watch(searchCategoryProvider).placeholder,
-                trailing: const SearchCategoryButton(),
-              ),
+            child: SearchInputBar(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
             ),
           ),
         ],

@@ -36,6 +36,8 @@ class _VnGalleryCounterState extends State<VnGalleryCounter> {
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
           onTap: release == null
               ? null
               : () => setState(() => _expanded = !_expanded),
@@ -56,6 +58,7 @@ class _VnGalleryCounterState extends State<VnGalleryCounter> {
                         maxHeight: MediaQuery.sizeOf(context).height * 0.35,
                       ),
                       child: SingleChildScrollView(
+                        key: ValueKey(release.id),
                         padding: const EdgeInsets.only(top: 10),
                         child: Text(
                           release.title,

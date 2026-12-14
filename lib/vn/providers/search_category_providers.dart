@@ -20,7 +20,8 @@ enum SearchCategory {
   final String label;
   final CatalogKind? kind;
 
-  String get placeholder => 'Search for $label';
+  String get placeholder =>
+      this == novels ? 'Search novels' : 'Search for $label';
 }
 
 class SearchCategoryNotifier extends Notifier<SearchCategory> {

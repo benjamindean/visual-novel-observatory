@@ -54,7 +54,7 @@ class SearchRecentList extends ConsumerWidget {
                       confirmLabel: 'Clear',
                     );
 
-                    if (confirm) {
+                    if (confirm && context.mounted) {
                       await ref
                           .read(recentlyOpenedSearchProvider.notifier)
                           .clear();

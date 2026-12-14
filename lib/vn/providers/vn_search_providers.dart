@@ -42,6 +42,30 @@ final searchFiltersProvider =
       SearchFiltersNotifier.new,
     );
 
+// Count individual choices even when VNDB groups them into one release query.
+final searchFilterCountProvider = Provider.autoDispose<int>((ref) {
+  final (:filters, :sort) = ref.watch(searchFiltersProvider);
+  final hideSexualContent = ref.watch(
+    settingsProvider.select((settings) => settings.blurSexualContent),
+  );
+  final tags = filters.tags.followedBy(filters.excludedTags);
+  final visibleTags = tags.where(
+    (tag) => !hideSexualContent || tag.category != 'ero',
+  );
+
+  return filters.lang.length +
+      filters.originalLanguages.length +
+      filters.platform.length +
+      filters.releaseTypes.length +
+      filters.length.length +
+      filters.devStatus.length +
+      visibleTags.length +
+      (filters.minRating > 0 ? 1 : 0) +
+      (filters.minVotes > 0 ? 1 : 0) +
+      (filters.releasedFrom != null || filters.releasedTo != null ? 1 : 0) +
+      (sort == defaultSearchFilters.sort ? 0 : 1);
+});
+
 // A null request keeps recents visible and never fetches the whole catalog.
 final vnSearchRequestProvider = Provider((ref) {
   if (ref.watch(searchCategoryProvider) != SearchCategory.novels) {

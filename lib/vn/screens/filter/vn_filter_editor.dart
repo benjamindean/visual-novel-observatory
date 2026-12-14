@@ -29,7 +29,7 @@ class VnFilterEditor extends StatefulWidget {
   final VnFilterSelection initial;
   final String actionLabel;
   final IconData actionIcon;
-  final ValueChanged<VnFilterSelection> onSubmit;
+  final ValueChanged<VnFilterSelection>? onSubmit;
   final VnFilterSelection? resetValue;
   final VoidCallback? onReset;
   final Widget? header;
@@ -67,11 +67,12 @@ class _VnFilterEditorState extends State<VnFilterEditor> {
         elevation: 0,
         scrolledUnderElevation: 0,
         actions: [
-          IconButton(
-            tooltip: 'Reset',
-            onPressed: _reset,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
+          if (widget.resetValue == null)
+            IconButton(
+              tooltip: 'Reset',
+              onPressed: _reset,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
           ...widget.actions,
           const SizedBox(width: 8),
         ],
@@ -146,9 +147,26 @@ class _VnFilterEditorState extends State<VnFilterEditor> {
         ),
       ),
       bottomNavigationBar: BottomActionBar(
+        secondaryAction: widget.resetValue == null
+            ? null
+            : OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 16,
+                    horizontal: 8,
+                  ),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: (filters: _filters, sort: _sort) == widget.resetValue
+                    ? null
+                    : _reset,
+                child: const Text('Clear filters', textAlign: TextAlign.center),
+              ),
         label: widget.actionLabel,
         icon: widget.actionIcon,
-        onPressed: () => widget.onSubmit((filters: _filters, sort: _sort)),
+        onPressed: widget.onSubmit == null
+            ? null
+            : () => widget.onSubmit?.call((filters: _filters, sort: _sort)),
       ),
     );
   }

@@ -20,7 +20,10 @@ class SearchStatusScrollView extends StatelessWidget {
         const SearchSliverAppBar(),
         SliverFillRemaining(
           hasScrollBody: false,
-          child: child,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 90),
+            child: child,
+          ),
         ),
       ],
     );

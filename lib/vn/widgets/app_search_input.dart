@@ -79,6 +79,9 @@ class _AppSearchInputState extends State<AppSearchInput> {
         controller: widget.controller,
         onChanged: widget.onChanged,
         focusNode: widget.focusNode,
+        onTapOutside: widget.focusNode == null
+            ? null
+            : (_) => widget.focusNode?.unfocus(),
         textInputAction: TextInputAction.search,
         style: TextStyle(color: colorScheme.onSurface),
         cursorColor: colorScheme.primary,
@@ -110,10 +113,7 @@ class _AppSearchInputState extends State<AppSearchInput> {
               : null,
           filled: true,
           fillColor: Colors.transparent,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16.0,
-            vertical: 14.0,
-          ),
+          contentPadding: const EdgeInsets.all(16),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(28.0),
             borderSide: BorderSide.none,

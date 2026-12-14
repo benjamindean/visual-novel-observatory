@@ -60,11 +60,36 @@ void main() {
   }
 
   testWidgets(
+    'novel search expands on focus and restores the round button on blur',
+    (tester) async {
+      await openSearch(tester);
+      final input = find.byType(TextField);
+      final filters = find.byTooltip('Advanced filters');
+      final initial = tester.getRect(input);
+      final button = tester.getRect(filters);
+
+      expect(button.size, const Size.square(56));
+      expect(button.bottom, 780 - 16);
+      expect(button.left, greaterThan(initial.right));
+      expect(button.center.dy, initial.center.dy);
+      await tester.tap(input);
+      await tester.pumpAndSettle();
+      expect(filters, findsNothing);
+      expect(tester.getRect(input).right, button.right);
+      await tester.tapAt(const Offset(20, 500));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(input), initial);
+      expect(tester.getRect(filters), button);
+      expect(adapter.requests, isEmpty);
+    },
+  );
+
+  testWidgets(
     'filters alone search immediately, back cancels, reset restores recents',
     (tester) async {
       await openSearch(tester);
       final open = find.byTooltip('Advanced filters');
-      final apply = find.text('Apply Filters');
+      final apply = find.text('Save');
       final complete = find.widgetWithText(ChoiceChip, 'Complete');
 
       expect(find.text('Recent novel'), findsOneWidget);
@@ -72,6 +97,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Advanced Filters'), findsOneWidget);
       expect(find.text('Tab Name'), findsNothing);
+      final clear = find.text('Clear filters');
+
+      expect(tester.getCenter(clear).dx, lessThan(tester.getCenter(apply).dx));
+      expect(tester.getCenter(clear).dy, tester.getCenter(apply).dy);
+      expect(find.byTooltip('Reset'), findsNothing);
       expect(find.text('0.0 / 10.0'), findsOneWidget);
       expect(find.text('0 votes'), findsOneWidget);
       await tester.ensureVisible(complete);
@@ -92,13 +122,15 @@ void main() {
       ]);
       expect(body['sort'], 'rating');
       expect(body['reverse'], isTrue);
+      expect(find.text('Clear filters'), findsNothing);
+      expect(find.text('1'), findsOneWidget);
       expect(find.text('Matched novel'), findsOneWidget);
       expect(find.text('Recent novel'), findsNothing);
 
       await tester.tap(open);
       await tester.pumpAndSettle();
       expect(tester.widget<ChoiceChip>(complete).selected, isTrue);
-      await tester.tap(find.byTooltip('Reset'));
+      await tester.tap(find.text('Clear filters'));
       await tester.pumpAndSettle();
       expect(tester.widget<ChoiceChip>(complete).selected, isFalse);
       await tester.pageBack();
@@ -108,11 +140,11 @@ void main() {
       await tester.tap(open);
       await tester.pumpAndSettle();
       expect(tester.widget<ChoiceChip>(complete).selected, isTrue);
-      await tester.tap(find.byTooltip('Reset'));
+      await tester.tap(find.text('Clear filters'));
       await tester.tap(apply);
       await tester.pumpAndSettle();
       expect(find.text('Recent novel'), findsOneWidget);
-      expect(find.byTooltip('Clear filters'), findsNothing);
+      expect(find.text('Clear filters'), findsNothing);
       expect(adapter.requests, hasLength(1));
     },
   );
@@ -131,6 +163,8 @@ void main() {
       expect(plain['filters'], ['search', '=', 'Winter']);
       expect(plain['sort'], 'searchrank');
       expect(plain['reverse'], isFalse);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('Advanced filters'));
       await tester.pumpAndSettle();
@@ -147,7 +181,7 @@ void main() {
         ],
         'more': true,
       });
-      await tester.tap(find.text('Apply Filters'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       final filtered = adapter.requests.last.data;
 
@@ -167,7 +201,11 @@ void main() {
       await tester.drag(find.byType(CustomScrollView), const Offset(0, 480));
       await tester.pumpAndSettle();
       queueResult();
-      await tester.tap(find.byTooltip('Clear filters'));
+      await tester.tap(find.byTooltip('Advanced filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(adapter.requests.last.data, plain);
       expect(
@@ -209,6 +247,7 @@ void main() {
         filters.buildQuery(spoilerLevel: 1, hideSexualContent: true),
       );
       expect(body['filters'].toString(), isNot(contains('g23')));
+      expect(find.text('7'), findsOneWidget);
       expect(body['sort'], 'title');
       expect(container.read(homeTabsProvider.exists), isFalse);
 
@@ -246,6 +285,7 @@ void main() {
           ]),
         ),
       );
+      expect(find.text('8'), findsOneWidget);
     },
   );
 
@@ -255,6 +295,7 @@ void main() {
     await openSearch(tester);
     queueResult();
     await tester.enterText(find.byType(TextField), 'Winter');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
     await tester.tap(find.byTooltip('Advanced filters'));
     await tester.pumpAndSettle();
@@ -267,7 +308,7 @@ void main() {
     await tester.tap(find.text('Complete'));
     await tester.pumpAndSettle();
     queueResult();
-    await tester.tap(find.text('Apply Filters'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(adapter.requests, hasLength(2));
     expect(adapter.requests.last.data['sort'], 'searchrank');

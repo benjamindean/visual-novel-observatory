@@ -181,6 +181,7 @@ class _VnGalleryScreenState extends State<VnGalleryScreen> {
                           ? Curves.easeOutCubic
                           : Curves.easeOut,
                       child: VnGalleryControls(
+                        key: _pages.key,
                         index: _currentIndex,
                         count: widget.screenshots.length,
                         screenshot: widget.screenshots[_currentIndex],

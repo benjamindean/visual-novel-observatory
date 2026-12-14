@@ -49,7 +49,6 @@ class VnGalleryControls extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: VnGalleryCounter(
-                  key: ValueKey((index, screenshot)),
                   label: '${index + 1} / $count',
                   release: screenshot.release,
                   background: background,

@@ -18,9 +18,13 @@ class SearchFilterButton extends ConsumerWidget {
             initial: ref.read(searchFiltersProvider),
             resetValue: defaultSearchFilters,
             allowRelevance: true,
-            actionLabel: 'Apply Filters',
+            actionLabel: 'Save',
             actionIcon: Icons.check_rounded,
             onSubmit: (selection) {
+              if (ModalRoute.of(context)?.isCurrent != true) {
+                return;
+              }
+
               ref.read(searchFiltersProvider.notifier).apply(selection);
               Navigator.of(context).pop();
             },
@@ -32,36 +36,26 @@ class SearchFilterButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final active = ref.watch(searchFiltersProvider) != defaultSearchFilters;
+    final count = ref.watch(searchFilterCountProvider);
+    final colors = context.colorScheme;
 
-    if (!active) {
-      return IconButton(
-        tooltip: 'Advanced filters',
-        icon: const Icon(Icons.tune_rounded),
-        onPressed: () => _open(context),
-      );
-    }
-
-    final compact =
-        MediaQuery.sizeOf(context).width <
-        MediaQuery.textScalerOf(context).scale(14) * 18;
-    const icon = Icon(Icons.tune_rounded, size: 18);
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: InputChip(
-        tooltip: 'Advanced filters',
-        avatar: compact ? null : icon,
-        label: compact ? icon : const Text('Filters'),
-        selected: true,
-        selectedColor: context.colorScheme.secondaryContainer,
-        showCheckmark: false,
-        onPressed: () => _open(context),
-        deleteButtonTooltipMessage: 'Clear filters',
-        deleteIcon: const Icon(Icons.close_rounded, size: 18),
-        onDeleted: () {
-          ref.read(searchFiltersProvider.notifier).apply(defaultSearchFilters);
-        },
+    return Badge.count(
+      count: count,
+      isLabelVisible: count > 0,
+      backgroundColor: colors.primary,
+      textColor: colors.onPrimary,
+      child: Material(
+        color: colors.surfaceContainerHigh,
+        shape: const CircleBorder(),
+        elevation: 4,
+        shadowColor: colors.shadow.withValues(alpha: 0.3),
+        child: IconButton(
+          tooltip: 'Advanced filters',
+          icon: const Icon(Icons.tune_rounded),
+          color: colors.primary,
+          style: IconButton.styleFrom(fixedSize: const Size.square(56)),
+          onPressed: () => _open(context),
+        ),
       ),
     );
   }
