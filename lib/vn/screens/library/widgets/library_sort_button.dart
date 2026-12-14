@@ -23,23 +23,27 @@ class LibrarySortButton extends ConsumerWidget {
             padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
             child: Column(
               children: [
-                const AppSheetHeader(
-                  title: 'Sort Library',
-                  subtitle: 'Tap the selected option to reverse the order.',
-                ),
+                const AppSheetHeader(title: 'Sort Library'),
                 for (final field in librarySortFields.entries)
                   ListTile(
+                    contentPadding: const EdgeInsetsDirectional.only(
+                      start: 20,
+                      end: 12,
+                    ),
                     title: Text(field.value),
                     selected: sort.field == field.key,
                     trailing: sort.field != field.key
                         ? null
-                        : Icon(
-                            sort.descending
-                                ? Icons.arrow_downward_rounded
-                                : Icons.arrow_upward_rounded,
-                            semanticLabel: sort.descending
-                                ? 'Descending'
-                                : 'Ascending',
+                        : SizedBox(
+                            width: kMinInteractiveDimension,
+                            child: Icon(
+                              sort.descending
+                                  ? Icons.arrow_downward_rounded
+                                  : Icons.arrow_upward_rounded,
+                              semanticLabel: sort.descending
+                                  ? 'Descending'
+                                  : 'Ascending',
+                            ),
                           ),
                     onTap: () => Navigator.pop(
                       context,

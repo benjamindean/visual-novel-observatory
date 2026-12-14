@@ -131,11 +131,10 @@ void main() {
     );
   });
 
-  testWidgets('Save compares label membership and ignores selection order', (
-    tester,
+  Future<void> openLabels(
+    WidgetTester tester,
+    RecordingLabelsNotifier notifier,
   ) async {
-    final notifier = RecordingLabelsNotifier();
-
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -144,6 +143,10 @@ void main() {
             (ref) => const [
               VndbLabel(id: 1, label: 'Playing'),
               VndbLabel(id: 2, label: 'Finished'),
+              VndbLabel(id: 3, label: 'Stalled'),
+              VndbLabel(id: 4, label: 'Dropped'),
+              VndbLabel(id: 5, label: 'Wishlist'),
+              VndbLabel(id: 10, label: 'Favorites'),
             ],
           ),
         ],
@@ -162,23 +165,67 @@ void main() {
     );
     await tester.tap(find.text('Open labels'));
     await tester.pumpAndSettle();
-    final save = find.widgetWithText(ElevatedButton, 'Save');
+  }
 
+  testWidgets('changing status keeps unrelated labels and allows undo', (
+    tester,
+  ) async {
+    final notifier = RecordingLabelsNotifier([1, 5, 10]);
+    final save = find.widgetWithText(ElevatedButton, 'Save');
+    bool checked(String text) => tester
+        .widget<CheckboxListTile>(
+          find.widgetWithText(CheckboxListTile, text),
+        )
+        .value!;
+
+    await openLabels(tester, notifier);
     expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
-    await tester.tap(find.text('Playing'));
-    await tester.pumpAndSettle();
+    const statuses = ['Playing', 'Finished', 'Stalled', 'Dropped'];
+
+    for (final status in statuses.skip(1)) {
+      await tester.tap(find.text(status));
+      await tester.pumpAndSettle();
+      expect(statuses.where(checked), [status]);
+      expect(checked('Wishlist'), isTrue);
+      expect(checked('Favorites'), isTrue);
+    }
+
     expect(tester.widget<ElevatedButton>(save).onPressed, isNotNull);
     await tester.tap(find.text('Playing'));
     await tester.pumpAndSettle();
     expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Playing'));
+    await tester.pumpAndSettle();
+    expect(statuses.where(checked), isEmpty);
     await tester.tap(find.text('Finished'));
     await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(notifier.writes, [
-      unorderedEquals([1, 7]),
+      unorderedEquals([2, 5, 10]),
     ]);
     expect(find.byType(VnDetailLabelsSheet), findsNothing);
+  });
+
+  testWidgets('conflicting saved statuses require an explicit choice', (
+    tester,
+  ) async {
+    final notifier = RecordingLabelsNotifier([1, 2, 10]);
+    final save = find.widgetWithText(ElevatedButton, 'Save');
+
+    await openLabels(tester, notifier);
+    expect(find.textContaining('Choose one reading status'), findsOneWidget);
+    await tester.tap(find.text('Wishlist'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Choose one reading status'), findsNothing);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(notifier.writes, [
+      unorderedEquals([2, 5, 10]),
+    ]);
   });
 
   testWidgets(
@@ -240,12 +287,15 @@ void main() {
 }
 
 class RecordingLabelsNotifier extends UserUlistNotifier {
+  RecordingLabelsNotifier(this.initialLabels);
+
+  final List<int> initialLabels;
   final writes = <List<int>>[];
 
   @override
-  Future<UserUlistState> build() async => const UserUlistState(
+  Future<UserUlistState> build() async => UserUlistState(
     entries: {
-      'v1': VnUlistEntry(id: 'v1', labels: [1, 2, 7]),
+      'v1': VnUlistEntry(id: 'v1', labels: initialLabels),
     },
   );
 

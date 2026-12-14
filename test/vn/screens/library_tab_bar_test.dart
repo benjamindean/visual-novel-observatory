@@ -12,10 +12,50 @@ import 'package:visual_novel_observatory/vn/providers/vn_filter_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/library/widgets/library_bottom_tab_bar.dart';
 import 'package:visual_novel_observatory/vn/screens/library/widgets/library_data_view.dart';
+import 'package:visual_novel_observatory/vn/screens/library/widgets/library_sort_button.dart';
 
 import '../../helpers/test_harness.dart';
 
 void main() {
+  for (final direction in TextDirection.values) {
+    testWidgets(
+      'sort rows align with the title and close button in $direction',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              librarySortProvider.overrideWithBuild(
+                (_, _) => const VnSortState(field: 'added'),
+              ),
+            ],
+            child: MaterialApp(
+              builder: (_, child) =>
+                  Directionality(textDirection: direction, child: child!),
+              home: const Scaffold(body: LibrarySortButton()),
+            ),
+          ),
+        );
+        await tester.tap(find.byTooltip('Sort Library'));
+        await tester.pumpAndSettle();
+
+        double start(String text) {
+          final rect = tester.getRect(find.text(text));
+
+          return direction == TextDirection.ltr ? rect.left : rect.right;
+        }
+
+        expect(find.textContaining('reverse the order'), findsNothing);
+        for (final title in librarySortFields.values) {
+          expect(start(title), start('Sort Library'));
+        }
+        expect(
+          tester.getCenter(find.byIcon(Icons.arrow_downward_rounded)).dx,
+          tester.getCenter(find.byTooltip('Close')).dx,
+        );
+      },
+    );
+  }
+
   for (final (label, connected) in [
     (1, true),
     (2, true),

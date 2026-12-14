@@ -11,6 +11,7 @@ import '../../../../core/widgets/sheet_save_button.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
+import '../../../utils/library_label_utils.dart';
 
 Future<void> showVnLabelsSheet(
   BuildContext context,
@@ -40,9 +41,28 @@ class VnDetailLabelsSheet extends ConsumerStatefulWidget {
 }
 
 class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
-  List<int>? _selectedLabels;
+  // VNDB's Playing, Finished, Stalled and Dropped labels are mutually exclusive.
+  static const _readingStatuses = {1, 2, 3, 4};
 
+  List<int>? _selectedLabels;
   bool _saving = false;
+
+  void _toggleLabel(List<int> current, int id, bool selected) {
+    final next = current.toSet();
+
+    if (selected) {
+      if (_readingStatuses.contains(id)) {
+        next.removeAll(_readingStatuses);
+      }
+
+      next.add(id);
+    } else {
+      next.remove(id);
+    }
+
+    HapticFeedback.lightImpact();
+    setState(() => _selectedLabels = next.toList());
+  }
 
   Future<void> _save(List<int> labels) async {
     setState(() => _saving = true);
@@ -70,11 +90,15 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final labelsAsync = ref.watch(ulistLabelsProvider);
+    final filteredLabels = filterVisibleLibraryLabels(
+      ref.watch(ulistLabelsProvider),
+    );
     final ulistState = ref.watch(vnUlistProvider(widget.vn.id));
     final isBusy = _saving || ulistState.isLoading;
     final originalLabels = ulistState.entry?.labels ?? const <int>[];
     final currentSelected = _selectedLabels ?? originalLabels;
+    final conflicting =
+        currentSelected.where(_readingStatuses.contains).length > 1;
     final hasChanges =
         currentSelected.length != originalLabels.length ||
         !originalLabels.every(currentSelected.contains);
@@ -94,77 +118,65 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppSheetHeader(title: 'My Labels'),
+            AppSheetHeader(
+              title: 'My Labels',
+              subtitle: conflicting
+                  ? 'Choose one reading status to keep.'
+                  : null,
+            ),
             Flexible(
-              child: () {
-                final filteredLabels = labelsAsync
-                    .where((label) {
-                      return label.label != null && label.label!.isNotEmpty;
-                    })
-                    .where((label) => label.id != 0 && label.id != 7)
-                    .where((label) {
-                      final lowerLabel = label.label!.toLowerCase();
+              child: filteredLabels.isEmpty
+                  ? const AppEmptyState(
+                      icon: Icons.label_outline_rounded,
+                      message: 'No labels found.',
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: filteredLabels.length,
+                      itemBuilder: (context, index) {
+                        final label = filteredLabels[index];
+                        final isSelected =
+                            currentSelected.contains(label.id) &&
+                            !(conflicting &&
+                                _readingStatuses.contains(label.id));
 
-                      return lowerLabel != 'no label' && lowerLabel != 'voted';
-                    })
-                    .toList();
-
-                if (filteredLabels.isEmpty) {
-                  return const AppEmptyState(
-                    icon: Icons.label_outline_rounded,
-                    message: 'No labels found.',
-                  );
-                }
-
-                return ListView.builder(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: filteredLabels.length,
-                  itemBuilder: (context, index) {
-                    final label = filteredLabels[index];
-                    final isSelected = currentSelected.contains(label.id);
-
-                    return CheckboxListTile(
-                      activeColor: context.appAccentTeal,
-                      checkColor: context.colorScheme.onPrimary,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20.0,
-                      ),
-                      title: Text(
-                        label.label ?? '',
-                        style: TextStyle(
-                          color: context.appTextPrimary,
-                          fontSize: 15,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                      ),
-                      value: isSelected,
-                      onChanged: isBusy
-                          ? null
-                          : (val) {
-                              HapticFeedback.lightImpact();
-
-                              setState(() {
-                                _selectedLabels = val == true
-                                    ? [...currentSelected, label.id]
-                                    : currentSelected
-                                          .where((id) => id != label.id)
-                                          .toList();
-                              });
-                            },
-                    );
-                  },
-                );
-              }(),
+                        return CheckboxListTile(
+                          activeColor: context.appAccentTeal,
+                          checkColor: context.colorScheme.onPrimary,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20.0,
+                          ),
+                          title: Text(
+                            label.label ?? '',
+                            style: TextStyle(
+                              color: context.appTextPrimary,
+                              fontSize: 15,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                          value: isSelected,
+                          onChanged: isBusy
+                              ? null
+                              : (value) => _toggleLabel(
+                                  currentSelected,
+                                  label.id,
+                                  value == true,
+                                ),
+                        );
+                      },
+                    ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: SheetSaveButton(
                 isLoading: isBusy,
-                onPressed: hasChanges ? () => _save(currentSelected) : null,
+                onPressed: hasChanges && !conflicting
+                    ? () => _save(currentSelected)
+                    : null,
               ),
             ),
           ],
