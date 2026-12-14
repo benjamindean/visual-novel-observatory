@@ -85,6 +85,41 @@ void main() {
     expect(style.color, tester.element(subtitle).appTextMuted);
   });
 
+  for (final picker in [
+    const LanguageFilterScreen(initialLanguageIds: []),
+    const PlatformFilterScreen(initialPlatformIds: []),
+  ]) {
+    testWidgets(
+      '${picker.runtimeType} keeps results above the keyboard and input',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery.withClampedTextScaling(
+              minScaleFactor: 2,
+              child: picker,
+            ),
+          ),
+        );
+
+        final input = find.byType(TextField);
+
+        expect(
+          tester.getBottomLeft(find.byType(ListView)).dy,
+          lessThan(tester.getTopLeft(input).dy),
+        );
+        expect(tester.getBottomLeft(input).dy, lessThan(340));
+        await tester.enterText(input, 'no matching language or platform');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('found matching'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('language selector searches, selects, and returns language IDs', (
     tester,
   ) async {

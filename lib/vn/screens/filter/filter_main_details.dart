@@ -67,7 +67,8 @@ class FilterMainDetails extends StatelessWidget {
         const SizedBox(height: 8),
         FilterTagsTile(
           selectedTags: filters.tags,
-          onTagsChanged: (tags) => onChanged(filters.copyWith(tags: tags)),
+          onTagsChanged: (tags) =>
+              onChanged(filters.selectTags(tags, exclude: false)),
         ),
         const SizedBox(height: 16),
         Text('Exclude Tags', style: labelStyle),
@@ -75,7 +76,7 @@ class FilterMainDetails extends StatelessWidget {
         FilterTagsTile(
           selectedTags: filters.excludedTags,
           onTagsChanged: (tags) =>
-              onChanged(filters.copyWith(excludedTags: tags)),
+              onChanged(filters.selectTags(tags, exclude: true)),
         ),
       ],
     );

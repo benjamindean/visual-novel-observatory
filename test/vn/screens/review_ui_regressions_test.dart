@@ -49,6 +49,50 @@ void main() {
     expect(find.text('Hidden tag'), findsNothing);
   });
 
+  testWidgets('tag searches follow visibility changes and trim whitespace', (
+    tester,
+  ) async {
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(
+          () => TestSettingsNotifier(SettingsState()),
+        ),
+        localTagsProvider.overrideWithBuild(
+          (_, _) => const LocalTagsState(
+            tags: [
+              VnTag(id: 'g1', name: 'Shared visible', category: 'cont'),
+              VnTag(id: 'g2', name: 'Shared hidden', category: 'ero'),
+              VnTag(id: 'g3', name: 'Other', category: 'cont'),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: TagFilterScreen(initialTags: [])),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '  SHARED  ');
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Shared visible'), findsOneWidget);
+    expect(find.text('Shared hidden'), findsNothing);
+    expect(find.text('Other'), findsNothing);
+
+    container.read(settingsProvider.notifier).state = SettingsState(
+      blurSexualContent: false,
+    );
+    await tester.pump();
+    expect(find.text('Shared hidden'), findsOneWidget);
+    expect(find.text('Other'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    expect(find.text('Other'), findsOneWidget);
+  });
+
   testWidgets('failed tag loading offers a retry and shows recovered tags', (
     tester,
   ) async {
@@ -64,10 +108,12 @@ void main() {
       ),
     );
     expect(find.text('Could not load tags.'), findsOneWidget);
+    expect(find.text('Save Tags'), findsNothing);
 
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.text('Recovered tag'), findsOneWidget);
+    expect(find.text('Save Tags'), findsOneWidget);
     expect(find.text('Could not load tags.'), findsNothing);
   });
 

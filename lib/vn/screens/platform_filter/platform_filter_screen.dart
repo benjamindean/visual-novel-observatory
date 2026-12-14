@@ -1,12 +1,11 @@
-import '../../../core/widgets/app_back_button.dart';
-
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/app_empty_state.dart';
 import '../../../theme/app_theme.dart';
 import '../../constants/vndb_platforms.dart';
-import '../../widgets/app_search_input.dart';
 import '../../widgets/bottom_action_bar.dart';
-import 'widgets/platform_filter_empty_state.dart';
+import '../filter/filter_picker_body.dart';
 import 'widgets/platform_filter_group.dart';
 
 class PlatformFilterScreen extends StatefulWidget {
@@ -87,15 +86,13 @@ class PlatformFilterScreenState extends State<PlatformFilterScreen> {
         scrolledUnderElevation: 0,
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: context.colorScheme.error,
+            ),
             onPressed: _selectedPlatformIds.isEmpty
                 ? null
-                : () {
-                    setState(_selectedPlatformIds.clear);
-                  },
-            child: Text(
-              'Clear',
-              style: TextStyle(color: context.colorScheme.error),
-            ),
+                : () => setState(_selectedPlatformIds.clear),
+            child: const Text('Clear'),
           ),
           const SizedBox(width: 8),
         ],
@@ -107,39 +104,30 @@ class PlatformFilterScreenState extends State<PlatformFilterScreen> {
           Navigator.of(context).pop(_orderedSelection());
         },
       ),
-      body: Stack(
-        children: [
-          displayPlatforms.isEmpty
-              ? PlatformFilterEmptyState(query: _searchController.text)
-              : ListView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
-                    16.0,
-                    8.0,
-                    16.0,
-                    54.0,
-                  ),
-                  children: groupedPlatforms.entries.map((entry) {
-                    return PlatformFilterGroup(
-                      title: entry.key,
-                      platforms: entry.value,
-                      selectedPlatformIds: _selectedPlatformIds,
-                      onPlatformTap: _togglePlatform,
-                    );
-                  }).toList(),
+      body: FilterPickerBody(
+        controller: _searchController,
+        onChanged: _setQuery,
+        hintText: 'Search platforms...',
+        child: displayPlatforms.isEmpty
+            ? AppEmptyState(
+                icon: Icons.devices_other_rounded,
+                message:
+                    'No platforms found matching "${_searchController.text.trim()}"',
+              )
+            : ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 0.0, 16.0, 16.0),
-              child: AppSearchInput(
-                controller: _searchController,
-                onChanged: _setQuery,
-                hintText: 'Search platforms...',
+                children: groupedPlatforms.entries.map((entry) {
+                  return PlatformFilterGroup(
+                    title: entry.key,
+                    platforms: entry.value,
+                    selectedPlatformIds: _selectedPlatformIds,
+                    onPlatformTap: _togglePlatform,
+                  );
+                }).toList(),
               ),
-            ),
-          ),
-        ],
       ),
     );
   }

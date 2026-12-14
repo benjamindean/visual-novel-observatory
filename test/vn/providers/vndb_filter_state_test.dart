@@ -33,6 +33,23 @@ void main() {
       );
     });
 
+    test('a tag can move between included and excluded without conflicts', () {
+      const mystery = VnTag(id: 'g1', name: 'Mystery');
+      const comedy = VnTag(id: 'g2', name: 'Comedy');
+      const initial = VnFilterState(tags: [mystery, comedy]);
+      final excluded = initial.selectTags([mystery], exclude: true);
+
+      expect(excluded.tags, [comedy]);
+      expect(excluded.excludedTags, [mystery]);
+      expect(excluded.selectTags([mystery, comedy], exclude: false), initial);
+    });
+
+    test('a positive rating threshold stays in the VNDB range', () {
+      const state = VnFilterState(minRating: 0.2, minVotes: 0);
+
+      expect(state.buildApiFilters().single, ['rating', '>=', 10]);
+    });
+
     test('uses or groups for multi-value fields', () {
       const state = VnFilterState(
         lang: ['en', 'ja'],

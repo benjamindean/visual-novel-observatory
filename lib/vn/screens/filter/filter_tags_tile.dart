@@ -38,17 +38,12 @@ class FilterTagsTile extends ConsumerWidget {
               .push<List<VnTag>>(
                 MaterialPageRoute(
                   builder: (context) =>
-                      TagFilterScreen(initialTags: visibleTags),
+                      TagFilterScreen(initialTags: selectedTags),
                 ),
               )
               .then((result) {
                 if (context.mounted && result != null) {
-                  // The picker can only edit the tags shown to the user.
-                  onTagsChanged([
-                    ...result,
-                    if (hideSexualContent)
-                      ...selectedTags.where((tag) => tag.category == 'ero'),
-                  ]);
+                  onTagsChanged(result);
                 }
               });
         },

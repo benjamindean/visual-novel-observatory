@@ -81,6 +81,17 @@ class VnFilterState {
     );
   }
 
+  VnFilterState selectTags(List<VnTag> selected, {required bool exclude}) {
+    final ids = selected.map((tag) => tag.id).toSet();
+    final other = exclude ? tags : excludedTags;
+    final remaining = other.where((tag) => !ids.contains(tag.id)).toList();
+
+    return copyWith(
+      tags: exclude ? remaining : selected,
+      excludedTags: exclude ? selected : remaining,
+    );
+  }
+
   bool get isEmpty =>
       lang.isEmpty &&
       platform.isEmpty &&
@@ -186,7 +197,8 @@ class VnFilterState {
         _oneOf('platform', platform),
       if (length.isNotEmpty) _oneOf('length', length),
       if (devStatus.isNotEmpty) _oneOf('devstatus', devStatus),
-      if (minRating > 0) ['rating', '>=', (minRating * 10).round()],
+      if (minRating > 0)
+        ['rating', '>=', (minRating * 10).round().clamp(10, 100)],
       if (minVotes > 0) ['votecount', '>=', minVotes],
       if (releasedFrom != null) ['released', '>=', releasedFrom],
       if (releasedTo != null) ['released', '<=', releasedTo],
