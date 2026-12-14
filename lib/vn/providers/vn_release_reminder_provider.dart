@@ -32,9 +32,11 @@ class ReminderTimingNotifier extends Notifier<ReminderTiming> {
 
     final notifications = ref.read(releaseNotificationsProvider);
     final previous = state;
+    // A time change can cancel alerts. Keep them available for rollback.
+    final reminders = await notifications.scheduledReminders();
 
     try {
-      await notifications.reschedule(timing);
+      await notifications.reschedule(timing, reminders);
       await AppStorage.mainBox.putAll({
         _timeKey: timing.minutes,
         _beforeKey: timing.dayBefore,
@@ -43,7 +45,7 @@ class ReminderTimingNotifier extends Notifier<ReminderTiming> {
         state = timing;
       }
     } catch (_) {
-      await notifications.reschedule(previous);
+      await notifications.reschedule(previous, reminders);
       rethrow;
     } finally {
       if (ref.mounted) {

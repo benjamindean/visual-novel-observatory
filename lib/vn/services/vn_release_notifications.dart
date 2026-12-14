@@ -213,7 +213,7 @@ class VnReleaseNotifications {
     final location = await _localZone();
 
     try {
-      await _scheduleAlerts(
+      return await _scheduleAlerts(
         (release: release, vnId: vnId),
         date,
         timing,
@@ -223,13 +223,12 @@ class VnReleaseNotifications {
       await cancel(release.id);
       rethrow;
     }
-
-    return true;
   }
 
-  Future<void> reschedule(ReminderTiming timing) async {
-    final reminders = await scheduledReminders();
-
+  Future<void> reschedule(
+    ReminderTiming timing,
+    List<ScheduledReleaseReminder> reminders,
+  ) async {
     if (reminders.isEmpty) {
       return;
     }
@@ -256,7 +255,7 @@ class VnReleaseNotifications {
     return tz.getLocation(zone.identifier);
   }
 
-  Future<void> _scheduleAlerts(
+  Future<bool> _scheduleAlerts(
     ScheduledReleaseReminder reminder,
     DateTime date,
     ReminderTiming timing,
@@ -276,16 +275,23 @@ class VnReleaseNotifications {
 
     final onRelease = at(date.day);
     final before = at(date.day - 1);
+    final now = DateTime.now();
 
-    if (onRelease.isAfter(DateTime.now())) {
-      await _scheduleAlert(id, reminder, date, onRelease);
+    if (!onRelease.isAfter(now)) {
+      await cancel(reminder.release.id);
+
+      return false;
     }
 
-    if (timing.dayBefore && before.isAfter(DateTime.now())) {
+    await _scheduleAlert(id, reminder, date, onRelease);
+
+    if (timing.dayBefore && before.isAfter(now)) {
       await _scheduleAlert(-id, reminder, date, before);
     } else {
       await _plugin.cancel(id: -id);
     }
+
+    return true;
   }
 
   Future<void> _scheduleAlert(

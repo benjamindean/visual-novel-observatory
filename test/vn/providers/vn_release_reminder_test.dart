@@ -99,6 +99,12 @@ void main() {
         vns: [VnReleaseVn(id: 'v10', title: 'The Novel')],
       );
       final date = DateTime.utc(DateTime.now().year + 1, 7, 1);
+      Future<void> reschedule(ReminderTiming timing) async {
+        final reminders = await notifications.scheduledReminders();
+
+        await notifications.reschedule(timing, reminders);
+      }
+
       Future<bool> schedule() =>
           notifications.schedule(release: release, vnId: 'v10', date: date);
 
@@ -140,7 +146,7 @@ void main() {
       expect(reminder.release.title, release.title);
       expect(reminder.release.released, '${date.year}-07-01');
       expect(reminder.release.vns, release.vns);
-      await notifications.reschedule((minutes: 17 * 60 + 15, dayBefore: true));
+      await reschedule((minutes: 17 * 60 + 15, dayBefore: true));
       expect(pending, hasLength(2));
       final advance = pending.singleWhere((request) => request['id'] == -42);
       final onRelease = pending.singleWhere((request) => request['id'] == 42);
@@ -159,12 +165,12 @@ void main() {
         VnReleaseNotifications.novelFromPayload(advance['payload'] as String),
         novel,
       );
-      await notifications.reschedule((minutes: 0, dayBefore: false));
+      await reschedule((minutes: 0, dayBefore: false));
       expect(
         pending.single['scheduledDateTime'],
         startsWith('${date.year}-07-01T00:00'),
       );
-      await notifications.reschedule((minutes: 600, dayBefore: true));
+      await reschedule((minutes: 600, dayBefore: true));
       await notifications.cancel('r42');
       expect(pending, isEmpty);
 
@@ -179,6 +185,17 @@ void main() {
         timing: (minutes: 0, dayBefore: true),
       );
       expect(pending.single['id'], 42);
+
+      // Moving today's pending reminder to an hour that passed must cancel it.
+      final today = DateTime.utc(now.year, now.month, now.day);
+      final payload = jsonDecode(pending.single['payload'] as String) as Map;
+
+      pending.single['payload'] = jsonEncode({
+        ...payload,
+        'released': today.toIso8601String().split('T').first,
+      });
+      await reschedule((minutes: 0, dayBefore: false));
+      expect(pending, isEmpty);
 
       await schedule();
       pending.addAll([

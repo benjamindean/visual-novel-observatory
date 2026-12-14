@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:visual_novel_observatory/core/storage/app_storage.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/models/vn_release.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_release_reminder_provider.dart';
 import 'package:visual_novel_observatory/vn/services/vn_release_notifications.dart';
 
@@ -133,10 +134,13 @@ void main() {
       expect(scope.read(reminderTimingProvider), timing);
 
       notifications.failNext = true;
+      final before = notifications.pending;
+
       await expectLater(
         scope.read(reminderTimingProvider.notifier).save(defaultReminderTiming),
         throwsException,
       );
+      expect(notifications.pending, before);
       expect(notifications.timing, timing);
       scope.invalidate(reminderTimingProvider);
       expect(scope.read(reminderTimingProvider), timing);
@@ -167,13 +171,26 @@ void main() {
 class _ScheduledAlerts extends Fake implements VnReleaseNotifications {
   bool failNext = false;
   ReminderTiming? timing;
+  List<ScheduledReleaseReminder> pending = const [
+    (vnId: 'v1', release: VnRelease(id: 'r1', title: 'Winter')),
+  ];
 
   @override
-  Future<void> reschedule(ReminderTiming timing) async {
+  Future<List<ScheduledReleaseReminder>> scheduledReminders() async => pending;
+
+  @override
+  Future<void> reschedule(
+    ReminderTiming timing,
+    List<ScheduledReleaseReminder> reminders,
+  ) async {
     this.timing = timing;
+
     if (failNext) {
+      pending = [];
       failNext = false;
       throw Exception('Device unavailable');
     }
+
+    pending = reminders;
   }
 }
