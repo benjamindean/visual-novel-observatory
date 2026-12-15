@@ -1,20 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/vn_tag.dart';
 import '../utils/vndb_safe_content_filter.dart';
-import '../../core/storage/app_storage.dart';
-
-class SearchQueryNotifier extends Notifier<String> {
-  @override
-  String build() => '';
-
-  void update(String value) => state = value;
-}
-
-final searchQueryProvider = NotifierProvider<SearchQueryNotifier, String>(
-  SearchQueryNotifier.new,
-);
 
 typedef VnFilterSelection = ({VnFilterState filters, VnSortState sort});
 
@@ -23,7 +10,7 @@ class VnFilterState {
   final List<String> platform;
   final List<int> length;
   final List<int> devStatus;
-  final double minRating; // 0.0 to 10.0
+  final double minRating; // 0 disables the minimum.
   final int minVotes;
   final String? releasedFrom;
   final String? releasedTo;
@@ -177,6 +164,10 @@ class VnFilterState {
     ]);
   }
 
+  // Older saved tabs can have a minimum below VNDB's first rating.
+  int? get minimumRatingScore =>
+      minRating > 0 ? (minRating * 10).round().clamp(10, 100) : null;
+
   List<dynamic> buildApiFilters({
     int spoilerLevel = 0,
     bool hideSexualContent = false,
@@ -197,8 +188,7 @@ class VnFilterState {
         _oneOf('platform', platform),
       if (length.isNotEmpty) _oneOf('length', length),
       if (devStatus.isNotEmpty) _oneOf('devstatus', devStatus),
-      if (minRating > 0)
-        ['rating', '>=', (minRating * 10).round().clamp(10, 100)],
+      if (minimumRatingScore case final score?) ['rating', '>=', score],
       if (minVotes > 0) ['votecount', '>=', minVotes],
       if (releasedFrom != null) ['released', '>=', releasedFrom],
       if (releasedTo != null) ['released', '<=', releasedTo],
@@ -280,47 +270,6 @@ class VnFilterState {
   }
 }
 
-class VnFilterNotifier extends Notifier<VnFilterState> {
-  static const String _filterKey = 'user_vn_filters';
-
-  @override
-  VnFilterState build() {
-    final box = AppStorage.mainBox;
-    final savedFilterMap = box.get(_filterKey);
-
-    if (savedFilterMap != null) {
-      try {
-        final Map<String, dynamic> json = Map<String, dynamic>.from(
-          savedFilterMap as Map,
-        );
-
-        return VnFilterState.fromJson(json);
-      } catch (e) {
-        // Fallback on error
-      }
-    }
-
-    return VnFilterState();
-  }
-
-  Future<void> update(VnFilterState value) async {
-    state = value;
-    final box = AppStorage.mainBox;
-
-    await box.put(_filterKey, value.toJson());
-  }
-}
-
-final vnFilterProvider = NotifierProvider<VnFilterNotifier, VnFilterState>(
-  VnFilterNotifier.new,
-);
-
-final hasActiveHomeFiltersProvider = Provider<bool>((ref) {
-  final filters = ref.watch(vnFilterProvider);
-
-  return !filters.isEmpty;
-});
-
 class VnSortState {
   static const relevance = VnSortState(field: 'searchrank', descending: false);
 
@@ -370,68 +319,3 @@ class VnSortState {
   @override
   int get hashCode => Object.hash(field, descending);
 }
-
-class VnSortNotifier extends Notifier<VnSortState> {
-  static const String _sortKey = 'user_vn_sort';
-
-  @override
-  VnSortState build() {
-    final box = AppStorage.mainBox;
-    final savedSortMap = box.get(_sortKey);
-
-    if (savedSortMap != null) {
-      try {
-        final Map<String, dynamic> json = Map<String, dynamic>.from(
-          savedSortMap as Map,
-        );
-
-        return VnSortState.fromJson(json);
-      } catch (e) {
-        // Fallback on error
-      }
-    }
-
-    return const VnSortState(
-      field: 'rating',
-      descending: true,
-    );
-  }
-
-  Future<void> _saveSort(VnSortState sortState) async {
-    final box = AppStorage.mainBox;
-
-    await box.put(_sortKey, sortState.toJson());
-  }
-
-  void updateField(String field) {
-    final bool defaultDesc = field != 'title' && field != 'id';
-
-    state = VnSortState(
-      field: field,
-      descending: defaultDesc,
-    );
-    _saveSort(state);
-  }
-
-  void toggleDirection() {
-    state = state.copyWith(
-      descending: !state.descending,
-    );
-    _saveSort(state);
-  }
-
-  void updateSort({
-    required String field,
-    required bool descending,
-  }) {
-    state = VnSortState(
-      field: field,
-      descending: descending,
-    );
-    _saveSort(state);
-  }
-}
-
-final vnSortProvider = NotifierProvider<VnSortNotifier, VnSortState>(
-  VnSortNotifier.new,
-);

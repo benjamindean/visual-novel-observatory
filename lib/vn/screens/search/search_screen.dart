@@ -18,6 +18,20 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  bool _keyboardVisible = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = MediaQuery.viewInsetsOf(context).bottom > 0;
+
+    // Android Back can dismiss the keyboard without blurring the field.
+    if (_keyboardVisible && !visible && _searchFocusNode.hasFocus) {
+      _searchFocusNode.unfocus();
+    }
+
+    _keyboardVisible = visible;
+  }
 
   @override
   void initState() {

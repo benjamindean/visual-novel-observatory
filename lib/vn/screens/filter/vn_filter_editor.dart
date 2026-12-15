@@ -41,6 +41,9 @@ class VnFilterEditor extends StatefulWidget {
 }
 
 class _VnFilterEditorState extends State<VnFilterEditor> {
+  // Reserve one step before VNDB's 10–100 scale for removing the minimum.
+  static const _anyRating = 9.0;
+
   late VnFilterState _filters = widget.initial.filters;
   late VnSortState _sort = widget.initial.sort;
 
@@ -120,18 +123,25 @@ class _VnFilterEditorState extends State<VnFilterEditor> {
                   children: [
                     FilterSliderField(
                       title: 'Minimum Rating',
-                      valueLabel:
-                          '${_filters.minRating.toStringAsFixed(1)} / 10.0',
-                      value: _filters.minRating,
-                      min: 0,
-                      max: 10,
-                      divisions: 100,
-                      onChanged: (value) =>
-                          _update(_filters.copyWith(minRating: value)),
+                      formatValue: (score) => score == _anyRating
+                          ? 'Any rating'
+                          : '${(score / 10).toStringAsFixed(1)} / 10.0',
+                      value:
+                          _filters.minimumRatingScore?.toDouble() ?? _anyRating,
+                      min: _anyRating,
+                      max: 100,
+                      divisions: 91,
+                      onChanged: (score) => _update(
+                        _filters.copyWith(
+                          minRating: score == _anyRating
+                              ? 0
+                              : score.round() / 10,
+                        ),
+                      ),
                     ),
                     FilterSliderField(
                       title: 'Minimum Votes',
-                      valueLabel: '${_filters.minVotes} votes',
+                      formatValue: (votes) => '${votes.round()} votes',
                       value: _filters.minVotes.toDouble(),
                       min: 0,
                       max: 500,

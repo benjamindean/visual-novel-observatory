@@ -408,7 +408,7 @@ class HomeVnListNotifier extends Notifier<VnListState> {
 
   Future<void> _fetchVns({
     required bool refresh,
-    VnListState? previousResults,
+    ({VnListState results, VnFilterState filters})? previous,
   }) async {
     final tab = ref.read(homeTabDefinitionProvider(tabId));
 
@@ -453,9 +453,10 @@ class HomeVnListNotifier extends Notifier<VnListState> {
       }
 
       if (response['isOfflineFallback'] == true &&
-          previousResults != null &&
-          previousResults.vns.isNotEmpty) {
-        state = previousResults.copyWith(isLoading: false, isLoadMore: false);
+          previous != null &&
+          previous.results.vns.isNotEmpty) {
+        _filters = previous.filters;
+        state = previous.results.copyWith(isLoading: false, isLoadMore: false);
         return;
       }
 
@@ -497,14 +498,16 @@ class HomeVnListNotifier extends Notifier<VnListState> {
   }
 
   Future<void> refresh() async {
-    final previous = state;
+    final previous = (results: state, filters: _filters);
 
     _filters = _currentFilters();
-    final visible = previous.vns.isEmpty ? _cachedState().vns : previous.vns;
+    final visible = previous.results.vns.isEmpty
+        ? _cachedState().vns
+        : previous.results.vns;
 
     _requestGeneration++;
     state = VnListState.initial().copyWith(vns: visible);
-    await _fetchVns(refresh: true, previousResults: previous);
+    await _fetchVns(refresh: true, previous: previous);
   }
 }
 

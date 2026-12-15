@@ -152,11 +152,21 @@ void main() {
     await page;
     final refresh = notifier.refresh();
 
-    repository.pending.last.complete(result);
+    repository.pending.last.complete({...result, 'isOfflineFallback': true});
     await refresh;
-    expect(repository.pages, [1, 2, 1]);
+    final nextPage = notifier.fetchVns();
+
+    repository.pending.last.complete(result);
+    await nextPage;
+    final online = notifier.refresh();
+
+    repository.pending.last.complete(result);
+    await online;
+    expect(repository.pages, [1, 2, 1, 3, 1]);
     expect(repository.queries, [
       ['released', '>=', '2027-01-01'],
+      ['released', '>=', '2027-01-01'],
+      ['released', '>=', '2027-01-02'],
       ['released', '>=', '2027-01-01'],
       ['released', '>=', '2027-01-02'],
     ]);

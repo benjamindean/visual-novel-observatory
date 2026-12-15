@@ -98,6 +98,33 @@ void main() {
       expect(result, ['search', '=', 'Steins;Gate']);
     });
 
+    test('safety filters preserve grouped alternatives and release rules', () {
+      const platforms = [
+        'or',
+        ['platform', '=', 'win'],
+        ['platform', '=', 'lin'],
+      ];
+      const release = [
+        'release',
+        '=',
+        [
+          'and',
+          ['lang', '=', 'en'],
+          platforms,
+        ],
+      ];
+
+      for (final group in [platforms, release]) {
+        expect(
+          applyVndbSafeContentFilters(
+            filters: group,
+            disableExplicitContent: true,
+          ),
+          ['and', group, ...vndbSafeContentFilters()],
+        );
+      }
+    });
+
     test('requires no-sexual-content and excludes blocked tags', () {
       final filters = vndbSafeContentFilters();
 

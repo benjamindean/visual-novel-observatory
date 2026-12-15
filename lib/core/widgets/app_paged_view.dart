@@ -50,17 +50,26 @@ class AppPagedView extends StatelessWidget {
       children: [
         builder(context, bottom + controlsHeight + gap),
         if (showPagination)
-          Positioned(
-            left: 0,
-            right: 0,
+          Positioned.fill(
             bottom: bottom,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: AppPagination(
-                page: page,
-                onPrevious: page > 1 ? () => onPageChanged(page - 1) : null,
-                onNext: hasNextPage ? () => onPageChanged(page + 1) : null,
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Leave at least one result visible above the search input.
+                if (bottomInset > 0 &&
+                    constraints.maxHeight < AppPagination.height + 96 &&
+                    View.of(context).viewInsets.bottom > 0) {
+                  return const SizedBox.shrink();
+                }
+
+                return Align(
+                  alignment: Alignment.bottomCenter,
+                  child: AppPagination(
+                    page: page,
+                    onPrevious: page > 1 ? () => onPageChanged(page - 1) : null,
+                    onNext: hasNextPage ? () => onPageChanged(page + 1) : null,
+                  ),
+                );
+              },
             ),
           ),
       ],

@@ -139,6 +139,7 @@ void main() {
     expect(find.text('English'), findsNothing);
     await tester.tap(japaneseTile);
     await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
     expect(find.text('1'), findsOneWidget);
 
     await tester.tap(find.text('Save Languages'));

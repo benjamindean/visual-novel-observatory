@@ -6,7 +6,7 @@ class FilterSliderField extends StatelessWidget {
   const FilterSliderField({
     super.key,
     required this.title,
-    required this.valueLabel,
+    required this.formatValue,
     required this.value,
     required this.min,
     required this.max,
@@ -15,7 +15,7 @@ class FilterSliderField extends StatelessWidget {
   });
 
   final String title;
-  final String valueLabel;
+  final String Function(double) formatValue;
   final double value;
   final double min;
   final double max;
@@ -39,7 +39,7 @@ class FilterSliderField extends StatelessWidget {
               ),
             ),
             Text(
-              valueLabel,
+              formatValue(value),
               style: TextStyle(
                 color: context.appAccentTeal,
                 fontWeight: FontWeight.bold,
@@ -53,6 +53,7 @@ class FilterSliderField extends StatelessWidget {
           min: min,
           max: max,
           divisions: divisions,
+          semanticFormatterCallback: formatValue,
           activeColor: context.appAccentTeal,
           inactiveColor: context.colorScheme.surfaceContainerHighest,
           onChanged: onChanged,

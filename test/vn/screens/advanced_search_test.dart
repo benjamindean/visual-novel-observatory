@@ -10,6 +10,7 @@ import 'package:visual_novel_observatory/vn/models/vn_tag.dart';
 import 'package:visual_novel_observatory/vn/providers/search_category_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/search/search_screen.dart';
+import 'package:visual_novel_observatory/vn/utils/vndb_safe_content_filter.dart';
 
 import '../../core/api/vndb_client_test.dart' show RecordingHttpClientAdapter;
 import '../../helpers/test_harness.dart';
@@ -18,7 +19,10 @@ void main() {
   late ProviderContainer container;
   late RecordingHttpClientAdapter adapter;
 
-  Future<void> openSearch(WidgetTester tester) async {
+  Future<void> openSearch(
+    WidgetTester tester, {
+    bool disableExplicitContent = false,
+  }) async {
     adapter = RecordingHttpClientAdapter();
     final client = VndbClient(dio: Dio()..httpClientAdapter = adapter);
 
@@ -28,7 +32,7 @@ void main() {
         publicVndbClientProvider.overrideWithValue(client),
         settingsProvider.overrideWith(
           () => TestSettingsNotifier(
-            SettingsState(disableExplicitContent: false),
+            SettingsState(disableExplicitContent: disableExplicitContent),
           ),
         ),
         recentlyOpenedSearchProvider.overrideWithBuild(
@@ -76,6 +80,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(filters, findsNothing);
       expect(tester.getRect(input).right, button.right);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(filters, findsNothing);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(filters), button);
+
+      await tester.tap(input);
+      await tester.pumpAndSettle();
       await tester.tapAt(const Offset(20, 500));
       await tester.pumpAndSettle();
       expect(tester.getRect(input), initial);
@@ -102,7 +116,7 @@ void main() {
       expect(tester.getCenter(clear).dx, lessThan(tester.getCenter(apply).dx));
       expect(tester.getCenter(clear).dy, tester.getCenter(apply).dy);
       expect(find.byTooltip('Reset'), findsNothing);
-      expect(find.text('0.0 / 10.0'), findsOneWidget);
+      expect(find.text('Any rating'), findsOneWidget);
       expect(find.text('0 votes'), findsOneWidget);
       await tester.ensureVisible(complete);
       await tester.pumpAndSettle();
@@ -289,10 +303,16 @@ void main() {
     },
   );
 
-  testWidgets('filters apply even when title results arrive in the editor', (
+  testWidgets('Auto keeps a filtered title at the top level in safe mode', (
     tester,
   ) async {
-    await openSearch(tester);
+    const release = [
+      'release',
+      '=',
+      ['rtype', '=', 'complete'],
+    ];
+
+    await openSearch(tester, disableExplicitContent: true);
     queueResult();
     await tester.enterText(find.byType(TextField), 'Winter');
     await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -312,17 +332,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(adapter.requests, hasLength(2));
     expect(adapter.requests.last.data['sort'], 'searchrank');
+    expect(adapter.requests.last.data['filters'], [
+      'and',
+      ['search', '=', 'Winter'],
+      release,
+      ...vndbSafeContentFilters(),
+    ]);
 
     queueResult();
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
     expect(adapter.requests.last.data['sort'], 'rating');
     expect(adapter.requests.last.data['filters'], [
-      'release',
-      '=',
-      ['rtype', '=', 'complete'],
+      'and',
+      release,
+      ...vndbSafeContentFilters(),
     ]);
     expect(find.text('Matched novel'), findsOneWidget);
+  });
+
+  testWidgets('rating starts at Any, then 1.0, with tenths up to 10.0', (
+    tester,
+  ) async {
+    await openSearch(tester);
+    await tester.tap(find.byTooltip('Advanced filters'));
+    await tester.pumpAndSettle();
+    final slider = find.byType(Slider).first;
+
+    await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
+    final control = tester.widget<Slider>(slider);
+    final step = (control.max - control.min) / control.divisions!;
+
+    expect(find.text('Any rating'), findsOneWidget);
+    for (final (position, label) in [
+      (control.min + step, '1.0 / 10.0'),
+      (control.min + 2 * step, '1.1 / 10.0'),
+      (control.max, '10.0 / 10.0'),
+      (control.min, 'Any rating'),
+      (control.min + step, '1.0 / 10.0'),
+    ]) {
+      tester.widget<Slider>(slider).onChanged!(position);
+      await tester.pump();
+      expect(find.text(label), findsOneWidget);
+    }
+
+    queueResult();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.single.data['filters'], ['rating', '>=', 10]);
   });
 
   testWidgets('offline filtered searches never substitute unrelated recents', (

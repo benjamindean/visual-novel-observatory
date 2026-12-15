@@ -55,6 +55,16 @@ void main() {
       );
     }
 
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppPagination), findsNothing);
+    expect(
+      tester.getBottomLeft(find.byType(ListTile)).dy,
+      lessThan(tester.getTopLeft(find.byType(AppSearchInput)).dy),
+    );
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Next page'));
     await tester.pumpAndSettle();
     expect(find.text('Page 2'), findsOneWidget);
