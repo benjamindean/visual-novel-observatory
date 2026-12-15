@@ -25,7 +25,7 @@ import 'package:visual_novel_observatory/vn/widgets/synopsis_section.dart';
 import '../../helpers/test_harness.dart';
 
 void main() {
-  testWidgets('pulling down zooms the cover until the scroll bounces back', (
+  testWidgets('the cover stretches and scrolls behind the status bar', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 580));
@@ -105,22 +105,11 @@ void main() {
     expect(tester.getRect(cover), restingCover);
     expect(restingCover.top, 0);
 
-    final statusBar = find
-        .descendant(
-          of: find.byType(AppBar),
-          matching: find.byType(Material),
-        )
-        .first;
-
-    expect(tester.getSize(statusBar).height, 24);
-    expect(tester.widget<Material>(statusBar).color, Colors.transparent);
     scroll.position.jumpTo(120);
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<Material>(statusBar).color,
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-    );
-  });
+    expect(tester.getRect(cover).top, closeTo(-120, 0.1));
+    expect(find.byType(AppBar), findsNothing);
+  }, variant: TargetPlatformVariant.mobile());
 
   testWidgets(
     'the release row stays in place when characters load mid-drag',
