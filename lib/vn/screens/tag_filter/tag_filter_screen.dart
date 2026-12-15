@@ -9,7 +9,6 @@ import '../../../theme/app_theme.dart';
 import '../../models/vn_tag.dart';
 import '../../providers/vn_tags_providers.dart';
 import '../../widgets/bottom_action_bar.dart';
-import '../filter/filter_picker_body.dart';
 import 'tag_filter_caching_placeholder.dart';
 import 'tag_filter_error.dart';
 import 'widgets/tag_filter_results.dart';
@@ -108,15 +107,12 @@ class _TagFilterScreenState extends ConsumerState<TagFilterScreen> {
           ? tags.isLoading
                 ? TagFilterCachingPlaceholder(progress: tags.progress)
                 : TagFilterError(message: tags.errorMessage!)
-          : FilterPickerBody(
+          : TagFilterResults(
               controller: _searchController,
               onChanged: _scheduleSearch,
-              hintText: 'Search tags (e.g. Magic, Female Protagonist)...',
-              child: TagFilterResults(
-                query: _query,
-                selectedIds: visibleIds,
-                onToggle: _toggleTag,
-              ),
+              query: _query,
+              selectedIds: visibleIds,
+              onToggle: _toggleTag,
             ),
     );
   }

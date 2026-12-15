@@ -75,6 +75,8 @@ class PlatformFilterScreenState extends State<PlatformFilterScreen> {
       groupedPlatforms.putIfAbsent(platform.group, () => []).add(platform);
     }
 
+    final groups = groupedPlatforms.entries.toList();
+
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
@@ -108,26 +110,22 @@ class PlatformFilterScreenState extends State<PlatformFilterScreen> {
         controller: _searchController,
         onChanged: _setQuery,
         hintText: 'Search platforms...',
-        child: displayPlatforms.isEmpty
-            ? AppEmptyState(
-                icon: Icons.devices_other_rounded,
-                message:
-                    'No platforms found matching "${_searchController.text.trim()}"',
-              )
-            : ListView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                children: groupedPlatforms.entries.map((entry) {
-                  return PlatformFilterGroup(
-                    title: entry.key,
-                    platforms: entry.value,
-                    selectedPlatformIds: _selectedPlatformIds,
-                    onPlatformTap: _togglePlatform,
-                  );
-                }).toList(),
-              ),
+        emptyState: AppEmptyState(
+          icon: Icons.devices_other_rounded,
+          message:
+              'No platforms found matching "${_searchController.text.trim()}"',
+        ),
+        itemCount: groups.length,
+        itemBuilder: (context, index) {
+          final group = groups[index];
+
+          return PlatformFilterGroup(
+            title: group.key,
+            platforms: group.value,
+            selectedPlatformIds: _selectedPlatformIds,
+            onPlatformTap: _togglePlatform,
+          );
+        },
       ),
     );
   }

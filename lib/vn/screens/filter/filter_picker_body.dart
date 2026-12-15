@@ -8,25 +8,47 @@ class FilterPickerBody extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     required this.hintText,
-    required this.child,
+    required this.itemCount,
+    required this.itemBuilder,
+    required this.emptyState,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final String hintText;
-  final Widget child;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final Widget emptyState;
+
+  static const _gap = 8.0;
 
   @override
   Widget build(BuildContext context) {
+    // Reserve the input's vertical padding and one scaled line at the list end.
+    final inputHeight = 32 + MediaQuery.textScalerOf(context).scale(16) * 1.5;
+    final bottomPadding = inputHeight + 2 * _gap;
+
     return SafeArea(
       top: false,
       bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(child: child),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          if (itemCount == 0)
+            Padding(
+              padding: EdgeInsets.only(bottom: bottomPadding),
+              child: emptyState,
+            )
+          else
+            ListView.builder(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
+              itemCount: itemCount,
+              itemBuilder: itemBuilder,
+            ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: _gap,
             child: AppSearchInput(
               controller: controller,
               onChanged: onChanged,

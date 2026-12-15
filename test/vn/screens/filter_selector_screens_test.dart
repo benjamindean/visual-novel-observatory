@@ -2,15 +2,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:visual_novel_observatory/core/widgets/app_empty_state.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/theme/app_theme.dart';
+import 'package:visual_novel_observatory/vn/constants/vndb_languages.dart';
+import 'package:visual_novel_observatory/vn/constants/vndb_platforms.dart';
 import 'package:visual_novel_observatory/vn/models/vn_tag.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_tags_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/filter/filter_tags_tile.dart';
 import 'package:visual_novel_observatory/vn/screens/home/home_create_filter_screen.dart';
 import 'package:visual_novel_observatory/vn/screens/home/widgets/home_filter_name_field.dart';
 import 'package:visual_novel_observatory/vn/screens/language_filter/language_filter_screen.dart';
 import 'package:visual_novel_observatory/vn/screens/platform_filter/platform_filter_screen.dart';
+import 'package:visual_novel_observatory/vn/screens/tag_filter/tag_filter_screen.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_by_tag/widgets/tag_home_filter_button.dart';
+import 'package:visual_novel_observatory/vn/widgets/bottom_action_bar.dart';
 import 'package:visual_novel_observatory/vn/widgets/filter_selectable_list_tile.dart';
 
 import '../../helpers/test_harness.dart';
@@ -85,36 +91,82 @@ void main() {
     expect(style.color, tester.element(subtitle).appTextMuted);
   });
 
-  for (final picker in [
-    const LanguageFilterScreen(initialLanguageIds: []),
-    const PlatformFilterScreen(initialPlatformIds: []),
+  final tags = [
+    for (var i = 1; i <= 30; i++) VnTag(id: 'g$i', name: 'Tag $i'),
+  ];
+
+  for (final (picker, lastLabel) in [
+    (
+      const LanguageFilterScreen(initialLanguageIds: []),
+      vndbLanguages.last.label,
+    ),
+    (
+      const PlatformFilterScreen(initialPlatformIds: []),
+      vndbPlatforms.last.label,
+    ),
+    (const TagFilterScreen(initialTags: []), tags.last.name),
   ]) {
     testWidgets(
-      '${picker.runtimeType} keeps results above the keyboard and input',
+      '${picker.runtimeType} floats over results and clears the last row',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(320, 640);
-        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery.withClampedTextScaling(
-              minScaleFactor: 2,
-              child: picker,
+          ProviderScope(
+            overrides: [
+              settingsProvider.overrideWith(
+                () => TestSettingsNotifier(SettingsState()),
+              ),
+              localTagsProvider.overrideWithBuild(
+                (_, _) => LocalTagsState(tags: tags),
+              ),
+            ],
+            child: MaterialApp(
+              home: MediaQuery.withClampedTextScaling(
+                minScaleFactor: 2,
+                child: picker,
+              ),
             ),
           ),
         );
 
         final input = find.byType(TextField);
+        final list = find.byType(ListView);
+        final barTop = tester.getTopLeft(find.byType(BottomActionBar)).dy;
 
-        expect(
-          tester.getBottomLeft(find.byType(ListView)).dy,
-          lessThan(tester.getTopLeft(input).dy),
+        expect(tester.getBottomLeft(list).dy, barTop);
+        expect(tester.getBottomLeft(input).dy, barTop - 8);
+        await tester.tap(input);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+
+        final field = tester.getRect(input);
+
+        expect(field.bottom, 340 - 8);
+        expect(tester.getBottomLeft(list).dy, 340);
+        await tester.scrollUntilVisible(
+          find.text(lastLabel),
+          250,
+          scrollable: find.descendant(
+            of: list,
+            matching: find.byType(Scrollable),
+          ),
         );
-        expect(tester.getBottomLeft(input).dy, lessThan(340));
-        await tester.enterText(input, 'no matching language or platform');
+        await tester.pumpAndSettle();
+
+        final lastRow = find.widgetWithText(ListTile, lastLabel);
+
+        expect(tester.getRect(input), field);
+        expect(tester.getBottomLeft(lastRow).dy, lessThan(field.top));
+        expect(lastRow.hitTestable(), findsOneWidget);
+        await tester.enterText(input, 'no matching result');
         await tester.pumpAndSettle();
         expect(find.textContaining('found matching'), findsOneWidget);
+        expect(
+          tester.getBottomLeft(find.byType(AppEmptyState)).dy,
+          lessThan(field.top),
+        );
         expect(tester.takeException(), isNull);
       },
     );

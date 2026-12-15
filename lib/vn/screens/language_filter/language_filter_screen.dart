@@ -110,28 +110,21 @@ class LanguageFilterScreenState extends State<LanguageFilterScreen> {
         controller: _searchController,
         onChanged: _setQuery,
         hintText: 'Search languages...',
-        child: displayLanguages.isEmpty
-            ? AppEmptyState(
-                icon: Icons.translate_rounded,
-                message:
-                    'No languages found matching "${_searchController.text.trim()}"',
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                itemCount: orderedLanguages.length,
-                itemBuilder: (context, index) {
-                  final language = orderedLanguages[index];
+        emptyState: AppEmptyState(
+          icon: Icons.translate_rounded,
+          message:
+              'No languages found matching "${_searchController.text.trim()}"',
+        ),
+        itemCount: orderedLanguages.length,
+        itemBuilder: (context, index) {
+          final language = orderedLanguages[index];
 
-                  return LanguageFilterListTile(
-                    language: language,
-                    isSelected: _selectedLanguageIds.contains(language.id),
-                    onTap: () => _toggleLanguage(language),
-                  );
-                },
-              ),
+          return LanguageFilterListTile(
+            language: language,
+            isSelected: _selectedLanguageIds.contains(language.id),
+            onTap: () => _toggleLanguage(language),
+          );
+        },
       ),
     );
   }
