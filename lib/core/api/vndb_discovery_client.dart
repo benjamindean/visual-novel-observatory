@@ -109,7 +109,7 @@ extension VndbDiscoveryClient on VndbClient {
     final response = await _catalogPage(
       'character',
       fields: vnId == null
-          ? 'name,original,vns{id,spoiler}'
+          ? 'name,original,image{url,sexual,violence},vns{id,spoiler}'
           : 'name,original,image{url,sexual,violence},vns{id,role,spoiler}',
       filters: _discoveryFilters(filters),
       sort: query.isEmpty ? 'name' : 'searchrank',

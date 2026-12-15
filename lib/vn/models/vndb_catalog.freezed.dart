@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CatalogEntry {
 
- String get id; String get name; String? get original; String? get description; String? get category; String? get type; String? get lang;@JsonKey(name: 'group_name') String? get groupName;@JsonKey(name: 'vn_count') int? get vnCount;@JsonKey(name: 'char_count') int? get characterCount; bool get sexual; List<String> get aliases;@JsonKey(name: 'extlinks') List<VnExternalLink> get links;
+ String get id; String get name; String? get original; String? get imageUrl; double? get imageSexual; double? get imageViolence; String? get description; String? get category; String? get type; String? get lang;@JsonKey(name: 'group_name') String? get groupName;@JsonKey(name: 'vn_count') int? get vnCount;@JsonKey(name: 'char_count') int? get characterCount; bool get sexual; List<String> get aliases;@JsonKey(name: 'extlinks') List<VnExternalLink> get links;
 /// Create a copy of CatalogEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $CatalogEntryCopyWith<CatalogEntry> get copyWith => _$CatalogEntryCopyWithImpl<C
 @override
 bool operator ==(Object other) {
   final _this = this as CatalogEntry;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.original, _this.original) || other.original == _this.original)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.lang, _this.lang) || other.lang == _this.lang)&&(identical(other.groupName, _this.groupName) || other.groupName == _this.groupName)&&(identical(other.vnCount, _this.vnCount) || other.vnCount == _this.vnCount)&&(identical(other.characterCount, _this.characterCount) || other.characterCount == _this.characterCount)&&(identical(other.sexual, _this.sexual) || other.sexual == _this.sexual)&&const DeepCollectionEquality().equals(other.aliases, _this.aliases)&&const DeepCollectionEquality().equals(other.links, _this.links));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.original, _this.original) || other.original == _this.original)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl)&&(identical(other.imageSexual, _this.imageSexual) || other.imageSexual == _this.imageSexual)&&(identical(other.imageViolence, _this.imageViolence) || other.imageViolence == _this.imageViolence)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.lang, _this.lang) || other.lang == _this.lang)&&(identical(other.groupName, _this.groupName) || other.groupName == _this.groupName)&&(identical(other.vnCount, _this.vnCount) || other.vnCount == _this.vnCount)&&(identical(other.characterCount, _this.characterCount) || other.characterCount == _this.characterCount)&&(identical(other.sexual, _this.sexual) || other.sexual == _this.sexual)&&const DeepCollectionEquality().equals(other.aliases, _this.aliases)&&const DeepCollectionEquality().equals(other.links, _this.links));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CatalogEntry;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.original,_this.description,_this.category,_this.type,_this.lang,_this.groupName,_this.vnCount,_this.characterCount,_this.sexual,const DeepCollectionEquality().hash(_this.aliases),const DeepCollectionEquality().hash(_this.links));
+  return Object.hash(runtimeType,_this.id,_this.name,_this.original,_this.imageUrl,_this.imageSexual,_this.imageViolence,_this.description,_this.category,_this.type,_this.lang,_this.groupName,_this.vnCount,_this.characterCount,_this.sexual,const DeepCollectionEquality().hash(_this.aliases),const DeepCollectionEquality().hash(_this.links));
 }
 
 @override
 String toString() {
   final _this = this as CatalogEntry;
-  return 'CatalogEntry(id: ${_this.id}, name: ${_this.name}, original: ${_this.original}, description: ${_this.description}, category: ${_this.category}, type: ${_this.type}, lang: ${_this.lang}, groupName: ${_this.groupName}, vnCount: ${_this.vnCount}, characterCount: ${_this.characterCount}, sexual: ${_this.sexual}, aliases: ${_this.aliases}, links: ${_this.links})';
+  return 'CatalogEntry(id: ${_this.id}, name: ${_this.name}, original: ${_this.original}, imageUrl: ${_this.imageUrl}, imageSexual: ${_this.imageSexual}, imageViolence: ${_this.imageViolence}, description: ${_this.description}, category: ${_this.category}, type: ${_this.type}, lang: ${_this.lang}, groupName: ${_this.groupName}, vnCount: ${_this.vnCount}, characterCount: ${_this.characterCount}, sexual: ${_this.sexual}, aliases: ${_this.aliases}, links: ${_this.links})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $CatalogEntryCopyWith<$Res>  {
   factory $CatalogEntryCopyWith(CatalogEntry value, $Res Function(CatalogEntry) _then) = _$CatalogEntryCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String? original, String? description, String? category, String? type, String? lang,@JsonKey(name: 'group_name') String? groupName,@JsonKey(name: 'vn_count') int? vnCount,@JsonKey(name: 'char_count') int? characterCount, bool sexual, List<String> aliases,@JsonKey(name: 'extlinks') List<VnExternalLink> links
+ String id, String name, String? original, String? imageUrl, double? imageSexual, double? imageViolence, String? description, String? category, String? type, String? lang,@JsonKey(name: 'group_name') String? groupName,@JsonKey(name: 'vn_count') int? vnCount,@JsonKey(name: 'char_count') int? characterCount, bool sexual, List<String> aliases,@JsonKey(name: 'extlinks') List<VnExternalLink> links
 });
 
 
@@ -71,12 +71,15 @@ class _$CatalogEntryCopyWithImpl<$Res>
 
 /// Create a copy of CatalogEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? original = freezed,Object? description = freezed,Object? category = freezed,Object? type = freezed,Object? lang = freezed,Object? groupName = freezed,Object? vnCount = freezed,Object? characterCount = freezed,Object? sexual = null,Object? aliases = null,Object? links = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? original = freezed,Object? imageUrl = freezed,Object? imageSexual = freezed,Object? imageViolence = freezed,Object? description = freezed,Object? category = freezed,Object? type = freezed,Object? lang = freezed,Object? groupName = freezed,Object? vnCount = freezed,Object? characterCount = freezed,Object? sexual = null,Object? aliases = null,Object? links = null,}) {
   return _then(CatalogEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,original: freezed == original ? _self.original : original // ignore: cast_nullable_to_non_nullable
-as String?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String?,imageSexual: freezed == imageSexual ? _self.imageSexual : imageSexual // ignore: cast_nullable_to_non_nullable
+as double?,imageViolence: freezed == imageViolence ? _self.imageViolence : imageViolence // ignore: cast_nullable_to_non_nullable
+as double?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,lang: freezed == lang ? _self.lang : lang // ignore: cast_nullable_to_non_nullable
@@ -171,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? original,  String? description,  String? category,  String? type,  String? lang, @JsonKey(name: 'group_name')  String? groupName, @JsonKey(name: 'vn_count')  int? vnCount, @JsonKey(name: 'char_count')  int? characterCount,  bool sexual,  List<String> aliases, @JsonKey(name: 'extlinks')  List<VnExternalLink> links)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? original,  String? imageUrl,  double? imageSexual,  double? imageViolence,  String? description,  String? category,  String? type,  String? lang, @JsonKey(name: 'group_name')  String? groupName, @JsonKey(name: 'vn_count')  int? vnCount, @JsonKey(name: 'char_count')  int? characterCount,  bool sexual,  List<String> aliases, @JsonKey(name: 'extlinks')  List<VnExternalLink> links)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CatalogEntry() when $default != null:
-return $default(_that.id,_that.name,_that.original,_that.description,_that.category,_that.type,_that.lang,_that.groupName,_that.vnCount,_that.characterCount,_that.sexual,_that.aliases,_that.links);case _:
+return $default(_that.id,_that.name,_that.original,_that.imageUrl,_that.imageSexual,_that.imageViolence,_that.description,_that.category,_that.type,_that.lang,_that.groupName,_that.vnCount,_that.characterCount,_that.sexual,_that.aliases,_that.links);case _:
   return orElse();
 
 }
@@ -192,10 +195,10 @@ return $default(_that.id,_that.name,_that.original,_that.description,_that.categ
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? original,  String? description,  String? category,  String? type,  String? lang, @JsonKey(name: 'group_name')  String? groupName, @JsonKey(name: 'vn_count')  int? vnCount, @JsonKey(name: 'char_count')  int? characterCount,  bool sexual,  List<String> aliases, @JsonKey(name: 'extlinks')  List<VnExternalLink> links)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? original,  String? imageUrl,  double? imageSexual,  double? imageViolence,  String? description,  String? category,  String? type,  String? lang, @JsonKey(name: 'group_name')  String? groupName, @JsonKey(name: 'vn_count')  int? vnCount, @JsonKey(name: 'char_count')  int? characterCount,  bool sexual,  List<String> aliases, @JsonKey(name: 'extlinks')  List<VnExternalLink> links)  $default,) {final _that = this;
 switch (_that) {
 case _CatalogEntry():
-return $default(_that.id,_that.name,_that.original,_that.description,_that.category,_that.type,_that.lang,_that.groupName,_that.vnCount,_that.characterCount,_that.sexual,_that.aliases,_that.links);case _:
+return $default(_that.id,_that.name,_that.original,_that.imageUrl,_that.imageSexual,_that.imageViolence,_that.description,_that.category,_that.type,_that.lang,_that.groupName,_that.vnCount,_that.characterCount,_that.sexual,_that.aliases,_that.links);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +215,10 @@ return $default(_that.id,_that.name,_that.original,_that.description,_that.categ
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? original,  String? description,  String? category,  String? type,  String? lang, @JsonKey(name: 'group_name')  String? groupName, @JsonKey(name: 'vn_count')  int? vnCount, @JsonKey(name: 'char_count')  int? characterCount,  bool sexual,  List<String> aliases, @JsonKey(name: 'extlinks')  List<VnExternalLink> links)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? original,  String? imageUrl,  double? imageSexual,  double? imageViolence,  String? description,  String? category,  String? type,  String? lang, @JsonKey(name: 'group_name')  String? groupName, @JsonKey(name: 'vn_count')  int? vnCount, @JsonKey(name: 'char_count')  int? characterCount,  bool sexual,  List<String> aliases, @JsonKey(name: 'extlinks')  List<VnExternalLink> links)?  $default,) {final _that = this;
 switch (_that) {
 case _CatalogEntry() when $default != null:
-return $default(_that.id,_that.name,_that.original,_that.description,_that.category,_that.type,_that.lang,_that.groupName,_that.vnCount,_that.characterCount,_that.sexual,_that.aliases,_that.links);case _:
+return $default(_that.id,_that.name,_that.original,_that.imageUrl,_that.imageSexual,_that.imageViolence,_that.description,_that.category,_that.type,_that.lang,_that.groupName,_that.vnCount,_that.characterCount,_that.sexual,_that.aliases,_that.links);case _:
   return null;
 
 }
@@ -227,12 +230,15 @@ return $default(_that.id,_that.name,_that.original,_that.description,_that.categ
 @JsonSerializable()
 
 class _CatalogEntry implements CatalogEntry {
-  const _CatalogEntry({required this.id, required this.name, this.original, this.description, this.category, this.type, this.lang, @JsonKey(name: 'group_name') this.groupName, @JsonKey(name: 'vn_count') this.vnCount, @JsonKey(name: 'char_count') this.characterCount, this.sexual = false,  List<String> aliases = const [], @JsonKey(name: 'extlinks')  List<VnExternalLink> links = const []}): _aliases = aliases,_links = links;
+  const _CatalogEntry({required this.id, required this.name, this.original, this.imageUrl, this.imageSexual, this.imageViolence, this.description, this.category, this.type, this.lang, @JsonKey(name: 'group_name') this.groupName, @JsonKey(name: 'vn_count') this.vnCount, @JsonKey(name: 'char_count') this.characterCount, this.sexual = false,  List<String> aliases = const [], @JsonKey(name: 'extlinks')  List<VnExternalLink> links = const []}): _aliases = aliases,_links = links;
   factory _CatalogEntry.fromJson(Map<String, dynamic> json) => _$CatalogEntryFromJson(json);
 
 @override final  String id;
 @override final  String name;
 @override final  String? original;
+@override final  String? imageUrl;
+@override final  double? imageSexual;
+@override final  double? imageViolence;
 @override final  String? description;
 @override final  String? category;
 @override final  String? type;
@@ -269,18 +275,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CatalogEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.original, original) || other.original == original)&&(identical(other.description, description) || other.description == description)&&(identical(other.category, category) || other.category == category)&&(identical(other.type, type) || other.type == type)&&(identical(other.lang, lang) || other.lang == lang)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.vnCount, vnCount) || other.vnCount == vnCount)&&(identical(other.characterCount, characterCount) || other.characterCount == characterCount)&&(identical(other.sexual, sexual) || other.sexual == sexual)&&const DeepCollectionEquality().equals(other.aliases, _aliases)&&const DeepCollectionEquality().equals(other.links, _links));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CatalogEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.original, original) || other.original == original)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&(identical(other.imageSexual, imageSexual) || other.imageSexual == imageSexual)&&(identical(other.imageViolence, imageViolence) || other.imageViolence == imageViolence)&&(identical(other.description, description) || other.description == description)&&(identical(other.category, category) || other.category == category)&&(identical(other.type, type) || other.type == type)&&(identical(other.lang, lang) || other.lang == lang)&&(identical(other.groupName, groupName) || other.groupName == groupName)&&(identical(other.vnCount, vnCount) || other.vnCount == vnCount)&&(identical(other.characterCount, characterCount) || other.characterCount == characterCount)&&(identical(other.sexual, sexual) || other.sexual == sexual)&&const DeepCollectionEquality().equals(other.aliases, _aliases)&&const DeepCollectionEquality().equals(other.links, _links));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,original,description,category,type,lang,groupName,vnCount,characterCount,sexual,const DeepCollectionEquality().hash(_aliases),const DeepCollectionEquality().hash(_links));
+    return Object.hash(runtimeType,id,name,original,imageUrl,imageSexual,imageViolence,description,category,type,lang,groupName,vnCount,characterCount,sexual,const DeepCollectionEquality().hash(_aliases),const DeepCollectionEquality().hash(_links));
 }
 
 @override
 String toString() {
-    return 'CatalogEntry(id: $id, name: $name, original: $original, description: $description, category: $category, type: $type, lang: $lang, groupName: $groupName, vnCount: $vnCount, characterCount: $characterCount, sexual: $sexual, aliases: $aliases, links: $links)';
+    return 'CatalogEntry(id: $id, name: $name, original: $original, imageUrl: $imageUrl, imageSexual: $imageSexual, imageViolence: $imageViolence, description: $description, category: $category, type: $type, lang: $lang, groupName: $groupName, vnCount: $vnCount, characterCount: $characterCount, sexual: $sexual, aliases: $aliases, links: $links)';
 }
 
 
@@ -291,7 +297,7 @@ abstract mixin class _$CatalogEntryCopyWith<$Res> implements $CatalogEntryCopyWi
   factory _$CatalogEntryCopyWith(_CatalogEntry value, $Res Function(_CatalogEntry) _then) = __$CatalogEntryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String? original, String? description, String? category, String? type, String? lang,@JsonKey(name: 'group_name') String? groupName,@JsonKey(name: 'vn_count') int? vnCount,@JsonKey(name: 'char_count') int? characterCount, bool sexual, List<String> aliases,@JsonKey(name: 'extlinks') List<VnExternalLink> links
+ String id, String name, String? original, String? imageUrl, double? imageSexual, double? imageViolence, String? description, String? category, String? type, String? lang,@JsonKey(name: 'group_name') String? groupName,@JsonKey(name: 'vn_count') int? vnCount,@JsonKey(name: 'char_count') int? characterCount, bool sexual, List<String> aliases,@JsonKey(name: 'extlinks') List<VnExternalLink> links
 });
 
 
@@ -308,12 +314,15 @@ class __$CatalogEntryCopyWithImpl<$Res>
 
 /// Create a copy of CatalogEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? original = freezed,Object? description = freezed,Object? category = freezed,Object? type = freezed,Object? lang = freezed,Object? groupName = freezed,Object? vnCount = freezed,Object? characterCount = freezed,Object? sexual = null,Object? aliases = null,Object? links = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? original = freezed,Object? imageUrl = freezed,Object? imageSexual = freezed,Object? imageViolence = freezed,Object? description = freezed,Object? category = freezed,Object? type = freezed,Object? lang = freezed,Object? groupName = freezed,Object? vnCount = freezed,Object? characterCount = freezed,Object? sexual = null,Object? aliases = null,Object? links = null,}) {
   return _then(_CatalogEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,original: freezed == original ? _self.original : original // ignore: cast_nullable_to_non_nullable
-as String?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String?,imageSexual: freezed == imageSexual ? _self.imageSexual : imageSexual // ignore: cast_nullable_to_non_nullable
+as double?,imageViolence: freezed == imageViolence ? _self.imageViolence : imageViolence // ignore: cast_nullable_to_non_nullable
+as double?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,lang: freezed == lang ? _self.lang : lang // ignore: cast_nullable_to_non_nullable

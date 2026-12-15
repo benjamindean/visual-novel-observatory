@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,58 @@ import '../../core/api/vndb_client_test.dart' show RecordingHttpClientAdapter;
 import '../../helpers/test_harness.dart';
 
 void main() {
+  test('character results retain portrait sensitivity in recents', () async {
+    final adapter = RecordingHttpClientAdapter();
+    final client = VndbClient(dio: Dio()..httpClientAdapter = adapter);
+    final container = ProviderContainer.test(
+      overrides: [
+        publicVndbClientProvider.overrideWithValue(client),
+        settingsProvider.overrideWith(
+          () => TestSettingsNotifier(
+            SettingsState(disableExplicitContent: false),
+          ),
+        ),
+      ],
+    );
+    final directory = catalogDirectoryProvider((
+      kind: CatalogKind.character,
+      query: 'Sample',
+      traitId: null,
+      staffId: null,
+      page: 1,
+    ));
+
+    addTearDown(client.close);
+    adapter.enqueueJson({
+      'results': [
+        for (final id in ['c1', 'c2'])
+          {
+            'id': id,
+            'name': 'Sample',
+            'vns': [
+              {'id': 'v1', 'spoiler': 0},
+            ],
+            'image': {
+              'url': 'https://example.org/$id',
+              'sexual': 1.5,
+              'violence': 0.7,
+            },
+          },
+      ],
+      'more': false,
+    });
+    final page = await container.read(directory.future);
+    final saved = CatalogEntry.fromJson(
+      jsonDecode(jsonEncode(page.entries.last)),
+    );
+
+    expect(page.entries.first.imageUrl, 'https://example.org/c1');
+    expect(saved.imageUrl, 'https://example.org/c2');
+    expect(saved.imageSexual, 1.5);
+    expect(saved.imageViolence, 0.7);
+    expect(adapter.requests, hasLength(1));
+  });
+
   test(
     'catalog requests reload only when their query settings change',
     () async {

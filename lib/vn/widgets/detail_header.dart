@@ -30,6 +30,15 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
   bool _isImageRevealed = false;
 
   @override
+  void didUpdateWidget(covariant DetailHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.vn.id != widget.vn.id ||
+        oldWidget.vn.imageUrl != widget.vn.imageUrl) {
+      _isImageRevealed = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final contentSettings = ref.watch(
