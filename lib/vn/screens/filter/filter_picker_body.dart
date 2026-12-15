@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../widgets/app_search_input.dart';
+import '../../widgets/floating_search_body.dart';
 
 class FilterPickerBody extends StatelessWidget {
   const FilterPickerBody({
@@ -20,43 +20,24 @@ class FilterPickerBody extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final Widget emptyState;
 
-  static const _gap = 8.0;
-
   @override
   Widget build(BuildContext context) {
-    // Reserve the input's vertical padding and one scaled line at the list end.
-    final inputHeight = 32 + MediaQuery.textScalerOf(context).scale(16) * 1.5;
-    final bottomPadding = inputHeight + 2 * _gap;
+    final bottomPadding = FloatingSearchBody.bottomInsetOf(context) + 8;
 
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (itemCount == 0)
-            Padding(
+    return FloatingSearchBody(
+      controller: controller,
+      onChanged: onChanged,
+      hintText: hintText,
+      child: itemCount == 0
+          ? Padding(
               padding: EdgeInsets.only(bottom: bottomPadding),
               child: emptyState,
             )
-          else
-            ListView.builder(
+          : ListView.builder(
               padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
               itemCount: itemCount,
               itemBuilder: itemBuilder,
             ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: _gap,
-            child: AppSearchInput(
-              controller: controller,
-              onChanged: onChanged,
-              hintText: hintText,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

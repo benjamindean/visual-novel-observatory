@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../models/vndb_catalog.dart';
-import '../../widgets/app_search_input.dart';
 import '../../widgets/detail_app_bar.dart';
+import '../../widgets/floating_search_body.dart';
 import '../../widgets/return_to_vn_button.dart';
 import 'widgets/catalog_directory_results.dart';
 
@@ -48,40 +48,46 @@ class CatalogDirectoryScreenState extends State<CatalogDirectoryScreen> {
   @override
   Widget build(BuildContext context) {
     final target = widget.target;
+    final searchInset = FloatingSearchBody.bottomInsetOf(context);
+    final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).top -
+        keyboardHeight;
+    // Keep a character row accessible above the keyboard in landscape.
+    final compact = keyboardHeight > 0 && availableHeight < 240;
+    final returnButtonHeight = compact
+        ? 0.0
+        : ReturnToVnButton.bottomInsetOf(context);
 
     return Scaffold(
       backgroundColor: context.appBackground,
-      floatingActionButton: const ReturnToVnButton(),
-      appBar: DetailAppBar(
-        title: target.title,
-        subtitle: target.staffId == null ? 'Characters' : 'Voiced characters',
-      ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-              child: AppSearchInput(
-                controller: _controller,
-                hintText: 'Search for characters',
-                onChanged: _search,
-              ),
+      floatingActionButton: returnButtonHeight == 0
+          ? null
+          : Padding(
+              padding: EdgeInsets.only(bottom: searchInset),
+              child: const ReturnToVnButton(),
             ),
-            Expanded(
-              child: CatalogDirectoryResults(
-                key: ValueKey(_query),
-                kind: CatalogKind.character,
-                query: _query,
-                traitId: target.traitId,
-                staffId: target.staffId,
-                floatingActionButtonHeight: ReturnToVnButton.bottomInsetOf(
-                  context,
-                ),
-              ),
+      appBar: compact
+          ? null
+          : DetailAppBar(
+              title: target.title,
+              subtitle: target.staffId == null
+                  ? 'Characters'
+                  : 'Voiced characters',
             ),
-          ],
+      body: FloatingSearchBody(
+        controller: _controller,
+        hintText: 'Search for characters',
+        onChanged: _search,
+        child: CatalogDirectoryResults(
+          key: ValueKey(_query),
+          kind: CatalogKind.character,
+          query: _query,
+          traitId: target.traitId,
+          staffId: target.staffId,
+          bottomInset: searchInset,
+          floatingActionButtonHeight: returnButtonHeight,
         ),
       ),
     );

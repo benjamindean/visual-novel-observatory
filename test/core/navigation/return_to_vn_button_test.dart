@@ -211,17 +211,38 @@ void main() {
 
     await tester.tap(find.text('Voiced characters'));
     await tester.pumpAndSettle();
-    expectPaginationAlignedWithReturnButton(tester);
+
+    void expectCharacterSearchBelowControls(double bottom) {
+      final field = tester.getRect(find.byType(TextField));
+
+      expectPaginationAlignedWithReturnButton(tester);
+      expect(field.bottom, bottom - 8);
+      for (final control in [AppPagination, ReturnToVnButton]) {
+        expect(
+          tester.getRect(find.byType(control)).bottom,
+          lessThan(field.top),
+        );
+      }
+    }
 
     expect(find.text('Voiced characters'), findsOneWidget);
     expect(find.text('Actor'), findsOneWidget);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 286);
+    expectCharacterSearchBelowControls(844 - 34);
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
     tester.view.padding = const FakeViewPadding();
     await tester.pumpAndSettle();
-    expectPaginationAlignedWithReturnButton(tester);
+    expect(find.byType(AppPagination), findsNothing);
+    expect(find.byTooltip('Back to visual novel'), findsNothing);
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 286);
+    await tester.pumpAndSettle();
+    expectCharacterSearchBelowControls(844 - 286);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -1400));
     await tester.pumpAndSettle();
+    expectCharacterSearchBelowControls(844 - 286);
     expect(
       tester.getTopLeft(find.byType(AppPagination)).dy -
           tester
