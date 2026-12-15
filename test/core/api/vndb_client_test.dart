@@ -24,6 +24,32 @@ void main() {
     dio.close(force: true);
   });
 
+  test('label patches leave unrelated labels and the vote untouched', () async {
+    adapter.enqueueJson({});
+    await VndbClient(dio: dio).updateUserListEntry(
+      vnId: 'v1',
+      labelsToAdd: [10],
+      labelsToRemove: [5],
+    );
+    final request = adapter.requests.single;
+
+    expect(request.method, 'PATCH');
+    expect(request.path, '/ulist/v1');
+    expect(request.data, {
+      'labels_set': [10],
+      'labels_unset': [5],
+    });
+  });
+
+  test('missing label data is not treated as an empty list', () async {
+    adapter.enqueueJson({});
+
+    await expectLater(
+      VndbClient(dio: dio).getUserListLabels(),
+      throwsFormatException,
+    );
+  });
+
   test('a single safe novel lookup uses a valid predicate', () async {
     adapter.enqueueJson({
       'results': [

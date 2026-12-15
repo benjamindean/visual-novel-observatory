@@ -104,15 +104,15 @@ class VnRepository {
     required String vnId,
     int? vote,
     bool updateVote = false,
-    List<int>? labels,
-    bool updateLabels = false,
+    List<int> labelsToAdd = const [],
+    List<int> labelsToRemove = const [],
   }) {
     return _client.updateUserListEntry(
       vnId: vnId,
       vote: vote,
       updateVote: updateVote,
-      labels: labels,
-      updateLabels: updateLabels,
+      labelsToAdd: labelsToAdd,
+      labelsToRemove: labelsToRemove,
     );
   }
 

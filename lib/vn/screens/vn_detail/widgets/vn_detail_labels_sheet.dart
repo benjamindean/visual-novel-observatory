@@ -41,27 +41,20 @@ class VnDetailLabelsSheet extends ConsumerStatefulWidget {
 }
 
 class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
-  // VNDB's Playing, Finished, Stalled and Dropped labels are mutually exclusive.
-  static const _readingStatuses = {1, 2, 3, 4};
-
-  List<int>? _selectedLabels;
+  final _edits = <int, bool>{};
   bool _saving = false;
 
-  void _toggleLabel(List<int> current, int id, bool selected) {
-    final next = current.toSet();
-
-    if (selected) {
-      if (_readingStatuses.contains(id)) {
-        next.removeAll(_readingStatuses);
+  void _toggleLabel(int id, bool selected) {
+    HapticFeedback.lightImpact();
+    setState(() {
+      if (selected && readingStatusIds.contains(id)) {
+        for (final status in readingStatusIds) {
+          _edits[status] = false;
+        }
       }
 
-      next.add(id);
-    } else {
-      next.remove(id);
-    }
-
-    HapticFeedback.lightImpact();
-    setState(() => _selectedLabels = next.toList());
+      _edits[id] = selected;
+    });
   }
 
   Future<void> _save(List<int> labels) async {
@@ -96,9 +89,15 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
     final ulistState = ref.watch(vnUlistProvider(widget.vn.id));
     final isBusy = _saving || ulistState.isLoading;
     final originalLabels = ulistState.entry?.labels ?? const <int>[];
-    final currentSelected = _selectedLabels ?? originalLabels;
+    // Apply just the user's edits if a background sync finishes mid-edit.
+    final currentSelected = {
+      for (final id in originalLabels)
+        if (_edits[id] != false) id,
+      for (final edit in _edits.entries)
+        if (edit.value) edit.key,
+    };
     final conflicting =
-        currentSelected.where(_readingStatuses.contains).length > 1;
+        currentSelected.where(readingStatusIds.contains).length > 1;
     final hasChanges =
         currentSelected.length != originalLabels.length ||
         !originalLabels.every(currentSelected.contains);
@@ -140,7 +139,7 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                         final isSelected =
                             currentSelected.contains(label.id) &&
                             !(conflicting &&
-                                _readingStatuses.contains(label.id));
+                                readingStatusIds.contains(label.id));
 
                         return CheckboxListTile(
                           activeColor: context.appAccentTeal,
@@ -161,11 +160,8 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
                           value: isSelected,
                           onChanged: isBusy
                               ? null
-                              : (value) => _toggleLabel(
-                                  currentSelected,
-                                  label.id,
-                                  value == true,
-                                ),
+                              : (value) =>
+                                    _toggleLabel(label.id, value == true),
                         );
                       },
                     ),
@@ -175,7 +171,7 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
               child: SheetSaveButton(
                 isLoading: isBusy,
                 onPressed: hasChanges && !conflicting
-                    ? () => _save(currentSelected)
+                    ? () => _save(currentSelected.toList())
                     : null,
               ),
             ),

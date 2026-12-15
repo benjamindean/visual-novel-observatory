@@ -396,7 +396,11 @@ class VndbClient {
       final response = await _dio.get<Map<String, dynamic>>('/ulist_labels');
 
       if (response.statusCode == 200 && response.data != null) {
-        final labels = response.data!['labels'] as List? ?? [];
+        final labels = response.data!['labels'];
+
+        if (labels is! List) {
+          throw const FormatException('Incomplete VNDB label response.');
+        }
 
         return labels
             .map((e) => e as Map<String, dynamic>)
@@ -424,18 +428,14 @@ class VndbClient {
     required String vnId,
     int? vote,
     bool updateVote = false,
-    List<int>? labels,
-    bool updateLabels = false,
+    List<int> labelsToAdd = const [],
+    List<int> labelsToRemove = const [],
   }) async {
-    final body = <String, dynamic>{};
-
-    if (updateVote) {
-      body['vote'] = vote;
-    }
-
-    if (updateLabels) {
-      body['labels'] = labels ?? <int>[];
-    }
+    final body = {
+      if (updateVote) 'vote': vote,
+      if (labelsToAdd.isNotEmpty) 'labels_set': labelsToAdd,
+      if (labelsToRemove.isNotEmpty) 'labels_unset': labelsToRemove,
+    };
 
     try {
       final response = await _dio.patch<dynamic>('/ulist/$vnId', data: body);

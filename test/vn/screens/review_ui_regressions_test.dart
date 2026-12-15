@@ -253,6 +253,23 @@ void main() {
     expect(find.byType(VnDetailLabelsSheet), findsNothing);
   });
 
+  testWidgets('a sync during editing preserves both sets of label changes', (
+    tester,
+  ) async {
+    final notifier = RecordingLabelsNotifier([1]);
+
+    await openLabels(tester, notifier);
+    await tester.tap(find.text('Wishlist'));
+    await tester.pumpAndSettle();
+    notifier.refreshLabels([2, 10]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(notifier.writes, [
+      unorderedEquals([2, 5, 10]),
+    ]);
+  });
+
   testWidgets('conflicting saved statuses require an explicit choice', (
     tester,
   ) async {
@@ -337,6 +354,16 @@ class RecordingLabelsNotifier extends UserUlistNotifier {
 
   final List<int> initialLabels;
   final writes = <List<int>>[];
+
+  void refreshLabels(List<int> labels) {
+    state = AsyncData(
+      UserUlistState(
+        entries: {
+          'v1': VnUlistEntry(id: 'v1', labels: labels),
+        },
+      ),
+    );
+  }
 
   @override
   Future<UserUlistState> build() async => UserUlistState(

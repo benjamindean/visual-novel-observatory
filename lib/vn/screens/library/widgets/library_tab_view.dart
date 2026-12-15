@@ -12,6 +12,7 @@ import '../../../widgets/vn_card.dart';
 import 'library_empty_label_view.dart';
 import 'library_refresh_indicator.dart';
 import 'library_sliver_app_bar.dart';
+import 'library_status_scroll_view.dart';
 
 class LibraryTabView extends ConsumerWidget {
   const LibraryTabView({
@@ -23,8 +24,13 @@ class LibraryTabView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isLoading = ref.watch(
-      userUlistProvider.select((list) => list.isLoading && !list.hasValue),
+    final (isLoading, failed) = ref.watch(
+      userUlistProvider.select(
+        (list) => (
+          list.isLoading && !list.hasValue,
+          list.hasError || list.value?.syncErrorMessage != null,
+        ),
+      ),
     );
     final vns = ref.watch(libraryVnsByLabelProvider(label.id));
 
@@ -32,6 +38,17 @@ class LibraryTabView extends ConsumerWidget {
       return Center(
         child: CircularProgressIndicator(
           color: context.appAccentTeal,
+        ),
+      );
+    }
+
+    if (failed && vns.isEmpty) {
+      return LibraryRefreshIndicator(
+        builder: (physics, refreshSliver) => LibraryStatusScrollView(
+          physics: physics,
+          refreshSliver: refreshSliver,
+          icon: Icons.sync_problem_rounded,
+          message: 'Could not sync your library. Pull down to retry.',
         ),
       );
     }

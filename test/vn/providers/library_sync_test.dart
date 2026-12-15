@@ -189,10 +189,45 @@ void main() {
     expect(updated.vote, 85);
     expect(repository.requests.last, {
       'vnId': 'v17',
-      'labels': [2, 10],
+      'labels_set': [2],
+      'labels_unset': [1, 3, 4],
     });
     expect(await notifier.updateLabels('v17', original.labels, vn: vn), isTrue);
     expect(AppStorage.libraryBox.get('v17'), original);
+  });
+
+  test('queued label edits preserve labels discovered during sync', () async {
+    final notifier = container.read(userUlistProvider.notifier);
+
+    repository.refreshGate = Completer<void>();
+    repository.refreshedEntry = original.copyWith(labels: [1, 10, 12]);
+    final refresh = notifier.syncUserListAndData();
+
+    await repository.refreshStarted.future;
+    final save = notifier.updateLabels('v17', [1, 5, 10]);
+
+    repository.refreshGate!.complete();
+    await refresh;
+    expect(await save, isTrue);
+    expect(repository.requests.single, {
+      'vnId': 'v17',
+      'labels_set': [5],
+    });
+    expect(AppStorage.libraryBox.get('v17')!.labels, [1, 5, 10, 12]);
+  });
+
+  test('an incomplete list page cannot erase the cached library', () async {
+    repository.incompletePage = true;
+
+    await expectLater(
+      container.read(userUlistProvider.notifier).syncUserListAndData(),
+      throwsException,
+    );
+    final state = container.read(userUlistProvider).requireValue;
+
+    expect(state.entries[vn.id], original);
+    expect(state.lastSyncedAt, isNull);
+    expect(AppStorage.libraryBox.get(vn.id), original);
   });
 
   test(
@@ -338,6 +373,8 @@ class RecordingListRepository extends VnRepository {
 
   bool shouldFail = false;
   bool shouldFailRefresh = false;
+  bool incompletePage = false;
+  VnUlistEntry refreshedEntry = original;
   bool failFirst = false;
   Completer<void>? refreshGate;
   final refreshStarted = Completer<void>();
@@ -363,9 +400,13 @@ class RecordingListRepository extends VnRepository {
       throw Exception('Simulated sync failure');
     }
 
+    if (incompletePage) {
+      return {'more': false};
+    }
+
     return {
       'results': [
-        {...original.toJson(), 'vn': vn.toJson()},
+        {...refreshedEntry.toJson(), 'vn': vn.toJson()},
       ],
       'more': false,
     };
@@ -376,15 +417,16 @@ class RecordingListRepository extends VnRepository {
     required String vnId,
     int? vote,
     bool updateVote = false,
-    List<int>? labels,
-    bool updateLabels = false,
+    List<int> labelsToAdd = const [],
+    List<int> labelsToRemove = const [],
   }) async {
     final isFirst = requests.isEmpty;
 
     requests.add({
       'vnId': vnId,
       if (updateVote) 'vote': vote,
-      if (updateLabels) 'labels': labels,
+      if (labelsToAdd.isNotEmpty) 'labels_set': labelsToAdd,
+      if (labelsToRemove.isNotEmpty) 'labels_unset': labelsToRemove,
     });
 
     if (isFirst) {

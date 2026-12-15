@@ -7,6 +7,7 @@ import '../models/visual_novel.dart';
 import '../models/vndb_label.dart';
 import '../models/vn_ulist_entry.dart';
 import '../repository/vn_repository.dart';
+import '../utils/library_label_utils.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'library_sort_provider.dart';
 import 'title_preference_provider.dart';
@@ -214,7 +215,11 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
           user: session.id!,
           page: page,
         );
-        final results = data['results'] as List? ?? [];
+        final results = data['results'];
+
+        if (results is! List || data['more'] is! bool) {
+          throw const FormatException('Incomplete VNDB list response.');
+        }
 
         for (final item in results) {
           final entry = VnUlistEntry.fromJson(item as Map<String, dynamic>);
@@ -222,7 +227,7 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
           entries[entry.id] = entry;
         }
 
-        hasMore = data['more'] as bool? ?? false;
+        hasMore = data['more'] as bool;
         page++;
       }
 
@@ -323,18 +328,35 @@ class UserUlistNotifier extends AsyncNotifier<UserUlistState> {
     List<int> labels, {
     VisualNovel? vn,
   }) {
-    final requestedLabels = List<int>.from(labels);
+    // Capture the edit before it queues behind a refresh or another write.
+    final original = state.value?.entries[vnId]?.labels.toSet() ?? <int>{};
+    final requested = labels.toSet()..removeAll({0, 7});
+    final added = requested.difference(original);
+    final removed = original.difference(requested);
+
+    if (requested.where(readingStatusIds.contains).length > 1) {
+      return Future.value(false);
+    }
+
+    if (added.any(readingStatusIds.contains)) {
+      removed.addAll(readingStatusIds.difference(requested));
+    }
+
+    if (added.isEmpty && removed.isEmpty) {
+      return Future.value(true);
+    }
 
     return _updateEntry(
       vnId,
       change: (entry) => entry.copyWith(
-        labels: requestedLabels,
+        labels: ({...entry.labels, ...added}..removeAll(removed)).toList()
+          ..sort(),
         vn: vn ?? entry.vn,
       ),
       save: (repository) => repository.updateUserListEntry(
         vnId: vnId,
-        labels: requestedLabels,
-        updateLabels: true,
+        labelsToAdd: added.toList(),
+        labelsToRemove: removed.toList(),
       ),
     );
   }
