@@ -59,25 +59,27 @@ class BottomActionBar extends StatelessWidget {
           if (visibleBadgeCount > 0) ...[
             const SizedBox(width: 8.0),
             Container(
-              width: 24.0,
-              height: 24.0,
-              alignment: Alignment.center,
+              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
                 color: foregroundColor.withValues(alpha: 0.18),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: foregroundColor.withValues(alpha: 0.28),
                 ),
               ),
-              child: Text(
-                '$visibleBadgeCount',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: foregroundColor,
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w800,
-                  height: 1.0,
-                  letterSpacing: 0,
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  '$visibleBadgeCount',
+                  style: TextStyle(
+                    color: foregroundColor,
+                    fontSize: 11.0,
+                    fontWeight: FontWeight.w800,
+                    height: 1.0,
+                    letterSpacing: 0,
+                  ),
                 ),
               ),
             ),

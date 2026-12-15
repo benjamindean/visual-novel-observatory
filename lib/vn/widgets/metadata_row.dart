@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
+import '../../core/widgets/adaptive_row.dart';
 import '../models/visual_novel.dart';
 import '../utils/vndb_date_display.dart';
 import '../../theme/app_theme.dart';
@@ -70,8 +71,9 @@ class MetadataRow extends StatelessWidget {
           bottom: BorderSide(color: context.theme.dividerColor, width: 1),
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: AdaptiveRow(
+        spacing: 8,
+        minItemWidth: 6.5 * MediaQuery.textScalerOf(context).scale(14),
         children: [
           MetadataItem(
             icon: FontAwesomeIcons.star,

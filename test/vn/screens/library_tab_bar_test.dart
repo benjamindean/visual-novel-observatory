@@ -17,6 +17,41 @@ import 'package:visual_novel_observatory/vn/screens/library/widgets/library_sort
 import '../../helpers/test_harness.dart';
 
 void main() {
+  testWidgets('large three-digit counts fit inside the Library tab', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          libraryVnCountByLabelProvider(1).overrideWithValue(100),
+        ],
+        child: MaterialApp(
+          home: MediaQuery.withClampedTextScaling(
+            minScaleFactor: 2,
+            child: const DefaultTabController(
+              length: 1,
+              child: Scaffold(
+                body: SizedBox(
+                  height: 48,
+                  child: LibraryBottomTabBar(
+                    activeLabels: [VndbLabel(id: 1, label: 'Playing')],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final count = tester.getRect(find.text('100'));
+    final tab = tester.getRect(find.byType(Tab));
+
+    expect(count.height, greaterThan(18));
+    expect(tab.contains(count.topLeft), isTrue);
+    expect(count.bottom, lessThanOrEqualTo(tab.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final direction in TextDirection.values) {
     testWidgets(
       'sort rows align with the title and close button in $direction',

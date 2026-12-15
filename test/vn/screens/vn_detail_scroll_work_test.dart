@@ -32,6 +32,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     const coverUrl = 'https://example.test/overscroll-cover.png';
+    tester.view.padding = FakeViewPadding(
+      top: 24 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetPadding);
+
     const provider = CachedNetworkImageProvider(
       coverUrl,
       maxHeight: coverImageMaxHeightDiskCache,
@@ -98,6 +103,23 @@ void main() {
 
     expect(scroll.position.pixels, closeTo(0, 0.1));
     expect(tester.getRect(cover), restingCover);
+    expect(restingCover.top, 0);
+
+    final statusBar = find
+        .descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(Material),
+        )
+        .first;
+
+    expect(tester.getSize(statusBar).height, 24);
+    expect(tester.widget<Material>(statusBar).color, Colors.transparent);
+    scroll.position.jumpTo(120);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Material>(statusBar).color,
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+    );
   });
 
   testWidgets(

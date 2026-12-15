@@ -29,8 +29,23 @@ class VnDetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final background = context.appBackground;
+
     return Scaffold(
-      backgroundColor: context.appBackground,
+      backgroundColor: background,
+      // Keep the full-bleed cover, then shield the status bar from scrolling text.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        toolbarHeight: 0,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.scrolledUnder)
+              ? background
+              : Colors.transparent,
+        ),
+      ),
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [

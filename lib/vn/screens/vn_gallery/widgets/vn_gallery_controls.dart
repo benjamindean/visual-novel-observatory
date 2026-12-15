@@ -21,7 +21,7 @@ class VnGalleryControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = context.appBackground.withValues(alpha: 0.65);
+    final background = context.appBackground.withValues(alpha: 0.9);
 
     return SafeArea(
       top: false,

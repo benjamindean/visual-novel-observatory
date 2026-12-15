@@ -20,21 +20,16 @@ class LibraryLabelTab extends ConsumerWidget {
     final count = ref.watch(libraryVnCountByLabelProvider(label.id));
 
     return Tab(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: 8.0,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label.label ?? ''),
-            const SizedBox(width: 6),
-            _LibraryLabelCountBadge(
-              count: count,
-              index: index,
-            ),
-          ],
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label.label ?? ''),
+          const SizedBox(width: 6),
+          _LibraryLabelCountBadge(
+            count: count,
+            index: index,
+          ),
+        ],
       ),
     );
   }
@@ -96,24 +91,28 @@ class _LibraryLabelCountBadgeState extends State<_LibraryLabelCountBadge> {
         : context.appTextMuted;
 
     return Container(
-      height: 18,
       constraints: const BoxConstraints(
         minWidth: 18,
+        minHeight: 18,
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: 5,
       ),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(24),
       ),
-      alignment: Alignment.center,
-      child: Text(
-        '${widget.count}',
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
-          color: foregroundColor,
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          '${widget.count}',
+          style: TextStyle(
+            fontSize: 10,
+            height: 1.2,
+            fontWeight: FontWeight.w900,
+            color: foregroundColor,
+          ),
         ),
       ),
     );

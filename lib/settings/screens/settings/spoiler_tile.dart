@@ -1,73 +1,34 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../providers/settings_provider.dart';
-import '../../../theme/app_theme.dart';
+import 'settings_dropdown_tile.dart';
 
 class SpoilerTile extends ConsumerWidget {
   const SpoilerTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final spoilerLevel = ref.watch(
-      settingsProvider.select((settings) => settings.spoilerLevel),
-    );
-    final spoilerLabels = {
+    const labels = {
       0: 'Hide Spoilers',
       1: 'Show Minor Spoilers',
       2: 'Show All Spoilers',
     };
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Spoiler Filter',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: context.appTextPrimary,
-                  ),
-                ),
-                Text(
-                  'Default spoiler level for tags',
-                  style: context.appTileSubtitle,
-                ),
-              ],
-            ),
-          ),
-          DropdownButton<int>(
-            value: spoilerLevel,
-            dropdownColor: context.appSurface,
-            underline: const SizedBox(),
-            alignment: Alignment.centerRight,
-            items: spoilerLabels.entries.map((entry) {
-              return DropdownMenuItem<int>(
-                value: entry.key,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    entry.value,
-                    style: const TextStyle(fontSize: 14),
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-              );
-            }).toList(),
-            onChanged: (val) {
-              if (val != null) {
-                ref.read(settingsProvider.notifier).setSpoilerLevel(val);
-              }
-            },
-          ),
-        ],
+    return SettingsDropdownTile<int>(
+      title: 'Spoiler Filter',
+      subtitle: 'Default spoiler level for tags',
+      value: ref.watch(
+        settingsProvider.select((settings) => settings.spoilerLevel),
       ),
+      onChanged: ref.read(settingsProvider.notifier).setSpoilerLevel,
+      items: [
+        for (final entry in labels.entries)
+          DropdownMenuItem(
+            value: entry.key,
+            child: Text(entry.value, style: const TextStyle(fontSize: 14)),
+          ),
+      ],
     );
   }
 }

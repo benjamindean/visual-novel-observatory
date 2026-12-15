@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/adaptive_row.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../core/widgets/app_confirmation_dialog.dart';
@@ -77,89 +78,86 @@ class VndbProfileCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 20),
-          Row(
+          AdaptiveRow(
+            spacing: 12,
+            minItemWidth: 9 * MediaQuery.textScalerOf(context).scale(14),
             children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.appAccentTeal,
-                    foregroundColor: context.colorScheme.onPrimary,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.appAccentTeal,
+                  foregroundColor: context.colorScheme.onPrimary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
                   ),
-                  onPressed: isSyncing
-                      ? null
-                      : () async {
-                          try {
-                            await ref
-                                .read(userUlistProvider.notifier)
-                                .syncUserListAndData();
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                onPressed: isSyncing
+                    ? null
+                    : () async {
+                        try {
+                          await ref
+                              .read(userUlistProvider.notifier)
+                              .syncUserListAndData();
 
-                            if (context.mounted) {
-                              showAppToast(
-                                context,
-                                'Data synced successfully!',
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              showAppToast(
-                                context,
-                                'Failed to sync: ${cleanErrorMessage(e)}',
-                                isError: true,
-                              );
-                            }
+                          if (context.mounted) {
+                            showAppToast(
+                              context,
+                              'Data synced successfully!',
+                            );
                           }
-                        },
-                  icon: isSyncing
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              context.colorScheme.onPrimary,
-                            ),
+                        } catch (e) {
+                          if (context.mounted) {
+                            showAppToast(
+                              context,
+                              'Failed to sync: ${cleanErrorMessage(e)}',
+                              isError: true,
+                            );
+                          }
+                        }
+                      },
+                icon: isSyncing
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            context.colorScheme.onPrimary,
                           ),
-                        )
-                      : Icon(
-                          Icons.sync_rounded,
-                          size: 18,
-                          color: context.colorScheme.onPrimary,
                         ),
-                  label: const Text(
-                    'Sync Data',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                      )
+                    : Icon(
+                        Icons.sync_rounded,
+                        size: 18,
+                        color: context.colorScheme.onPrimary,
+                      ),
+                label: const Text(
+                  'Sync Data',
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.colorScheme.error,
-                    foregroundColor: context.colorScheme.onError,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.colorScheme.error,
+                  foregroundColor: context.colorScheme.onError,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
                   ),
-                  onPressed: () {
-                    _showDisconnectConfirmation(context, ref);
-                  },
-                  icon: Icon(
-                    Icons.logout_rounded,
-                    size: 18,
-                    color: context.colorScheme.onError,
-                  ),
-                  label: const Text(
-                    'Disconnect',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                onPressed: () {
+                  _showDisconnectConfirmation(context, ref);
+                },
+                icon: Icon(
+                  Icons.logout_rounded,
+                  size: 18,
+                  color: context.colorScheme.onError,
+                ),
+                label: const Text(
+                  'Disconnect',
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
             ],

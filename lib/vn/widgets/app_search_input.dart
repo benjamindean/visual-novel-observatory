@@ -87,9 +87,7 @@ class _AppSearchInputState extends State<AppSearchInput> {
         cursorColor: colorScheme.primary,
         decoration: InputDecoration(
           hintText: widget.hintText,
-          hintStyle: TextStyle(
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
-          ),
+          hintStyle: TextStyle(color: context.appTextMuted),
           prefixIcon: Icon(Icons.search_rounded, color: colorScheme.primary),
           suffixIcon: _hasText || widget.trailing != null
               ? Row(

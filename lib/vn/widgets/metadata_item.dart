@@ -34,6 +34,7 @@ class MetadataItem extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           label,
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(
             fontWeight: FontWeight.bold,
             letterSpacing: 1,
@@ -47,20 +48,16 @@ class MetadataItem extends StatelessWidget {
             color: valueColor ?? context.appTextPrimary,
             fontWeight: FontWeight.bold,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
 
-    return Expanded(
-      child: tooltipMessage == null
-          ? content
-          : Tooltip(
-              message: tooltipMessage!,
-              triggerMode: TooltipTriggerMode.tap,
-              child: content,
-            ),
-    );
+    return tooltipMessage == null
+        ? content
+        : Tooltip(
+            message: tooltipMessage!,
+            triggerMode: TooltipTriggerMode.tap,
+            child: content,
+          );
   }
 }
