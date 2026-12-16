@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/vndb_client.dart';
@@ -94,8 +96,8 @@ final catalogDirectoryProvider = FutureProvider.autoDispose
       );
     });
 
-final catalogProfileProvider = FutureProvider.autoDispose
-    .family<CatalogEntry?, CatalogProfileId>((ref, target) async {
+final catalogProfileProvider =
+    FutureProvider.family<CatalogEntry?, CatalogProfileId>((ref, target) async {
       final client = ref.watch(publicVndbClientProvider);
       final hideSexualContent = ref.watch(
         settingsProvider.select(
@@ -105,10 +107,13 @@ final catalogProfileProvider = FutureProvider.autoDispose
               settings.blurSexualContent,
         ),
       );
-      final result = await client.getCatalogEntries(
-        target.kind,
-        id: target.id,
-        hideSexualContent: hideSexualContent,
+      final result = await retryOnRevisit(
+        ref,
+        client.getCatalogEntries(
+          target.kind,
+          id: target.id,
+          hideSexualContent: hideSexualContent,
+        ),
       );
 
       return result.entries.firstOrNull;
@@ -153,8 +158,11 @@ final novelCastProvider = FutureProvider.autoDispose
       return characters;
     });
 
-final visibleCharacterAppearancesProvider = FutureProvider.autoDispose
-    .family<List<VnCharacterVn>, (String, String?)>((ref, request) async {
+final visibleCharacterAppearancesProvider =
+    FutureProvider.family<List<VnCharacterVn>, (String, String?)>((
+      ref,
+      request,
+    ) async {
       final (characterId, currentVnId) = request;
       final client = ref.watch(publicVndbClientProvider);
       final settings = ref.watch(
@@ -179,10 +187,12 @@ final visibleCharacterAppearancesProvider = FutureProvider.autoDispose
       }
 
       final visibleIds = settings.disableExplicitContent && ref.mounted
-          ? await client.getSafeNovelIds(appearances.keys.toList())
+          ? await retryOnRevisit(
+              ref,
+              client.getSafeNovelIds(appearances.keys.toList()),
+            )
           : null;
 
-      retainVnResult(ref);
       return [
         for (final appearance in appearances.values)
           if (visibleIds == null || visibleIds.contains(appearance.id))
@@ -190,15 +200,14 @@ final visibleCharacterAppearancesProvider = FutureProvider.autoDispose
       ];
     });
 
-final novelCreditsProvider = FutureProvider.autoDispose
-    .family<VnCredits, String>((ref, vnId) async {
-      final credits = await ref
-          .watch(publicVndbClientProvider)
-          .getCredits(vnId);
+final novelCreditsProvider = FutureProvider.family<VnCredits, String>((
+  ref,
+  vnId,
+) {
+  final client = ref.watch(publicVndbClientProvider);
 
-      retainVnResult(ref);
-      return credits;
-    });
+  return retryOnRevisit(ref, client.getCredits(vnId));
+});
 
 final novelQuotesProvider = FutureProvider.autoDispose
     .family<CatalogPage<VnQuote>, (String, int)>((ref, request) async {
@@ -209,7 +218,13 @@ final novelQuotesProvider = FutureProvider.autoDispose
             request.$2,
           );
 
-      retainVnResult(ref);
+      if (ref.mounted) {
+        final link = ref.keepAlive();
+        final timer = Timer(const Duration(minutes: 15), link.close);
+
+        ref.onDispose(timer.cancel);
+      }
+
       return result;
     });
 

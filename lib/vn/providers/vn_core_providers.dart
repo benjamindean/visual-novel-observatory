@@ -11,16 +11,32 @@ import '../../auth/providers/auth_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/visual_novel.dart';
 
-/// Retain parsed data for repeat visits only after a successful load.
-void retainVnResult(Ref ref) {
-  if (!ref.mounted) {
-    return;
+/// Keep failures visible on the current page and retry on the next visit.
+Future<T> retryOnRevisit<T>(Ref ref, Future<T> request) async {
+  try {
+    return await request;
+  } catch (_) {
+    if (!ref.mounted) {
+      rethrow;
+    }
+
+    void clearIfUnused() {
+      // Riverpod requires invalidation to run outside the lifecycle callback.
+      scheduleMicrotask(() {
+        if (ref.mounted && ref.isPaused) {
+          ref.invalidateSelf(asReload: true);
+        }
+      });
+    }
+
+    ref.onCancel(clearIfUnused);
+
+    if (ref.isPaused) {
+      clearIfUnused();
+    }
+
+    rethrow;
   }
-
-  final link = ref.keepAlive();
-  final timer = Timer(const Duration(minutes: 15), link.close);
-
-  ref.onDispose(timer.cancel);
 }
 
 VndbClient _createVndbClient(

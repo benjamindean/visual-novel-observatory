@@ -11,6 +11,50 @@ import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_detail_
 import '../../helpers/test_harness.dart';
 
 void main() {
+  testWidgets('revisiting a cover reuses its palette on the first frame', (
+    tester,
+  ) async {
+    const vn = VisualNovel(
+      id: 'v1',
+      title: 'Novel',
+      imageUrl: 'https://example.test/cover.png',
+    );
+    var generations = 0;
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWithBuild(
+          (_, _) => SettingsState(useCoverColorScheme: true),
+        ),
+        vnCoverPaletteProvider.overrideWith((_, _) async {
+          generations++;
+          return const VnCoverPalette(
+            primary: Colors.blue,
+            secondary: Colors.teal,
+            tertiary: Colors.orange,
+          );
+        }),
+      ],
+    );
+    const page = VnDetailPaletteTheme(vn: vn, child: Text('Novel'));
+
+    Future<void> show(Widget child) => tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: testMaterialApp(child),
+      ),
+    );
+
+    await show(page);
+    await tester.pumpAndSettle();
+    final themed = Theme.of(tester.element(find.text('Novel'))).colorScheme;
+
+    await show(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await show(page);
+    expect(Theme.of(tester.element(find.text('Novel'))).colorScheme, themed);
+    expect(generations, 1);
+  });
+
   testWidgets('cover palette completion preserves scroll position', (
     tester,
   ) async {

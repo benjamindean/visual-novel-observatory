@@ -3,14 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/vn_character.dart';
 import 'vn_core_providers.dart';
 
-final vnCharacterProvider = FutureProvider.autoDispose
-    .family<VnCharacter, String>((
-      ref,
-      characterId,
-    ) async {
-      final repository = ref.watch(publicVnRepositoryProvider);
-      final character = await repository.getCharacterDetails(characterId);
+final vnCharacterProvider = FutureProvider.family<VnCharacter, String>((
+  ref,
+  characterId,
+) {
+  final repository = ref.watch(publicVnRepositoryProvider);
 
-      retainVnResult(ref);
-      return character;
-    });
+  return retryOnRevisit(ref, repository.getCharacterDetails(characterId));
+});

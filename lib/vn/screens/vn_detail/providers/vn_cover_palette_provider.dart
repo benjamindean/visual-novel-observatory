@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:palette_generator_master/palette_generator_master.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_core_providers.dart';
 import 'package:visual_novel_observatory/vn/utils/image_cache_size.dart';
 
 class VnCoverPalette {
@@ -84,10 +85,12 @@ class VnCoverPalette {
   }
 }
 
-final vnCoverPaletteProvider = FutureProvider.autoDispose
-    .family<VnCoverPalette, String>((ref, imageUrl) async {
-      return _generateCoverPalette(imageUrl);
-    });
+final vnCoverPaletteProvider = FutureProvider.family<VnCoverPalette, String>((
+  ref,
+  imageUrl,
+) {
+  return retryOnRevisit(ref, _generateCoverPalette(imageUrl));
+});
 
 Future<VnCoverPalette> _generateCoverPalette(String imageUrl) async {
   final imageProvider = CachedNetworkImageProvider(

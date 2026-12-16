@@ -143,7 +143,8 @@ void main() {
 
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(minutes: 1));
+    await tester.pump(const Duration(hours: 2));
+    await tester.pumpAndSettle();
     openCharacter(navigator);
     await tester.pump();
     expect(loading, findsNothing);
@@ -170,17 +171,6 @@ void main() {
     expect(find.text('Sequel'), findsNothing);
     expect(find.text('Profile text'), findsOneWidget);
     expect(adapter.requests, hasLength(3));
-
-    navigator.currentState!.pop();
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(minutes: 15));
-    await tester.pumpAndSettle();
-    expect(container.read(vnCharacterProvider('c1').exists), isFalse);
-    expect(container.read(novelCreditsProvider('v1').exists), isFalse);
-    expect(
-      container.read(visibleCharacterAppearancesProvider(('c1', 'v1')).exists),
-      isFalse,
-    );
   });
 
   testWidgets('a cached profile opens before credits and related novels load', (
