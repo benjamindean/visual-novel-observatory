@@ -8,7 +8,9 @@ final vnCharacterProvider = FutureProvider.autoDispose
       ref,
       characterId,
     ) async {
-      final repository = ref.read(publicVnRepositoryProvider);
+      final repository = ref.watch(publicVnRepositoryProvider);
+      final character = await repository.getCharacterDetails(characterId);
 
-      return repository.getCharacterDetails(characterId);
+      retainVnResult(ref);
+      return character;
     });

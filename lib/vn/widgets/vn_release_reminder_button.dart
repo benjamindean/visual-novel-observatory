@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,9 +87,16 @@ class VnReleaseReminderButton extends ConsumerWidget {
           : 'Remind me on release day',
       onPressed: reminder.isLoading
           ? null
-          : reminder.hasError
-          ? () => ref.invalidate(scheduledReleaseRemindersProvider)
-          : () => _toggle(context, ref, date, isScheduled),
+          : () {
+              HapticFeedback.lightImpact();
+
+              if (reminder.hasError) {
+                ref.invalidate(scheduledReleaseRemindersProvider);
+                return;
+              }
+
+              _toggle(context, ref, date, isScheduled);
+            },
       icon: Icon(
         isScheduled
             ? Icons.notifications_active_rounded

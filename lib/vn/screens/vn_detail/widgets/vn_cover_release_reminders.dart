@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,14 +38,17 @@ class VnCoverReleaseReminders extends ConsumerWidget {
               tooltip: 'Release reminders',
               color: Colors.white,
               icon: const Icon(Icons.notifications_none_rounded),
-              onPressed: () => showAppBottomSheet<void>(
-                context,
-                builder: (_) => VnReleasesSheet(
-                  vnId: vnId,
-                  releases: releases,
-                  showReminders: true,
-                ),
-              ),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                showAppBottomSheet<void>(
+                  context,
+                  builder: (_) => VnReleasesSheet(
+                    vnId: vnId,
+                    releases: releases,
+                    showReminders: true,
+                  ),
+                );
+              },
             ),
     );
   }

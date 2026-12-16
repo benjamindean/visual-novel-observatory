@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/vn_character.dart';
 import '../../../models/vn_staff.dart';
 import '../../../providers/vn_character_providers.dart';
+import '../../../providers/vndb_discovery_providers.dart';
 import '../../../widgets/detail_section_status.dart';
 import '../../../widgets/return_to_vn_button.dart';
 import '../../../widgets/vn_retained_section.dart';
@@ -33,10 +34,19 @@ class CharacterDetailContent extends ConsumerStatefulWidget {
 class CharacterDetailContentState
     extends ConsumerState<CharacterDetailContent> {
   Animation<double>? _transition;
-  bool _entered = true;
+  bool _deferRelated = false;
 
-  // Fetch the profile immediately, but keep secondary requests and lists out
-  // of the route animation, even when the profile is already cached.
+  // Checking existence avoids starting new requests during the route animation.
+  bool get _hasCachedSections {
+    final vnId = widget.vnId;
+    final appearances = visibleCharacterAppearancesProvider(
+      (widget.preview.id, vnId),
+    );
+
+    return ref.read(appearances.exists) &&
+        (vnId == null || ref.read(novelCreditsProvider(vnId).exists));
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -50,12 +60,13 @@ class CharacterDetailContentState
     _transition?.removeStatusListener(_onStatus);
     _transition = animation;
     // Flutter reports a completed animation during the offstage hero layout.
-    _entered =
-        route == null ||
-        animation == null ||
-        (!route.offstage && animation.isCompleted);
+    _deferRelated =
+        route != null &&
+        animation != null &&
+        (route.offstage || !animation.isCompleted) &&
+        !_hasCachedSections;
 
-    if (!_entered) {
+    if (_deferRelated) {
       animation?.addStatusListener(_onStatus);
     }
   }
@@ -63,7 +74,7 @@ class CharacterDetailContentState
   void _onStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       _transition?.removeStatusListener(_onStatus);
-      setState(() => _entered = true);
+      setState(() => _deferRelated = false);
     }
   }
 
@@ -79,7 +90,7 @@ class CharacterDetailContentState
     final details = ref.watch(provider);
     final character = details.value ?? widget.preview;
     final description = character.description?.trim() ?? '';
-    final showRelated = _entered && details.hasValue;
+    final showRelated = !_deferRelated && details.hasValue;
 
     final sections = SliverMainAxisGroup(
       slivers: [

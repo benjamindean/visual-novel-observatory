@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/vndb_client.dart';
@@ -8,6 +10,18 @@ import '../repository/vn_repository.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/visual_novel.dart';
+
+/// Retain parsed data for repeat visits only after a successful load.
+void retainVnResult(Ref ref) {
+  if (!ref.mounted) {
+    return;
+  }
+
+  final link = ref.keepAlive();
+  final timer = Timer(const Duration(minutes: 15), link.close);
+
+  ref.onDispose(timer.cancel);
+}
 
 VndbClient _createVndbClient(
   Ref ref, {

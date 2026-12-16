@@ -1,24 +1,29 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/core/api/vndb_client.dart';
 import 'package:visual_novel_observatory/core/navigation/router.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/vn_character.dart';
 import 'package:visual_novel_observatory/vn/models/vn_voice_actor.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_character_providers.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_core_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_character/character_screen.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_character/widgets/character_profile_portrait.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_gallery/vn_gallery_screen.dart';
 import 'package:visual_novel_observatory/vn/utils/image_cache_size.dart';
 import 'package:visual_novel_observatory/vn/widgets/character_portrait.dart';
+
+import '../../core/api/vndb_client_test.dart' show RecordingHttpClientAdapter;
 
 const _portraitUrl = 'https://example.test/portrait.png';
 
@@ -62,6 +67,122 @@ void main() {
     vns: [VnCharacterVn(id: 'v1', role: 'main')],
   );
 
+  void openCharacter(GlobalKey<NavigatorState> navigator) {
+    navigator.currentState!.push<void>(
+      MaterialPageRoute(
+        builder: (_) => const CharacterScreen(
+          association: VnVoiceActorAssociation(character: preview),
+          vnId: 'v1',
+        ),
+      ),
+    );
+  }
+
+  testWidgets('reopening a character reuses the loaded profile and sections', (
+    tester,
+  ) async {
+    final adapter = RecordingHttpClientAdapter();
+    final client = VndbClient(dio: Dio()..httpClientAdapter = adapter);
+    final navigator = GlobalKey<NavigatorState>();
+
+    addTearDown(client.close);
+    adapter.enqueueJson({
+      'results': [
+        {
+          'id': 'c1',
+          'name': 'Sample',
+          'description': 'Profile text',
+          'vns': [
+            {'id': 'v2', 'title': 'Sequel', 'spoiler': 1},
+          ],
+        },
+      ],
+    });
+    adapter.enqueueJson({
+      'results': [
+        {
+          'id': 'v1',
+          'va': [
+            {
+              'character': {'id': 'c1', 'name': 'Sample'},
+              'staff': {'id': 's1', 'name': 'Actor'},
+            },
+          ],
+        },
+      ],
+    });
+    adapter.enqueueJson({
+      'results': [
+        {'id': 'v2'},
+      ],
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWithBuild(
+            (_, _) => SettingsState(spoilerLevel: 1),
+          ),
+          publicVndbClientProvider.overrideWithValue(client),
+        ],
+        child: MaterialApp(
+          navigatorKey: navigator,
+          home: const SizedBox.shrink(),
+        ),
+      ),
+    );
+
+    openCharacter(navigator);
+    await tester.pump();
+    final loading = find.text('Loading character', skipOffstage: false);
+
+    expect(loading, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Profile text'), findsOneWidget);
+    expect(find.text('Actor'), findsOneWidget);
+    expect(find.text('Sequel'), findsOneWidget);
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 1));
+    openCharacter(navigator);
+    await tester.pump();
+    expect(loading, findsNothing);
+    for (final text in ['Profile text', 'Actor', 'Sequel']) {
+      expect(find.text(text, skipOffstage: false), findsOneWidget);
+    }
+    await tester.pumpAndSettle();
+    expect(adapter.requests, hasLength(3));
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      navigator.currentContext!,
+      listen: false,
+    );
+    final settings = container.read(settingsProvider.notifier);
+
+    settings.state = settings.state.copyWith(spoilerLevel: 0);
+    await tester.pumpAndSettle();
+    openCharacter(navigator);
+    await tester.pump();
+    expect(find.text('Sequel', skipOffstage: false), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Sequel'), findsNothing);
+    expect(find.text('Profile text'), findsOneWidget);
+    expect(adapter.requests, hasLength(3));
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 15));
+    await tester.pumpAndSettle();
+    expect(container.read(vnCharacterProvider('c1').exists), isFalse);
+    expect(container.read(novelCreditsProvider('v1').exists), isFalse);
+    expect(
+      container.read(visibleCharacterAppearancesProvider(('c1', 'v1')).exists),
+      isFalse,
+    );
+  });
+
   testWidgets('a cached profile opens before credits and related novels load', (
     tester,
   ) async {
@@ -95,14 +216,7 @@ void main() {
       ),
     );
 
-    navigator.currentState!.push<void>(
-      MaterialPageRoute(
-        builder: (_) => const CharacterScreen(
-          association: VnVoiceActorAssociation(character: preview),
-          vnId: 'v1',
-        ),
-      ),
-    );
+    openCharacter(navigator);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     expect(find.text('Profile text'), findsOneWidget);

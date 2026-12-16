@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/vndb_client.dart';
@@ -180,22 +178,26 @@ final visibleCharacterAppearancesProvider = FutureProvider.autoDispose
         }
       }
 
-      if (!settings.disableExplicitContent || !ref.mounted) {
-        return appearances.values.toList();
-      }
+      final visibleIds = settings.disableExplicitContent && ref.mounted
+          ? await client.getSafeNovelIds(appearances.keys.toList())
+          : null;
 
-      final visibleIds = await client.getSafeNovelIds(
-        appearances.keys.toList(),
-      );
-
-      return appearances.values
-          .where((appearance) => visibleIds.contains(appearance.id))
-          .toList();
+      retainVnResult(ref);
+      return [
+        for (final appearance in appearances.values)
+          if (visibleIds == null || visibleIds.contains(appearance.id))
+            appearance,
+      ];
     });
 
 final novelCreditsProvider = FutureProvider.autoDispose
-    .family<VnCredits, String>((ref, vnId) {
-      return ref.watch(publicVndbClientProvider).getCredits(vnId);
+    .family<VnCredits, String>((ref, vnId) async {
+      final credits = await ref
+          .watch(publicVndbClientProvider)
+          .getCredits(vnId);
+
+      retainVnResult(ref);
+      return credits;
     });
 
 final novelQuotesProvider = FutureProvider.autoDispose
@@ -207,13 +209,7 @@ final novelQuotesProvider = FutureProvider.autoDispose
             request.$2,
           );
 
-      if (ref.mounted) {
-        final link = ref.keepAlive();
-        final timer = Timer(const Duration(minutes: 15), link.close);
-
-        ref.onDispose(timer.cancel);
-      }
-
+      retainVnResult(ref);
       return result;
     });
 
