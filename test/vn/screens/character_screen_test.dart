@@ -1,0 +1,208 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
+import 'package:visual_novel_observatory/vn/models/vn_character.dart';
+import 'package:visual_novel_observatory/vn/models/vn_voice_actor.dart';
+import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_character_providers.dart';
+import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_character/character_screen.dart';
+import 'package:visual_novel_observatory/vn/utils/image_cache_size.dart';
+import 'package:visual_novel_observatory/vn/widgets/character_portrait.dart';
+
+void main() {
+  const preview = VnCharacter(
+    id: 'c1',
+    name: 'Sample',
+    original: 'Original name',
+    vns: [VnCharacterVn(id: 'v1', role: 'main')],
+  );
+
+  testWidgets('a cached profile opens before credits and related novels load', (
+    tester,
+  ) async {
+    final requests = <String>[];
+    final navigator = GlobalKey<NavigatorState>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWithBuild((_, _) => SettingsState()),
+          vnCharacterProvider.overrideWith((_, id) {
+            requests.add(id);
+            return preview.copyWith(description: 'Profile text');
+          }),
+          novelCreditsProvider.overrideWith((_, id) {
+            requests.add(id);
+            return const VnCredits();
+          }),
+          visibleCharacterAppearancesProvider.overrideWith((_, _) {
+            requests.add('appearances');
+            return [
+              for (var i = 1; i <= 100; i++)
+                VnCharacterVn(id: 'v${i + 1}', title: 'Novel $i'),
+            ];
+          }),
+        ],
+        child: MaterialApp(
+          navigatorKey: navigator,
+          home: const SizedBox.shrink(),
+        ),
+      ),
+    );
+
+    navigator.currentState!.push<void>(
+      MaterialPageRoute(
+        builder: (_) => const CharacterScreen(
+          association: VnVoiceActorAssociation(character: preview),
+          vnId: 'v1',
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.text('Profile text'), findsOneWidget);
+    expect(requests, ['c1']);
+
+    await tester.pumpAndSettle();
+    expect(requests, unorderedEquals(['c1', 'v1', 'appearances']));
+    expect(find.text('Novel 1'), findsOneWidget);
+    expect(find.text('Novel 100'), findsNothing);
+
+    await tester.tap(find.text('Novel 1'));
+    await tester.pumpAndSettle();
+    expect(requests.last, 'v2');
+    expect(find.text('Open visual novel'), findsOneWidget);
+
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.text('Novel 100'), findsOneWidget);
+    expect(find.text('Novel 1'), findsNothing);
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(find.text('Open visual novel'), findsOneWidget);
+    expect(requests.where((request) => request == 'v1'), hasLength(1));
+  });
+
+  testWidgets(
+    'the protected portrait stays in place through loading and retry',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.reset);
+      const url = 'https://example.test/portrait.png';
+      const provider = CachedNetworkImageProvider(
+        url,
+        maxHeight: coverImageMaxHeightDiskCache,
+        maxWidth: coverImageMaxWidthDiskCache,
+      );
+      final key =
+          await ResizeImage(
+            provider,
+            width: thumbnailCacheWidth(
+              CharacterPortrait.profileWidth,
+              tester.view.devicePixelRatio,
+            ),
+          ).obtainKey(
+            ImageConfiguration.empty,
+          );
+      final image = await tester.runAsync(() => createTestImage(cache: false));
+      imageCache.putIfAbsent(
+        key,
+        () => OneFrameImageStreamCompleter(
+          SynchronousFuture(ImageInfo(image: image!)),
+        ),
+      );
+      addTearDown(() => imageCache.evict(key));
+
+      final character = preview.copyWith(imageUrl: url, imageSexual: 1);
+      final first = Completer<VnCharacter>();
+      var calls = 0;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            settingsProvider.overrideWithBuild((_, _) => SettingsState()),
+            vnCharacterProvider.overrideWith((_, _) {
+              calls++;
+
+              if (calls == 1) {
+                return first.future;
+              }
+
+              return character.copyWith(
+                gender: ['f'],
+                birthday: [9, 12],
+                bloodType: 'o',
+                height: 162,
+                weight: 55,
+                traits: [
+                  const VnCharacterTrait(id: 'i1', name: 'Hidden', spoiler: 1),
+                  const VnCharacterTrait(
+                    id: 'i2',
+                    name: 'Sensitive',
+                    spoiler: 0,
+                    sexual: true,
+                  ),
+                ],
+              );
+            }),
+            visibleCharacterAppearancesProvider.overrideWith(
+              (_, _) => const [],
+            ),
+            novelCreditsProvider.overrideWith((_, _) => const VnCredits()),
+          ],
+          child: MaterialApp(
+            home: CharacterScreen(
+              association: VnVoiceActorAssociation(character: character),
+              vnId: 'v1',
+            ),
+          ),
+        ),
+      );
+
+      final portrait = find.byType(CharacterPortrait);
+      final bounds = tester.getRect(portrait);
+      expect(
+        bounds.right,
+        lessThan(tester.getTopLeft(find.text('Original name')).dx),
+      );
+      expect(find.text('Main character'), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off_rounded), findsOneWidget);
+      expect(find.text('Loading character'), findsOneWidget);
+      await tester.tap(portrait);
+      expect(tester.takeException(), isNull);
+
+      first.completeError(Exception('Offline'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load character.'), findsOneWidget);
+      expect(tester.getRect(portrait), bounds);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      expect(tester.getRect(portrait), bounds);
+      expect(find.text('September 12'), findsOneWidget);
+      expect(find.text('Traits'), findsNothing);
+      expect(find.byIcon(Icons.visibility_off_rounded), findsOneWidget);
+
+      tester.view.physicalSize = const Size(320, 740);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('September 12')).dy,
+        greaterThan(bounds.bottom),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

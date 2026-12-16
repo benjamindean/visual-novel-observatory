@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Preserves a visited section's state when a lazy list scrolls past it.
 class VnRetainedSection extends StatefulWidget {
   const VnRetainedSection({super.key, required this.child});
 

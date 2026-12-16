@@ -11,6 +11,7 @@ import '../../../widgets/platforms_section.dart';
 import '../../../widgets/screenshots_section.dart';
 import '../../../widgets/synopsis_section.dart';
 import '../../../widgets/tags_section.dart';
+import '../../../widgets/vn_retained_section.dart';
 import '../../../widgets/vndb_source_note.dart';
 import 'vn_cast_section.dart';
 import 'vn_detail_actions.dart';
@@ -19,7 +20,6 @@ import 'vn_detail_status_notice.dart';
 import 'vn_quotes_section.dart';
 import 'vn_relations_section.dart';
 import 'vn_releases_section.dart';
-import 'vn_retained_section.dart';
 import 'vn_staff_credits_link.dart';
 
 class VnDetailScaffold extends StatelessWidget {

@@ -1,108 +1,150 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../settings/providers/settings_provider.dart';
 import '../../../models/vn_character.dart';
 import '../../../models/vn_staff.dart';
-import '../../../utils/vndb_content_sensitivity.dart';
+import '../../../providers/vn_character_providers.dart';
+import '../../../widgets/detail_section_status.dart';
 import '../../../widgets/return_to_vn_button.dart';
+import '../../../widgets/vn_retained_section.dart';
 import 'character_about_section.dart';
 import 'character_appearances.dart';
-import 'character_fact.dart';
-import 'character_fact_grid.dart';
 import 'character_header_section.dart';
 import 'character_traits_section.dart';
 import 'character_voice_actors.dart';
 
-class CharacterDetailContent extends ConsumerWidget {
+class CharacterDetailContent extends ConsumerStatefulWidget {
   const CharacterDetailContent({
     super.key,
-    required this.character,
+    required this.preview,
     required this.staff,
     required this.vnId,
   });
 
-  final VnCharacter character;
+  final VnCharacter preview;
   final VnStaff? staff;
   final String? vnId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(
-      settingsProvider.select(
-        (settings) => (
-          blurSexual: settings.blurSexualContent,
-          blurViolent: settings.blurViolentContent,
-          spoilerLevel: settings.spoilerLevel,
-        ),
-      ),
-    );
-    final shouldBlur = shouldBlurVndbContent(
-      sexual: character.imageSexual,
-      violence: character.imageViolence,
-      blurSexualContent: settings.blurSexual,
-      blurViolentContent: settings.blurViolent,
-    );
-    final appearance = character.vns
-        .where(
-          (entry) =>
-              entry.id == vnId && (entry.spoiler ?? 0) <= settings.spoilerLevel,
-        )
-        .firstOrNull;
-    final role = appearance?.role;
-    final facts = CharacterFact.fromCharacter(
-      character: character,
-      staff: staff,
-    );
-    final traits = character.traits
-        .where(
-          (trait) =>
-              trait.spoiler <= settings.spoilerLevel &&
-              (!settings.blurSexual || !trait.sexual),
-        )
-        .toList();
-    final description = character.description?.trim() ?? '';
-    final hasHeader =
-        character.imageUrl != null ||
-        role != null ||
-        (character.original?.isNotEmpty == true &&
-            character.original != character.name);
+  ConsumerState<CharacterDetailContent> createState() =>
+      CharacterDetailContentState();
+}
 
-    // Keep expanded sections mounted as they move outside the viewport.
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        8,
-        20,
-        ReturnToVnButton.contentPaddingOf(context),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (hasHeader)
+class CharacterDetailContentState
+    extends ConsumerState<CharacterDetailContent> {
+  Animation<double>? _transition;
+  bool _entered = true;
+
+  // Fetch the profile immediately, but keep secondary requests and lists out
+  // of the route animation, even when the profile is already cached.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    final animation = route?.animation;
+
+    if (animation == _transition) {
+      return;
+    }
+
+    _transition?.removeStatusListener(_onStatus);
+    _transition = animation;
+    // Flutter reports a completed animation during the offstage hero layout.
+    _entered =
+        route == null ||
+        animation == null ||
+        (!route.offstage && animation.isCompleted);
+
+    if (!_entered) {
+      animation?.addStatusListener(_onStatus);
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _transition?.removeStatusListener(_onStatus);
+      setState(() => _entered = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _transition?.removeStatusListener(_onStatus);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = vnCharacterProvider(widget.preview.id);
+    final details = ref.watch(provider);
+    final character = details.value ?? widget.preview;
+    final description = character.description?.trim() ?? '';
+    final showRelated = _entered && details.hasValue;
+
+    final sections = SliverMainAxisGroup(
+      slivers: [
+        SliverList.list(
+          children: [
             CharacterHeaderSection(
               character: character,
-              role: role == null ? null : VnCharacterVn.roleLabel(role),
-              shouldBlur: shouldBlur,
+              vnId: widget.vnId,
+              staff: widget.staff,
             ),
-          if (facts.isNotEmpty) ...[
-            if (hasHeader) const SizedBox(height: 24),
-            CharacterFactGrid(facts: facts),
+            if (!details.hasValue)
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: details.hasError && !details.isLoading
+                    ? DetailSectionStatus.error(
+                        message: 'Could not load character.',
+                        onRetry: () => ref.invalidate(provider),
+                      )
+                    : const DetailSectionStatus.loading(
+                        message: 'Loading character',
+                      ),
+              )
+            else if (description.isNotEmpty)
+              VnRetainedSection(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: CharacterAboutSection(description: description),
+                ),
+              ),
+            if (showRelated) ...[
+              if (widget.vnId case final String id)
+                VnRetainedSection(
+                  child: CharacterVoiceActors(
+                    vnId: id,
+                    characterId: character.id,
+                  ),
+                ),
+              if (character.traits.isNotEmpty)
+                VnRetainedSection(
+                  child: CharacterTraitsSection(traits: character.traits),
+                ),
+            ],
           ],
-          if (description.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            CharacterAboutSection(description: description),
-          ],
-          if (vnId case final String id)
-            CharacterVoiceActors(vnId: id, characterId: character.id),
-          if (traits.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            CharacterTraitsSection(traits: traits),
-          ],
-          CharacterAppearances(characterId: character.id, currentVnId: vnId),
-        ],
-      ),
+        ),
+        if (showRelated)
+          CharacterAppearances(
+            characterId: character.id,
+            currentVnId: widget.vnId,
+          ),
+      ],
+    );
+
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            ReturnToVnButton.contentPaddingOf(context),
+          ),
+          sliver: sections,
+        ),
+      ],
     );
   }
 }

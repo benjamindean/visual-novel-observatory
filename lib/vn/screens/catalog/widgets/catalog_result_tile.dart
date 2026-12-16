@@ -70,6 +70,9 @@ class CatalogResultTile extends ConsumerWidget {
                   id: entry.id,
                   name: entry.name,
                   original: entry.original,
+                  imageUrl: entry.imageUrl,
+                  imageSexual: entry.imageSexual,
+                  imageViolence: entry.imageViolence,
                 ),
               ),
             );

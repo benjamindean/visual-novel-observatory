@@ -11,30 +11,62 @@ class CharacterFactGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = BorderSide(color: context.theme.dividerColor);
+    if (facts.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        border: Border(top: border, bottom: border),
+        color: context.appSurface,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          const gap = 12.0;
-          final fontScale = MediaQuery.textScalerOf(context).scale(13) / 13;
-          final halfWidth = (constraints.maxWidth - gap) / 2;
-          final width = halfWidth >= 126 * fontScale
-              ? halfWidth
-              : constraints.maxWidth;
+          final minWidth = 8 * MediaQuery.textScalerOf(context).scale(12);
+          final maxColumns = (constraints.maxWidth / minWidth).floor().clamp(
+            1,
+            3,
+          );
+          final rows = (facts.length / maxColumns).ceil();
+          final columns = (facts.length / rows).ceil();
+
+          if (columns == 1) {
+            return Column(
+              spacing: 12,
+              children: [
+                for (final fact in facts) CharacterFactTile(fact: fact),
+              ],
+            );
+          }
 
           return Wrap(
-            spacing: gap,
+            alignment: WrapAlignment.center,
             runSpacing: 12,
             children: [
               for (final fact in facts)
                 SizedBox(
-                  width: width,
-                  child: CharacterFactTile(fact: fact),
+                  width: constraints.maxWidth / columns,
+                  child: Column(
+                    spacing: 2,
+                    children: [
+                      Text(
+                        fact.label,
+                        textAlign: TextAlign.center,
+                        style: context.theme.textTheme.labelSmall?.copyWith(
+                          color: context.appTextSecondary,
+                        ),
+                      ),
+                      Text(
+                        fact.value,
+                        textAlign: TextAlign.center,
+                        style: context.theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           );
