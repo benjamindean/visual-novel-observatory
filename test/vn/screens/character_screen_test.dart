@@ -4,7 +4,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:visual_novel_observatory/core/navigation/router.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/vn_character.dart';
 import 'package:visual_novel_observatory/vn/models/vn_voice_actor.dart';
@@ -12,8 +15,44 @@ import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_character_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
 import 'package:visual_novel_observatory/vn/screens/vn_character/character_screen.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_character/widgets/character_profile_portrait.dart';
+import 'package:visual_novel_observatory/vn/screens/vn_gallery/vn_gallery_screen.dart';
 import 'package:visual_novel_observatory/vn/utils/image_cache_size.dart';
 import 'package:visual_novel_observatory/vn/widgets/character_portrait.dart';
+
+const _portraitUrl = 'https://example.test/portrait.png';
+
+Future<void> _cachePortrait(
+  WidgetTester tester, {
+  bool thumbnail = true,
+}) async {
+  final imageProvider = ResizeImage.resizeIfNeeded(
+    thumbnail
+        ? thumbnailCacheWidth(
+            CharacterPortrait.profileWidth,
+            tester.view.devicePixelRatio,
+          )
+        : null,
+    null,
+    CachedNetworkImageProvider(
+      _portraitUrl,
+      maxHeight: thumbnail ? coverImageMaxHeightDiskCache : null,
+      maxWidth: thumbnail ? coverImageMaxWidthDiskCache : null,
+    ),
+  );
+  final key = await imageProvider.obtainKey(ImageConfiguration.empty);
+  final image = await tester.runAsync(
+    () => createTestImage(width: 240, height: 400, cache: false),
+  );
+
+  imageCache.putIfAbsent(
+    key,
+    () => OneFrameImageStreamCompleter(
+      SynchronousFuture(ImageInfo(image: image!)),
+    ),
+  );
+  addTearDown(() => imageCache.evict(key));
+}
 
 void main() {
   const preview = VnCharacter(
@@ -92,38 +131,83 @@ void main() {
     expect(requests.where((request) => request == 'v1'), hasLength(1));
   });
 
+  for (final dims in [
+    null,
+    const [240, 400],
+  ]) {
+    testWidgets('gallery shows the full portrait with dimensions $dims', (
+      tester,
+    ) async {
+      GoogleFonts.config.allowRuntimeFetching = false;
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await _cachePortrait(tester);
+      await _cachePortrait(tester, thumbnail: false);
+
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => Scaffold(
+              body: CharacterProfilePortrait(
+                character: preview.copyWith(
+                  imageUrl: _portraitUrl,
+                  imageDims: dims,
+                ),
+              ),
+            ),
+          ),
+          for (final route
+              in goRouter.configuration.routes.whereType<GoRoute>())
+            if (route.path == '/gallery') route,
+        ],
+      );
+
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingsProvider.overrideWithBuild((_, _) => SettingsState()),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CharacterPortrait));
+      await tester.pumpAndSettle();
+
+      final portrait = find.descendant(
+        of: find.byType(VnGalleryScreen),
+        matching: find.byType(RawImage),
+      );
+      final image = tester.widget<RawImage>(portrait);
+      final bounds = tester.getRect(portrait);
+      final fitted = applyBoxFit(
+        image.fit!,
+        const Size(240, 400),
+        bounds.size,
+      );
+
+      expect(fitted.source, const Size(240, 400));
+      expect(fitted.destination, const Size(360, 600));
+      if (dims != null) {
+        expect(bounds.size, fitted.destination);
+      }
+    });
+  }
+
   testWidgets(
     'the protected portrait stays in place through loading and retry',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 800);
       addTearDown(tester.view.reset);
-      const url = 'https://example.test/portrait.png';
-      const provider = CachedNetworkImageProvider(
-        url,
-        maxHeight: coverImageMaxHeightDiskCache,
-        maxWidth: coverImageMaxWidthDiskCache,
-      );
-      final key =
-          await ResizeImage(
-            provider,
-            width: thumbnailCacheWidth(
-              CharacterPortrait.profileWidth,
-              tester.view.devicePixelRatio,
-            ),
-          ).obtainKey(
-            ImageConfiguration.empty,
-          );
-      final image = await tester.runAsync(() => createTestImage(cache: false));
-      imageCache.putIfAbsent(
-        key,
-        () => OneFrameImageStreamCompleter(
-          SynchronousFuture(ImageInfo(image: image!)),
-        ),
-      );
-      addTearDown(() => imageCache.evict(key));
+      await _cachePortrait(tester);
 
-      final character = preview.copyWith(imageUrl: url, imageSexual: 1);
+      final character = preview.copyWith(
+        imageUrl: _portraitUrl,
+        imageSexual: 1,
+      );
       final first = Completer<VnCharacter>();
       var calls = 0;
 

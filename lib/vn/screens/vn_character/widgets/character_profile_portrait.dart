@@ -55,6 +55,7 @@ class CharacterProfilePortrait extends ConsumerWidget {
         'screenshots': [
           VnScreenshot(
             url: imageUrl,
+            dims: character.imageDims ?? const [],
             sexual: character.imageSexual,
             violence: character.imageViolence,
           ),

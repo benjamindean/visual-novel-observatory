@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +12,15 @@ import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_detail_
 import '../../helpers/test_harness.dart';
 
 void main() {
-  testWidgets('cover bell is opposite Back and lists upcoming reminders', (
+  testWidgets('cover bell is opposite Back and shows full edition names', (
     tester,
   ) async {
+    const title = 'Northern Lights – The Winter Chronicle';
+    const regular = '$title – Regular Edition';
+    const limited = '$title – Limited Edition';
+
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -22,12 +29,8 @@ void main() {
           ),
           vnUpcomingReleasesProvider.overrideWith(
             (ref, id) async => const [
-              VnRelease(id: 'r1', title: 'PC release', released: '2099-01-02'),
-              VnRelease(
-                id: 'r2',
-                title: 'Switch release',
-                released: '2099-02-02',
-              ),
+              VnRelease(id: 'r1', title: regular, released: '2099-01-02'),
+              VnRelease(id: 'r2', title: limited, released: '2099-01-02'),
             ],
           ),
           releaseReminderProvider.overrideWith2(UnscheduledReminder.new),
@@ -55,9 +58,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Release reminders'), findsOneWidget);
-    expect(find.text('PC release'), findsOneWidget);
-    expect(find.text('Switch release'), findsOneWidget);
-    expect(find.byTooltip('Remind me on release day'), findsNWidgets(2));
+    for (final edition in [regular, limited]) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text(edition),
+      );
+
+      expect(paragraph.didExceedMaxLines, isFalse);
+    }
+    expect(
+      find.byTooltip('Remind me on release day').hitTestable(),
+      findsNWidgets(2),
+    );
   });
 }
 

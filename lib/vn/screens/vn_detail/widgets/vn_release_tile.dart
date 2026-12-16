@@ -54,8 +54,6 @@ class VnReleaseTile extends StatelessWidget {
                           color: context.appTextPrimary,
                           fontWeight: FontWeight.w700,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
