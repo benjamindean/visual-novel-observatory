@@ -105,6 +105,30 @@ void main() {
     expect(notifier.writes, isEmpty);
   });
 
+  testWidgets('tapping the default score saves 8.0 on an unrated novel', (
+    tester,
+  ) async {
+    final notifier = await openVoteSheet(tester);
+    final save = find.widgetWithText(ElevatedButton, 'Save Vote');
+    final slider = find.byType(Slider);
+    final bounds = tester.getRect(slider);
+    // The Material slider reserves 24 pixels at each end of its track.
+    final track = bounds.deflate(24);
+    final thumb = track.centerLeft + Offset(track.width * 7 / 9, 0);
+
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    await tester.tapAt(thumb);
+    await tester.pumpAndSettle();
+    expect(find.text('8.0 / 10'), findsOneWidget);
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNotNull);
+    expect(notifier.writes, isEmpty);
+
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(notifier.writes, [80]);
+    expect(find.byType(VnDetailVoteSheet), findsNothing);
+  });
+
   testWidgets('an unchanged rating can still be cleared', (tester) async {
     final notifier = await openVoteSheet(tester, vote: 85);
 

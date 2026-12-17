@@ -56,6 +56,17 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
 
   bool _saving = false;
 
+  void _selectVote(double value) {
+    final vote = (value * 10).round();
+
+    if (_selectedVote == vote) {
+      return;
+    }
+
+    HapticFeedback.selectionClick();
+    setState(() => _selectedVote = vote);
+  }
+
   Future<void> _saveVote(int? vote) async {
     HapticFeedback.lightImpact();
     setState(() => _saving = true);
@@ -153,15 +164,11 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
                 divisions: 90,
                 activeColor: context.appAccentTeal,
                 inactiveColor: context.appSurface,
-                onChanged: isBusy
+                onChanged: isBusy ? null : _selectVote,
+                // Tapping the initial score without moving skips onChanged.
+                onChangeEnd: isBusy || originalVote != null
                     ? null
-                    : (val) {
-                        HapticFeedback.selectionClick();
-
-                        setState(() {
-                          _selectedVote = (val * 10).round();
-                        });
-                      },
+                    : _selectVote,
               ),
             ),
             const SizedBox(height: 24.0),
