@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/visual_novel.dart';
+import '../../providers/title_preference_provider.dart';
 import '../../providers/vn_providers.dart';
 import '../../../theme/app_theme.dart';
 import '../../widgets/detail_section_status.dart';
@@ -46,7 +47,7 @@ class VnDetailScreen extends ConsumerWidget {
         error: (error, stack) => Scaffold(
           backgroundColor: context.appBackground,
           appBar: AppBar(
-            title: Text(vn.title),
+            title: Text(ref.watch(titlePreferenceProvider).forNovel(vn)),
             backgroundColor: context.appBackground,
             elevation: 0,
             leading: const AppBackButton(),

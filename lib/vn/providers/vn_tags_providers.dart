@@ -5,6 +5,7 @@ import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/app_storage.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../models/vn_tag.dart';
 import 'vn_core_providers.dart';
 import '../../core/utils/error_utils.dart';
@@ -171,3 +172,26 @@ class LocalTagsNotifier extends Notifier<LocalTagsState> {
 final localTagsProvider = NotifierProvider<LocalTagsNotifier, LocalTagsState>(
   LocalTagsNotifier.new,
 );
+
+final matchingTagsProvider = Provider.autoDispose.family<List<VnTag>, String>((
+  ref,
+  query,
+) {
+  final tags = ref.watch(localTagsProvider.select((state) => state.tags));
+  final hideSexualContent = ref.watch(
+    settingsProvider.select((settings) => settings.blurSexualContent),
+  );
+  final term = query.toLowerCase();
+
+  return tags
+      .where((tag) {
+        if (hideSexualContent && tag.category == 'ero') {
+          return false;
+        }
+
+        return term.isEmpty ||
+            tag.name.toLowerCase().contains(term) ||
+            tag.id.toLowerCase().contains(term);
+      })
+      .toList(growable: false);
+});

@@ -2,18 +2,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/visual_novel.dart';
+import '../providers/title_preference_provider.dart';
 import '../utils/vndb_content_sensitivity.dart';
+import '../utils/vndb_date_display.dart';
 import 'cached_app_image.dart';
 import 'rating_badge.dart';
 import 'image_placeholder.dart';
+import 'vn_card_actions.dart';
 import '../../theme/app_theme.dart';
 import '../../settings/providers/settings_provider.dart';
 
 class VnCard extends ConsumerWidget {
   final VisualNovel vn;
   final VoidCallback onTap;
+  final bool showReleaseDate;
 
-  const VnCard({super.key, required this.vn, required this.onTap});
+  const VnCard({
+    super.key,
+    required this.vn,
+    required this.onTap,
+    this.showReleaseDate = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,6 +47,7 @@ class VnCard extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: onTap,
+        onLongPress: () => VnCardActions.show(context, vn),
         child: AspectRatio(
           aspectRatio: 2 / 3,
           child: Stack(
@@ -85,7 +95,7 @@ class VnCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              // Title and Rating details
+              // Title and card details
               Positioned(
                 left: 12,
                 right: 12,
@@ -95,7 +105,7 @@ class VnCard extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      vn.title,
+                      ref.watch(titlePreferenceProvider).forNovel(vn),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -106,26 +116,43 @@ class VnCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        if (vn.rating != null)
-                          RatingBadge(
-                            rating: vn.rating!,
-                            iconSize: 14.0,
-                            fontSize: 12.0,
-                          )
-                        else
-                          Text(
-                            'No Rating',
-                            style: TextStyle(
-                              color: Colors.white60,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                    if (showReleaseDate)
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            color: context.colorScheme.secondaryFixed,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              formatVndbDate(vn.released),
+                              style: context.theme.textTheme.labelLarge
+                                  ?.copyWith(
+                                    color: context.colorScheme.secondaryFixed,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
                             ),
                           ),
-                      ],
-                    ),
+                        ],
+                      )
+                    else if (vn.rating != null)
+                      RatingBadge(
+                        rating: vn.rating!,
+                        iconSize: 14.0,
+                        fontSize: 12.0,
+                      )
+                    else
+                      const Text(
+                        'No Rating',
+                        style: TextStyle(
+                          color: Colors.white60,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                   ],
                 ),
               ),

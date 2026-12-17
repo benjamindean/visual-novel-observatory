@@ -25,13 +25,18 @@ import 'package:visual_novel_observatory/vn/widgets/synopsis_section.dart';
 import '../../helpers/test_harness.dart';
 
 void main() {
-  testWidgets('pulling down zooms the cover until the scroll bounces back', (
+  testWidgets('the cover stretches and scrolls behind the status bar', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 580));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     const coverUrl = 'https://example.test/overscroll-cover.png';
+    tester.view.padding = FakeViewPadding(
+      top: 24 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetPadding);
+
     const provider = CachedNetworkImageProvider(
       coverUrl,
       maxHeight: coverImageMaxHeightDiskCache,
@@ -58,6 +63,7 @@ void main() {
           ),
           novelCastProvider.overrideWith((ref, id) async => const []),
           vnReleasesProvider.overrideWith((ref, id) async => const []),
+          vnUpcomingReleasesProvider.overrideWith((ref, id) async => const []),
         ],
         child: const MaterialApp(
           scrollBehavior: AppScrollBehavior(),
@@ -97,7 +103,13 @@ void main() {
 
     expect(scroll.position.pixels, closeTo(0, 0.1));
     expect(tester.getRect(cover), restingCover);
-  });
+    expect(restingCover.top, 0);
+
+    scroll.position.jumpTo(120);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(cover).top, closeTo(-120, 0.1));
+    expect(find.byType(AppBar), findsNothing);
+  }, variant: TargetPlatformVariant.mobile());
 
   testWidgets(
     'the release row stays in place when characters load mid-drag',
@@ -117,6 +129,9 @@ void main() {
             novelCastProvider.overrideWith((ref, id) => cast.future),
             vnReleasesProvider.overrideWith(
               (ref, id) async => const [VnRelease(id: 'r1', title: 'Release')],
+            ),
+            vnUpcomingReleasesProvider.overrideWith(
+              (ref, id) async => const [],
             ),
           ],
           child: const MaterialApp(
@@ -212,6 +227,9 @@ void main() {
               releaseRequests++;
               return const [VnRelease(id: 'r1', title: 'First release')];
             }),
+            vnUpcomingReleasesProvider.overrideWith(
+              (ref, id) async => const [],
+            ),
           ],
           child: MaterialApp(
             scrollBehavior: const AppScrollBehavior(),

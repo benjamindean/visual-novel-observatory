@@ -25,7 +25,7 @@ class TrueBlackTile extends ConsumerWidget {
       ),
       subtitle: Text(
         'Pure black background for OLED screens',
-        style: TextStyle(fontSize: 12, color: context.appTextMuted),
+        style: context.appTileSubtitle,
       ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16.0,

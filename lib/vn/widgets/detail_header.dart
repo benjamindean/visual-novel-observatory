@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/visual_novel.dart';
+import '../providers/title_preference_provider.dart';
 import '../utils/vndb_content_sensitivity.dart';
 import 'cached_app_image.dart';
 import 'detail_cover_fade.dart';
@@ -15,8 +16,9 @@ import '../../settings/providers/settings_provider.dart';
 
 class DetailHeader extends ConsumerStatefulWidget {
   final VisualNovel vn;
+  final Widget? trailing;
 
-  const DetailHeader({super.key, required this.vn});
+  const DetailHeader({super.key, required this.vn, this.trailing});
 
   @override
   ConsumerState<DetailHeader> createState() {
@@ -26,6 +28,15 @@ class DetailHeader extends ConsumerStatefulWidget {
 
 class DetailHeaderState extends ConsumerState<DetailHeader> {
   bool _isImageRevealed = false;
+
+  @override
+  void didUpdateWidget(covariant DetailHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.vn.id != widget.vn.id ||
+        oldWidget.vn.imageUrl != widget.vn.imageUrl) {
+      _isImageRevealed = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +51,8 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
       ),
     );
     final vn = widget.vn;
+    final title = ref.watch(titlePreferenceProvider).forNovel(vn);
+    final alternative = vn.altTitle == title ? vn.title : vn.altTitle;
     final hasMultipleTitles = vn.titles.length > 1;
 
     final hiddenReasons = vndbContentSensitivityReasons(
@@ -77,16 +90,22 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
         ] else
           const ImagePlaceholder(iconSize: 64),
 
-        // Navigation Back Button overlay
-        Positioned(
+        PositionedDirectional(
           top: 16,
-          left: 16,
+          start: 16,
+          end: 16,
           child: SafeArea(
             bottom: false,
-            child: CircleAvatar(
-              backgroundColor: Colors.black45,
-              radius: 24,
-              child: const AppBackButton(color: Colors.white),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: Colors.black45,
+                  radius: 24,
+                  child: AppBackButton(color: Colors.white),
+                ),
+                const Spacer(),
+                ?widget.trailing,
+              ],
             ),
           ),
         ),
@@ -105,7 +124,7 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
                     : null,
                 behavior: HitTestBehavior.opaque,
                 child: Text(
-                  vn.title,
+                  title,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -114,9 +133,9 @@ class DetailHeaderState extends ConsumerState<DetailHeader> {
               const SizedBox(height: 4),
 
               // Alternative original title
-              if (vn.altTitle != null && vn.altTitle != vn.title)
+              if (alternative != null && alternative != title)
                 Text(
-                  vn.altTitle!,
+                  alternative,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: context.appTextSecondary,
                     fontStyle: FontStyle.italic,

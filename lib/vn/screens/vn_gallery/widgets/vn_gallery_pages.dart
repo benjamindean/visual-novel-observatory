@@ -133,7 +133,7 @@ class VnGalleryPagesState extends ConsumerState<VnGalleryPages> {
             final dims = screenshot.dims;
             final imageSize = dims.length >= 2 && dims[0] > 0 && dims[1] > 0
                 ? Size(dims[0].toDouble(), dims[1].toDouble())
-                : const Size(16, 9);
+                : pageSize;
             final childSize = shouldBlur ? pageSize : imageSize;
 
             _containedScales[index] = math.min(
@@ -153,7 +153,8 @@ class VnGalleryPagesState extends ConsumerState<VnGalleryPages> {
               maxScale: PhotoViewComputedScale.covered * 4,
               disableGestures: shouldBlur,
               child: VnGalleryImagePage(
-                screenshot: screenshot,
+                imageUrl: screenshot.url,
+                imageSize: imageSize,
                 shouldBlur: shouldBlur,
                 reasons: reasons,
                 onReveal: () => setState(() => _revealedIndices.add(index)),

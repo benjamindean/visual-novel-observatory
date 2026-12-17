@@ -2,6 +2,8 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'visual_novel.dart';
+
 part 'vn_character.freezed.dart';
 part 'vn_character.g.dart';
 
@@ -74,21 +76,14 @@ abstract class VnCharacter with _$VnCharacter {
       return null;
     }
 
-    final val = gender![0];
-
-    if (val == 'm') {
-      return 'Male';
-    }
-
-    if (val == 'f') {
-      return 'Female';
-    }
-
-    if (val == 'both') {
-      return 'Both';
-    }
-
-    return val;
+    return switch (gender!.first) {
+      'm' => 'Male',
+      'f' => 'Female',
+      'o' => 'Non-binary',
+      'a' => 'Ambiguous',
+      'both' => 'Both',
+      _ => null,
+    };
   }
 
   String? get formattedBloodType {
@@ -189,6 +184,7 @@ abstract class VnCharacterVn with _$VnCharacterVn {
   const factory VnCharacterVn({
     required String id,
     String? title,
+    @Default([]) List<VnTitle> titles,
     String? role,
     int? spoiler,
   }) = _VnCharacterVn;

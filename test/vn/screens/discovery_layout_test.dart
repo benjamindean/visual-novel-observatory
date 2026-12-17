@@ -10,6 +10,7 @@ import 'package:visual_novel_observatory/vn/screens/vn_detail/widgets/vn_release
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/vn_character.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_catalog.dart';
+import 'package:visual_novel_observatory/vn/providers/vn_character_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vndb_discovery_providers.dart';
 import 'package:visual_novel_observatory/core/widgets/app_bottom_sheet.dart';
 import 'package:visual_novel_observatory/core/widgets/app_pagination.dart';
@@ -230,16 +231,8 @@ void main() {
           settingsProvider.overrideWith(
             () => TestSettingsNotifier(SettingsState()),
           ),
-          visibleCharacterAppearancesProvider.overrideWith(
-            (ref, request) async => [
-              for (var index = 1; index <= 30; index++)
-                VnCharacterVn(id: 'v$index', title: 'Novel $index'),
-            ],
-          ),
-        ],
-        child: testMaterialApp(
-          CharacterDetailContent(
-            character: VnCharacter(
+          vnCharacterProvider.overrideWith(
+            (_, _) async => VnCharacter(
               id: 'c1',
               name: 'Coco',
               traits: [
@@ -251,6 +244,17 @@ void main() {
                   ),
               ],
             ),
+          ),
+          visibleCharacterAppearancesProvider.overrideWith(
+            (ref, request) async => [
+              for (var index = 1; index <= 30; index++)
+                VnCharacterVn(id: 'v$index', title: 'Novel $index'),
+            ],
+          ),
+        ],
+        child: testMaterialApp(
+          const CharacterDetailContent(
+            preview: VnCharacter(id: 'c1', name: 'Coco'),
             staff: null,
             vnId: null,
           ),

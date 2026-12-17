@@ -20,6 +20,11 @@ class FilterSelectableListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void select() {
+      FocusScope.of(context).unfocus();
+      onTap();
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Material(
@@ -59,15 +64,15 @@ class FilterSelectableListTile extends StatelessWidget {
               ? null
               : Text(
                   subtitle!,
-                  style: TextStyle(color: context.appTextSecondary),
+                  style: context.appTileSubtitle,
                 ),
           trailing: Checkbox(
             activeColor: context.appAccentTeal,
             checkColor: context.colorScheme.onPrimary,
             value: isSelected,
-            onChanged: (_) => onTap(),
+            onChanged: (_) => select(),
           ),
-          onTap: onTap,
+          onTap: select,
         ),
       ),
     );

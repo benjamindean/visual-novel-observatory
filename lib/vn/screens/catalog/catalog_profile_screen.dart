@@ -1,11 +1,11 @@
-import '../../../core/widgets/app_empty_state.dart';
-import '../../../core/widgets/app_back_button.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_empty_state.dart';
 import '../../../theme/app_theme.dart';
+import '../../models/vndb_catalog.dart';
 import '../../providers/vndb_discovery_providers.dart';
+import '../../widgets/detail_app_bar.dart';
 import '../../widgets/return_to_vn_button.dart';
 import 'widgets/catalog_page_view.dart';
 import 'widgets/catalog_profile_content.dart';
@@ -21,53 +21,42 @@ class CatalogProfileScreen extends ConsumerWidget {
     super.key,
     required this.target,
     this.isVoiceActor = false,
+    this.developerName,
   });
 
   final CatalogProfileId target;
   final bool isVoiceActor;
+  final String? developerName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = catalogProfileProvider(target);
     final profile = ref.watch(provider);
-    final entry = profile.asData?.value;
+    final name = profile.asData?.value?.name ?? developerName;
+    final subtitle = switch (target.kind) {
+      CatalogKind.character => 'Character',
+      CatalogKind.tag => 'Tag',
+      CatalogKind.trait => 'Trait',
+      CatalogKind.staff => isVoiceActor ? 'Voice actor' : 'Staff',
+      CatalogKind.producer => developerName != null ? 'Developer' : 'Producer',
+    };
 
     return Scaffold(
       backgroundColor: context.appBackground,
       floatingActionButton: const ReturnToVnButton(),
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        centerTitle: isVoiceActor ? true : null,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            if (isVoiceActor)
-              Tooltip(
+      appBar: DetailAppBar(
+        title: name ?? target.kind.label,
+        subtitle: name == null ? null : subtitle,
+        titleIcon: isVoiceActor
+            ? Tooltip(
                 message: 'Voice actor',
-                child: SizedBox.square(
-                  dimension: 24,
-                  child: Center(
-                    child: Icon(
-                      Icons.mic_none_rounded,
-                      size: 20,
-                      color: context.appAccentTeal,
-                    ),
-                  ),
+                child: Icon(
+                  Icons.mic_none_rounded,
+                  size: 20,
+                  color: context.appAccentTeal,
                 ),
-              ),
-            Flexible(
-              child: Text(
-                entry?.name ?? target.kind.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: context.appBackground,
-        elevation: 0,
-        scrolledUnderElevation: 0,
+              )
+            : null,
       ),
       body: SafeArea(
         top: false,

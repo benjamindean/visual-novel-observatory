@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../vn/models/visual_novel.dart';
+import '../../vn/models/vn_developer.dart';
 import '../../vn/models/vn_screenshot.dart';
 import '../../vn/models/vndb_catalog.dart';
 import '../../vn/screens/home/home_screen.dart';
@@ -16,6 +17,7 @@ import '../../vn/screens/vn_gallery/vn_gallery_screen.dart';
 import '../../settings/screens/settings/settings_screen.dart';
 import '../../settings/screens/login/login_screen.dart';
 import '../../vn/models/vn_voice_actor.dart';
+import '../../vn/models/vn_tag.dart';
 import '../../vn/screens/vn_character/character_screen.dart';
 import '../../vn/providers/vn_providers.dart';
 import 'app_navigation_scope.dart';
@@ -128,6 +130,10 @@ final goRouter = GoRouter(
         final target = state.extra;
 
         return switch (target) {
+          VnDeveloper(:final id, :final name) => CatalogProfileScreen(
+            target: (kind: CatalogKind.producer, id: id),
+            developerName: name,
+          ),
           VoiceActorProfileTarget(:final id) => CatalogProfileScreen(
             target: (kind: CatalogKind.staff, id: id),
             isVoiceActor: true,
@@ -157,7 +163,12 @@ final goRouter = GoRouter(
     ),
     GoRoute(
       path: '/home/create-filter',
-      builder: (context, state) => const HomeCreateFilterScreen(),
+      builder: (context, state) => HomeCreateFilterScreen(
+        initialTag: switch (state.extra) {
+          final VnTag tag => tag,
+          _ => null,
+        },
+      ),
     ),
     GoRoute(
       path: '/home/edit-filter',
@@ -166,8 +177,8 @@ final goRouter = GoRouter(
 
         if (extra is! String) {
           return const InvalidRouteScreen(
-            title: 'Filter Not Found',
-            message: 'This filter editor was opened without a valid filter.',
+            title: 'Tab Not Found',
+            message: 'Open a saved Home tab to edit it.',
           );
         }
 
@@ -230,6 +241,14 @@ final goRouter = GoRouter(
       path: '/tag-list',
       builder: (context, state) {
         final extra = state.extra;
+
+        if (extra is VnTag) {
+          return VnByTagScreen(
+            tagId: extra.id,
+            tagName: extra.name,
+            tagCategory: extra.category,
+          );
+        }
 
         if (extra is! Map) {
           return const InvalidRouteScreen(

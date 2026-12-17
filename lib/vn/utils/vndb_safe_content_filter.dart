@@ -31,14 +31,16 @@ List<dynamic> applyVndbSafeContentFilters({
   required List<dynamic> filters,
   required bool disableExplicitContent,
 }) {
-  final normalizedFilters = _normalizedFilters(filters);
-
   if (!disableExplicitContent) {
-    return _combineWithAnd(normalizedFilters);
+    return filters;
   }
 
-  return _combineWithAnd([
-    ...normalizedFilters,
+  // searchrank requires search directly under the outer AND.
+  return combineVndbFilters([
+    if (filters.firstOrNull == 'and')
+      ...filters.skip(1)
+    else if (filters.isNotEmpty)
+      filters,
     ...vndbSafeContentFilters(),
   ]);
 }
@@ -67,15 +69,7 @@ List<dynamic> _tagFilterValue(String tagId) {
   ];
 }
 
-List<dynamic> _normalizedFilters(List<dynamic> filters) {
-  if (filters.isEmpty) {
-    return const [];
-  }
-
-  return [filters];
-}
-
-List<dynamic> _combineWithAnd(List<dynamic> filters) {
+List<dynamic> combineVndbFilters(List<dynamic> filters) {
   if (filters.isEmpty) {
     return const [];
   }

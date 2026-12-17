@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
+import '../../core/widgets/adaptive_row.dart';
 import '../models/visual_novel.dart';
 import '../utils/vndb_date_display.dart';
 import '../../theme/app_theme.dart';
@@ -16,10 +17,16 @@ class MetadataRow extends StatelessWidget {
     String playtime = 'Unknown';
     String? playtimeTooltip;
 
-    if (vn.lengthMinutes != null) {
-      final hours = vn.lengthMinutes! ~/ 60;
+    if (vn.lengthMinutes case final minutes? when minutes > 0) {
+      final hours = minutes ~/ 60;
+      final remainder = minutes % 60;
 
-      playtime = '$hours hrs';
+      playtime = switch ((hours, remainder)) {
+        (0, _) => '$minutes min',
+        (1, 0) => '1 hr',
+        (_, 0) => '$hours hrs',
+        _ => '${hours}h ${remainder}m',
+      };
       playtimeTooltip = vn.lengthVotes != null && vn.lengthVotes! > 0
           ? 'Average playtime from ${vn.lengthVotes} submitted playtime votes.'
           : 'Average user-submitted playtime.';
@@ -64,8 +71,9 @@ class MetadataRow extends StatelessWidget {
           bottom: BorderSide(color: context.theme.dividerColor, width: 1),
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: AdaptiveRow(
+        spacing: 8,
+        minItemWidth: 6.5 * MediaQuery.textScalerOf(context).scale(14),
         children: [
           MetadataItem(
             icon: FontAwesomeIcons.star,

@@ -34,8 +34,9 @@ class SearchRecentList extends ConsumerWidget {
               20,
               0,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
               children: [
                 Text(
                   'Recent Searches',
@@ -53,7 +54,7 @@ class SearchRecentList extends ConsumerWidget {
                       confirmLabel: 'Clear',
                     );
 
-                    if (confirm) {
+                    if (confirm && context.mounted) {
                       await ref
                           .read(recentlyOpenedSearchProvider.notifier)
                           .clear();

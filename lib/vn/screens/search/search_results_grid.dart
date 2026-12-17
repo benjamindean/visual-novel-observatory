@@ -63,7 +63,7 @@ class SearchResultsGrid extends ConsumerWidget {
             ),
           ),
         // Padding to ensure grid items scroll past the floating bottom bar
-        const SliverBottomPadding(height: 64),
+        const SliverBottomPadding(height: 90),
       ],
     );
   }

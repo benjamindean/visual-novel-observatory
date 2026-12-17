@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$VnScreenshot {
 
- String get url; List<int> get dims; String? get thumbnail; double? get sexual; double? get violence;
+ String get url; List<int> get dims; String? get thumbnail; VnRelease? get release; double? get sexual; double? get violence;
 /// Create a copy of VnScreenshot
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $VnScreenshotCopyWith<VnScreenshot> get copyWith => _$VnScreenshotCopyWithImpl<V
 @override
 bool operator ==(Object other) {
   final _this = this as VnScreenshot;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VnScreenshot&&(identical(other.url, _this.url) || other.url == _this.url)&&const DeepCollectionEquality().equals(other.dims, _this.dims)&&(identical(other.thumbnail, _this.thumbnail) || other.thumbnail == _this.thumbnail)&&(identical(other.sexual, _this.sexual) || other.sexual == _this.sexual)&&(identical(other.violence, _this.violence) || other.violence == _this.violence));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VnScreenshot&&(identical(other.url, _this.url) || other.url == _this.url)&&const DeepCollectionEquality().equals(other.dims, _this.dims)&&(identical(other.thumbnail, _this.thumbnail) || other.thumbnail == _this.thumbnail)&&(identical(other.release, _this.release) || other.release == _this.release)&&(identical(other.sexual, _this.sexual) || other.sexual == _this.sexual)&&(identical(other.violence, _this.violence) || other.violence == _this.violence));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VnScreenshot;
-  return Object.hash(runtimeType,_this.url,const DeepCollectionEquality().hash(_this.dims),_this.thumbnail,_this.sexual,_this.violence);
+  return Object.hash(runtimeType,_this.url,const DeepCollectionEquality().hash(_this.dims),_this.thumbnail,_this.release,_this.sexual,_this.violence);
 }
 
 @override
 String toString() {
   final _this = this as VnScreenshot;
-  return 'VnScreenshot(url: ${_this.url}, dims: ${_this.dims}, thumbnail: ${_this.thumbnail}, sexual: ${_this.sexual}, violence: ${_this.violence})';
+  return 'VnScreenshot(url: ${_this.url}, dims: ${_this.dims}, thumbnail: ${_this.thumbnail}, release: ${_this.release}, sexual: ${_this.sexual}, violence: ${_this.violence})';
 }
 
 
@@ -54,11 +54,11 @@ abstract mixin class $VnScreenshotCopyWith<$Res>  {
   factory $VnScreenshotCopyWith(VnScreenshot value, $Res Function(VnScreenshot) _then) = _$VnScreenshotCopyWithImpl;
 @useResult
 $Res call({
- String url, List<int> dims, String? thumbnail, double? sexual, double? violence
+ String url, List<int> dims, String? thumbnail, VnRelease? release, double? sexual, double? violence
 });
 
 
-
+$VnReleaseCopyWith<$Res>? get release;
 
 }
 /// @nodoc
@@ -71,17 +71,30 @@ class _$VnScreenshotCopyWithImpl<$Res>
 
 /// Create a copy of VnScreenshot
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? url = null,Object? dims = null,Object? thumbnail = freezed,Object? sexual = freezed,Object? violence = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? url = null,Object? dims = null,Object? thumbnail = freezed,Object? release = freezed,Object? sexual = freezed,Object? violence = freezed,}) {
   return _then(VnScreenshot(
 url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String,dims: null == dims ? _self.dims : dims // ignore: cast_nullable_to_non_nullable
 as List<int>,thumbnail: freezed == thumbnail ? _self.thumbnail : thumbnail // ignore: cast_nullable_to_non_nullable
-as String?,sexual: freezed == sexual ? _self.sexual : sexual // ignore: cast_nullable_to_non_nullable
+as String?,release: freezed == release ? _self.release : release // ignore: cast_nullable_to_non_nullable
+as VnRelease?,sexual: freezed == sexual ? _self.sexual : sexual // ignore: cast_nullable_to_non_nullable
 as double?,violence: freezed == violence ? _self.violence : violence // ignore: cast_nullable_to_non_nullable
 as double?,
   ));
 }
+/// Create a copy of VnScreenshot
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$VnReleaseCopyWith<$Res>? get release {
+    if (_self.release == null) {
+    return null;
+  }
 
+  return $VnReleaseCopyWith<$Res>(_self.release!, (value) {
+    return _then(_self.copyWith(release: value));
+  });
+}
 }
 
 
@@ -163,10 +176,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String url,  List<int> dims,  String? thumbnail,  double? sexual,  double? violence)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String url,  List<int> dims,  String? thumbnail,  VnRelease? release,  double? sexual,  double? violence)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VnScreenshot() when $default != null:
-return $default(_that.url,_that.dims,_that.thumbnail,_that.sexual,_that.violence);case _:
+return $default(_that.url,_that.dims,_that.thumbnail,_that.release,_that.sexual,_that.violence);case _:
   return orElse();
 
 }
@@ -184,10 +197,10 @@ return $default(_that.url,_that.dims,_that.thumbnail,_that.sexual,_that.violence
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String url,  List<int> dims,  String? thumbnail,  double? sexual,  double? violence)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String url,  List<int> dims,  String? thumbnail,  VnRelease? release,  double? sexual,  double? violence)  $default,) {final _that = this;
 switch (_that) {
 case _VnScreenshot():
-return $default(_that.url,_that.dims,_that.thumbnail,_that.sexual,_that.violence);case _:
+return $default(_that.url,_that.dims,_that.thumbnail,_that.release,_that.sexual,_that.violence);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +217,10 @@ return $default(_that.url,_that.dims,_that.thumbnail,_that.sexual,_that.violence
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String url,  List<int> dims,  String? thumbnail,  double? sexual,  double? violence)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String url,  List<int> dims,  String? thumbnail,  VnRelease? release,  double? sexual,  double? violence)?  $default,) {final _that = this;
 switch (_that) {
 case _VnScreenshot() when $default != null:
-return $default(_that.url,_that.dims,_that.thumbnail,_that.sexual,_that.violence);case _:
+return $default(_that.url,_that.dims,_that.thumbnail,_that.release,_that.sexual,_that.violence);case _:
   return null;
 
 }
@@ -219,7 +232,7 @@ return $default(_that.url,_that.dims,_that.thumbnail,_that.sexual,_that.violence
 @JsonSerializable()
 
 class _VnScreenshot implements VnScreenshot {
-  const _VnScreenshot({this.url = '',  List<int> dims = const [0, 0], this.thumbnail, this.sexual, this.violence}): _dims = dims;
+  const _VnScreenshot({this.url = '',  List<int> dims = const [0, 0], this.thumbnail, this.release, this.sexual, this.violence}): _dims = dims;
   factory _VnScreenshot.fromJson(Map<String, dynamic> json) => _$VnScreenshotFromJson(json);
 
 @override@JsonKey() final  String url;
@@ -231,6 +244,7 @@ class _VnScreenshot implements VnScreenshot {
 }
 
 @override final  String? thumbnail;
+@override final  VnRelease? release;
 @override final  double? sexual;
 @override final  double? violence;
 
@@ -247,18 +261,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VnScreenshot&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other.dims, _dims)&&(identical(other.thumbnail, thumbnail) || other.thumbnail == thumbnail)&&(identical(other.sexual, sexual) || other.sexual == sexual)&&(identical(other.violence, violence) || other.violence == violence));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VnScreenshot&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other.dims, _dims)&&(identical(other.thumbnail, thumbnail) || other.thumbnail == thumbnail)&&(identical(other.release, release) || other.release == release)&&(identical(other.sexual, sexual) || other.sexual == sexual)&&(identical(other.violence, violence) || other.violence == violence));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,url,const DeepCollectionEquality().hash(_dims),thumbnail,sexual,violence);
+    return Object.hash(runtimeType,url,const DeepCollectionEquality().hash(_dims),thumbnail,release,sexual,violence);
 }
 
 @override
 String toString() {
-    return 'VnScreenshot(url: $url, dims: $dims, thumbnail: $thumbnail, sexual: $sexual, violence: $violence)';
+    return 'VnScreenshot(url: $url, dims: $dims, thumbnail: $thumbnail, release: $release, sexual: $sexual, violence: $violence)';
 }
 
 
@@ -269,11 +283,11 @@ abstract mixin class _$VnScreenshotCopyWith<$Res> implements $VnScreenshotCopyWi
   factory _$VnScreenshotCopyWith(_VnScreenshot value, $Res Function(_VnScreenshot) _then) = __$VnScreenshotCopyWithImpl;
 @override @useResult
 $Res call({
- String url, List<int> dims, String? thumbnail, double? sexual, double? violence
+ String url, List<int> dims, String? thumbnail, VnRelease? release, double? sexual, double? violence
 });
 
 
-
+@override $VnReleaseCopyWith<$Res>? get release;
 
 }
 /// @nodoc
@@ -286,18 +300,31 @@ class __$VnScreenshotCopyWithImpl<$Res>
 
 /// Create a copy of VnScreenshot
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? url = null,Object? dims = null,Object? thumbnail = freezed,Object? sexual = freezed,Object? violence = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? url = null,Object? dims = null,Object? thumbnail = freezed,Object? release = freezed,Object? sexual = freezed,Object? violence = freezed,}) {
   return _then(_VnScreenshot(
 url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String,dims: null == dims ? _self._dims : dims // ignore: cast_nullable_to_non_nullable
 as List<int>,thumbnail: freezed == thumbnail ? _self.thumbnail : thumbnail // ignore: cast_nullable_to_non_nullable
-as String?,sexual: freezed == sexual ? _self.sexual : sexual // ignore: cast_nullable_to_non_nullable
+as String?,release: freezed == release ? _self.release : release // ignore: cast_nullable_to_non_nullable
+as VnRelease?,sexual: freezed == sexual ? _self.sexual : sexual // ignore: cast_nullable_to_non_nullable
 as double?,violence: freezed == violence ? _self.violence : violence // ignore: cast_nullable_to_non_nullable
 as double?,
   ));
 }
 
+/// Create a copy of VnScreenshot
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$VnReleaseCopyWith<$Res>? get release {
+    if (_self.release == null) {
+    return null;
+  }
 
+  return $VnReleaseCopyWith<$Res>(_self.release!, (value) {
+    return _then(_self.copyWith(release: value));
+  });
+}
 }
 
 // dart format on

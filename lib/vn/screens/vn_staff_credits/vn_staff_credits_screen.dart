@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/content_bottom_padding.dart';
 import '../../../core/widgets/app_empty_state.dart';
+import '../../../theme/app_theme.dart';
 import '../../constants/vndb_languages.dart';
 import '../../models/vndb_catalog.dart';
 import '../../providers/vndb_discovery_providers.dart';
@@ -73,12 +74,16 @@ class VnStaffCreditsList extends ConsumerWidget {
                     initiallyExpanded: index == 0,
                     subtitle: language == null
                         ? null
-                        : Text(vndbLanguageById(language)?.label ?? language),
+                        : Text(
+                            vndbLanguageById(language)?.label ?? language,
+                            style: context.appTileSubtitle,
+                          ),
                     children: [
                       for (final credit in groups[id]!)
                         ListTile(
                           title: Text(credit.person.name),
                           subtitle: SpoilerText(
+                            style: context.appTileSubtitle,
                             text: [
                               _roleLabels[credit.role] ?? credit.role,
                               if (credit.note case final String note

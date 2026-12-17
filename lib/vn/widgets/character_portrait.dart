@@ -13,6 +13,9 @@ class CharacterPortrait extends StatelessWidget {
     required this.height,
   });
 
+  // Match the cast and profile thumbnails so they share a decoded image.
+  static const profileWidth = 112.0;
+
   final String? imageUrl;
   final bool shouldBlur;
   final double width;

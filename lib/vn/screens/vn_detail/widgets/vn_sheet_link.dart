@@ -37,10 +37,9 @@ class VnSheetLink extends StatelessWidget {
             color: context.appTextPrimary,
             fontWeight: FontWeight.w700,
           ),
-          subtitle: subtitle == null ? null : Text(subtitle),
-          subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
-            color: context.appTextSecondary,
-          ),
+          subtitle: subtitle == null
+              ? null
+              : Text(subtitle, style: context.appTileSubtitle),
           trailing: Icon(
             Icons.keyboard_arrow_up_rounded,
             color: context.appTextSecondary,

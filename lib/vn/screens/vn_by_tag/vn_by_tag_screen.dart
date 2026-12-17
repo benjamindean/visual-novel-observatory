@@ -1,22 +1,29 @@
-import '../../../core/widgets/app_back_button.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../providers/vn_providers.dart';
-import 'widgets/tag_profile_header.dart';
-import '../../widgets/vn_card.dart';
-import '../../../theme/app_theme.dart';
 import '../../../core/widgets/content_bottom_padding.dart';
 import '../../../core/widgets/sliver_bottom_padding.dart';
+import '../../../theme/app_theme.dart';
+import '../../models/vn_tag.dart';
+import '../../providers/vn_providers.dart';
+import '../../widgets/detail_app_bar.dart';
+import '../../widgets/vn_card.dart';
 import '../../widgets/vn_list_load_more.dart';
+import 'widgets/tag_home_filter_button.dart';
+import 'widgets/tag_profile_header.dart';
 
 class VnByTagScreen extends ConsumerStatefulWidget {
   final String tagId;
   final String tagName;
+  final String? tagCategory;
 
-  const VnByTagScreen({super.key, required this.tagId, required this.tagName});
+  const VnByTagScreen({
+    super.key,
+    required this.tagId,
+    required this.tagName,
+    this.tagCategory,
+  });
 
   @override
   ConsumerState<VnByTagScreen> createState() => _VnByTagScreenState();
@@ -50,11 +57,9 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.tagName),
-        backgroundColor: context.appBackground,
-        elevation: 0,
-        leading: const AppBackButton(),
+      appBar: DetailAppBar(
+        title: widget.tagName,
+        subtitle: 'Tag',
       ),
       body: SafeArea(
         bottom: false,
@@ -63,6 +68,15 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
           physics: const BouncingScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(child: TagProfileHeader(tagId: widget.tagId)),
+            SliverToBoxAdapter(
+              child: TagHomeFilterButton(
+                tag: VnTag(
+                  id: widget.tagId,
+                  name: widget.tagName,
+                  category: widget.tagCategory,
+                ),
+              ),
+            ),
             if (listState.isLoading)
               SliverFillRemaining(
                 child: Center(
@@ -93,9 +107,7 @@ class _VnByTagScreenState extends ConsumerState<VnByTagScreen> {
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: () => ref
-                              .read(
-                                vnListByTagProvider(widget.tagId).notifier,
-                              )
+                              .read(vnListByTagProvider(widget.tagId).notifier)
                               .resetAndFetch(),
                           child: const Text('Retry'),
                         ),

@@ -7,6 +7,8 @@ class SettingsState {
   final bool disableExplicitContent;
   final bool blurSexualContent;
   final bool blurViolentContent;
+  final String titleLanguage;
+  final bool romanizeTitles;
   final String themeName;
   final String themeMode;
   final bool darkIsTrueBlack;
@@ -17,6 +19,8 @@ class SettingsState {
     this.disableExplicitContent = true,
     this.blurSexualContent = true,
     this.blurViolentContent = true,
+    this.titleLanguage = '',
+    this.romanizeTitles = true,
     this.themeName = 'vndb',
     this.themeMode = 'system',
     this.darkIsTrueBlack = false,
@@ -28,6 +32,8 @@ class SettingsState {
     bool? disableExplicitContent,
     bool? blurSexualContent,
     bool? blurViolentContent,
+    String? titleLanguage,
+    bool? romanizeTitles,
     String? themeName,
     String? themeMode,
     bool? darkIsTrueBlack,
@@ -39,6 +45,8 @@ class SettingsState {
           disableExplicitContent ?? this.disableExplicitContent,
       blurSexualContent: blurSexualContent ?? this.blurSexualContent,
       blurViolentContent: blurViolentContent ?? this.blurViolentContent,
+      titleLanguage: titleLanguage ?? this.titleLanguage,
+      romanizeTitles: romanizeTitles ?? this.romanizeTitles,
       themeName: themeName ?? this.themeName,
       themeMode: themeMode ?? this.themeMode,
       darkIsTrueBlack: darkIsTrueBlack ?? this.darkIsTrueBlack,
@@ -52,6 +60,8 @@ class SettingsNotifier extends Notifier<SettingsState> {
   static const String _disableExplicitKey = 'settings_disable_explicit';
   static const String _blurSexualKey = 'settings_blur_sexual_content';
   static const String _blurViolentKey = 'settings_blur_violent_content';
+  static const _languageKey = 'settings_title_language';
+  static const _romanizeKey = 'settings_romanize_titles';
   static const String _themeKey = 'settings_theme_name';
   static const String _themeModeKey = 'settings_theme_mode';
   static const String _darkIsTrueBlackKey = 'settings_dark_is_true_black';
@@ -81,6 +91,8 @@ class SettingsNotifier extends Notifier<SettingsState> {
       disableExplicitContent: disableExplicit,
       blurSexualContent: blurSexual,
       blurViolentContent: blurViolent,
+      titleLanguage: box.get(_languageKey) as String? ?? '',
+      romanizeTitles: box.get(_romanizeKey) as bool? ?? true,
       themeName: theme,
       themeMode: mode,
       darkIsTrueBlack: isTrueBlack,
@@ -91,6 +103,16 @@ class SettingsNotifier extends Notifier<SettingsState> {
   Future<void> loadSettings() async {
     // Kept as an empty future for backward-compatibility.
     // Settings are loaded synchronously in build() now.
+  }
+
+  Future<void> setTitleLanguage(String language) async {
+    await AppStorage.mainBox.put(_languageKey, language);
+    state = state.copyWith(titleLanguage: language);
+  }
+
+  Future<void> setRomanizeTitles(bool value) async {
+    await AppStorage.mainBox.put(_romanizeKey, value);
+    state = state.copyWith(romanizeTitles: value);
   }
 
   Future<void> setThemeName(String name) async {

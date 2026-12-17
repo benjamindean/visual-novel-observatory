@@ -82,13 +82,19 @@ class VndbClient {
       'extlinks{id,name,label,url},'
       'developers{id,name,original},'
       'tags{id,name,spoiler,rating,category},'
-      'screenshots{url,dims,thumbnail,sexual,violence},'
-      'relations{id,relation,relation_official,title,alttitle,image{url,dims,sexual,violence},rating}';
+      'screenshots{url,dims,thumbnail,sexual,violence,release{id,title,released}},'
+      'relations{id,relation,relation_official,title,alttitle,titles{lang,title,latin,main},image{url,dims,sexual,violence},rating}';
 
   static const String _characterFields =
-      'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,role,spoiler},traits{id,name,group_name,sexual,spoiler}';
+      'name,original,description,image{url,dims,sexual,violence},gender,blood_type,birthday,height,weight,bust,waist,hips,cup,age,vns{id,title,titles{lang,title,latin,main},role,spoiler},traits{id,name,group_name,sexual,spoiler}';
 
   Future<Map<String, dynamic>> _postQuery(
+    String path,
+    Map<String, dynamic> body, {
+    Options? options,
+  }) async => (await _postResponse(path, body, options: options)).data!;
+
+  Future<Response<Map<String, dynamic>>> _postResponse(
     String path,
     Map<String, dynamic> body, {
     Options? options,
@@ -99,13 +105,11 @@ class VndbClient {
         data: body,
         options: options,
       );
-      final data = response.data;
-
-      if (data == null) {
+      if (response.data == null) {
         throw StateError('VNDB returned an empty response.');
       }
 
-      return data;
+      return response;
     } on DioException catch (error) {
       throw error.copyWith(
         message: 'Failed to query VNDB API at $path: ${error.message}',
@@ -177,16 +181,26 @@ class VndbClient {
     return results.first as Map<String, dynamic>;
   }
 
-  Future<List<Map<String, dynamic>>> getReleases(String vnId) async {
+  Future<List<Map<String, dynamic>>> getReleases(
+    String vnId, {
+    String? releasedAfter,
+  }) async {
+    final novelFilter = [
+      'vn',
+      '=',
+      ['id', '=', vnId],
+    ];
     final body = {
-      'filters': [
-        'vn',
-        '=',
-        ['id', '=', vnId],
-      ],
+      'filters': releasedAfter == null
+          ? novelFilter
+          : [
+              'and',
+              novelFilter,
+              ['released', '>', releasedAfter],
+            ],
       'fields': 'title,alttitle,released,platforms,languages{lang,title,latin,mtl,main},vns{id,title,rtype},minage,patch,freeware,uncensored,official',
       'sort': 'released',
-      'reverse': true,
+      'reverse': releasedAfter == null,
       'results': 100,
     };
 
@@ -213,28 +227,15 @@ class VndbClient {
     required int page,
     int resultsPerPage = 15,
     bool disableExplicitContentFilter = false,
-  }) async {
-    final body = {
-      'filters': applyVndbSafeContentFilters(
-        filters: ['search', '=', query],
-        disableExplicitContent: disableExplicitContentFilter,
-      ),
-      'fields': _vnFields,
-      'sort': 'searchrank',
-      'reverse': false,
-      'results': resultsPerPage,
-      'page': page,
-    };
-
-    final data = await _postQuery('/vn', body);
-
-    final results = data['results'] as List? ?? [];
-
-    final vns = _parseVisualNovels(results);
-
-    final hasMore = data['more'] as bool? ?? false;
-
-    return {'vns': vns, 'hasMore': hasMore};
+  }) {
+    return getVisualNovels(
+      filters: ['search', '=', query],
+      page: page,
+      resultsPerPage: resultsPerPage,
+      sort: 'searchrank',
+      reverse: false,
+      disableExplicitContentFilter: disableExplicitContentFilter,
+    );
   }
 
   /// Get visual novels filtered by a tag ID (paginated)
@@ -347,7 +348,7 @@ class VndbClient {
       'page': page,
     };
 
-    final data = await _postQuery(
+    final response = await _postResponse(
       '/vn',
       body,
       options: Options(
@@ -357,12 +358,18 @@ class VndbClient {
         },
       ),
     );
+    final data = response.data!;
     final results = data['results'] as List? ?? [];
     final vns = _parseVisualNovels(results);
 
     final hasMore = data['more'] as bool? ?? false;
 
-    return {'vns': vns, 'hasMore': hasMore};
+    return {
+      'vns': vns,
+      'hasMore': hasMore,
+      if (response.extra[VndbCacheInterceptor.offlineFallback] == true)
+        'isOfflineFallback': true,
+    };
   }
 
   List<VisualNovel> readCachedVisualNovels(String key) {
@@ -389,7 +396,11 @@ class VndbClient {
       final response = await _dio.get<Map<String, dynamic>>('/ulist_labels');
 
       if (response.statusCode == 200 && response.data != null) {
-        final labels = response.data!['labels'] as List? ?? [];
+        final labels = response.data!['labels'];
+
+        if (labels is! List) {
+          throw const FormatException('Incomplete VNDB label response.');
+        }
 
         return labels
             .map((e) => e as Map<String, dynamic>)
@@ -417,18 +428,14 @@ class VndbClient {
     required String vnId,
     int? vote,
     bool updateVote = false,
-    List<int>? labels,
-    bool updateLabels = false,
+    List<int> labelsToAdd = const [],
+    List<int> labelsToRemove = const [],
   }) async {
-    final body = <String, dynamic>{};
-
-    if (updateVote) {
-      body['vote'] = vote;
-    }
-
-    if (updateLabels) {
-      body['labels'] = labels ?? <int>[];
-    }
+    final body = {
+      if (updateVote) 'vote': vote,
+      if (labelsToAdd.isNotEmpty) 'labels_set': labelsToAdd,
+      if (labelsToRemove.isNotEmpty) 'labels_unset': labelsToRemove,
+    };
 
     try {
       final response = await _dio.patch<dynamic>('/ulist/$vnId', data: body);

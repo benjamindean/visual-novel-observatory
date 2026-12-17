@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/app_theme.dart';
 import '../../../widgets/app_settings_button.dart';
+import 'library_sort_button.dart';
 
 class LibrarySliverAppBar extends StatelessWidget {
   const LibrarySliverAppBar({
@@ -33,6 +34,7 @@ class LibrarySliverAppBar extends StatelessWidget {
         ),
       ),
       actions: const [
+        LibrarySortButton(),
         AppSettingsButton(),
         SizedBox(width: 20),
       ],

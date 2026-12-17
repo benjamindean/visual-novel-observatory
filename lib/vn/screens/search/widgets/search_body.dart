@@ -19,14 +19,17 @@ class SearchBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final query = ref.watch(searchScreenQueryProvider);
     final kind = ref.watch(searchCategoryProvider).kind;
 
     if (kind != null) {
+      final query = ref.watch(searchScreenQueryProvider);
+
       return CatalogSearchBody(kind: kind, query: query.trim());
     }
 
-    if (query.trim().isEmpty) {
+    final request = ref.watch(vnSearchRequestProvider);
+
+    if (request == null) {
       final recentVns = ref.watch(recentlyOpenedSearchProvider);
 
       if (recentVns.isEmpty) {
@@ -47,11 +50,17 @@ class SearchBody extends ConsumerWidget {
     }
 
     if (searchState.errorMessage == vndbConnectionMessage &&
-        searchState.vns.isEmpty) {
-      final term = query.trim().toLowerCase();
+        searchState.vns.isEmpty &&
+        ref.watch(searchFiltersProvider) == defaultSearchFilters) {
+      final term = request.term.toLowerCase();
       final matches = ref.watch(recentlyOpenedSearchProvider).where((vn) {
         return vn.title.toLowerCase().contains(term) ||
-            (vn.altTitle?.toLowerCase().contains(term) ?? false);
+            (vn.altTitle?.toLowerCase().contains(term) ?? false) ||
+            vn.titles.any(
+              (title) =>
+                  title.title.toLowerCase().contains(term) ||
+                  (title.latin?.toLowerCase().contains(term) ?? false),
+            );
       }).toList();
 
       return matches.isEmpty

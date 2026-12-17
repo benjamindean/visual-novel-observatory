@@ -12,7 +12,7 @@ class SearchSliverAppBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
-    return SliverAppBar(
+    final header = SliverAppBar(
       floating: true,
       snap: false,
       pinned: false,
@@ -34,10 +34,23 @@ class SearchSliverAppBar extends ConsumerWidget {
           ),
         ),
       ),
-      actions: [
-        const AppSettingsButton(),
-        const SizedBox(width: 20),
+      actions: const [
+        AppSettingsButton(),
+        SizedBox(width: 20),
       ],
+    );
+
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.viewportMainAxisExtent < 240 &&
+            View.of(context).viewInsets.bottom > 0) {
+          return SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.paddingOf(context).top),
+          );
+        }
+
+        return header;
+      },
     );
   }
 }

@@ -4,14 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/navigation/app_navigation_scope.dart';
 import '../../../../core/storage/app_storage.dart';
 import '../../../models/vndb_label.dart';
+import '../../../providers/library_tab_order_provider.dart';
 import '../../../providers/vn_providers.dart';
 import 'library_data_view.dart';
-import 'library_label_utils.dart';
 import 'library_loading_view.dart';
 import 'library_tab_change_listener.dart';
 
 class LibraryContent extends ConsumerWidget {
-  const LibraryContent({super.key});
+  const LibraryContent({super.key, required this.userId});
+
+  final String userId;
 
   int _initialIndexFor(List<VndbLabel> activeLabels) {
     if (activeLabels.isEmpty) {
@@ -34,11 +36,14 @@ class LibraryContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final labelsAsync = ref.watch(ulistLabelsProvider);
-    final activeLabels = filterVisibleLibraryLabels(
-      labelsAsync,
-    );
-    if (activeLabels.isEmpty && ref.watch(userUlistIsLoadingProvider)) {
+    final activeLabels = ref.watch(orderedLibraryLabelsProvider(userId));
+    final initialLoad =
+        activeLabels.isEmpty &&
+        ref.watch(
+          userUlistProvider.select((list) => list.isLoading && !list.hasValue),
+        );
+
+    if (initialLoad) {
       return const LibraryLoadingView();
     }
 
@@ -60,6 +65,9 @@ class LibraryContent extends ConsumerWidget {
             bottom: false,
             child: LibraryDataView(
               activeLabels: activeLabels,
+              onReorder: (order, selectedId) => ref
+                  .read(libraryTabOrderProvider(userId).notifier)
+                  .save(order, selectedId),
             ),
           ),
         ),

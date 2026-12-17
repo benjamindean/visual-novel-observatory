@@ -379,7 +379,7 @@ as List<VnCharacterTrait>,
 /// @nodoc
 mixin _$VnCharacterVn {
 
- String get id; String? get title; String? get role; int? get spoiler;
+ String get id; String? get title; List<VnTitle> get titles; String? get role; int? get spoiler;
 /// Create a copy of VnCharacterVn
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -393,20 +393,20 @@ $VnCharacterVnCopyWith<VnCharacterVn> get copyWith => _$VnCharacterVnCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as VnCharacterVn;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VnCharacterVn&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.spoiler, _this.spoiler) || other.spoiler == _this.spoiler));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VnCharacterVn&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&const DeepCollectionEquality().equals(other.titles, _this.titles)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.spoiler, _this.spoiler) || other.spoiler == _this.spoiler));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VnCharacterVn;
-  return Object.hash(runtimeType,_this.id,_this.title,_this.role,_this.spoiler);
+  return Object.hash(runtimeType,_this.id,_this.title,const DeepCollectionEquality().hash(_this.titles),_this.role,_this.spoiler);
 }
 
 @override
 String toString() {
   final _this = this as VnCharacterVn;
-  return 'VnCharacterVn(id: ${_this.id}, title: ${_this.title}, role: ${_this.role}, spoiler: ${_this.spoiler})';
+  return 'VnCharacterVn(id: ${_this.id}, title: ${_this.title}, titles: ${_this.titles}, role: ${_this.role}, spoiler: ${_this.spoiler})';
 }
 
 
@@ -417,7 +417,7 @@ abstract mixin class $VnCharacterVnCopyWith<$Res>  {
   factory $VnCharacterVnCopyWith(VnCharacterVn value, $Res Function(VnCharacterVn) _then) = _$VnCharacterVnCopyWithImpl;
 @useResult
 $Res call({
- String id, String? title, String? role, int? spoiler
+ String id, String? title, List<VnTitle> titles, String? role, int? spoiler
 });
 
 
@@ -434,11 +434,12 @@ class _$VnCharacterVnCopyWithImpl<$Res>
 
 /// Create a copy of VnCharacterVn
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = freezed,Object? role = freezed,Object? spoiler = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = freezed,Object? titles = null,Object? role = freezed,Object? spoiler = freezed,}) {
   return _then(VnCharacterVn(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: freezed == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
-as String?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as String?,titles: null == titles ? _self.titles : titles // ignore: cast_nullable_to_non_nullable
+as List<VnTitle>,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String?,spoiler: freezed == spoiler ? _self.spoiler : spoiler // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
@@ -525,10 +526,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? title,  String? role,  int? spoiler)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? title,  List<VnTitle> titles,  String? role,  int? spoiler)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VnCharacterVn() when $default != null:
-return $default(_that.id,_that.title,_that.role,_that.spoiler);case _:
+return $default(_that.id,_that.title,_that.titles,_that.role,_that.spoiler);case _:
   return orElse();
 
 }
@@ -546,10 +547,10 @@ return $default(_that.id,_that.title,_that.role,_that.spoiler);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? title,  String? role,  int? spoiler)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? title,  List<VnTitle> titles,  String? role,  int? spoiler)  $default,) {final _that = this;
 switch (_that) {
 case _VnCharacterVn():
-return $default(_that.id,_that.title,_that.role,_that.spoiler);case _:
+return $default(_that.id,_that.title,_that.titles,_that.role,_that.spoiler);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -566,10 +567,10 @@ return $default(_that.id,_that.title,_that.role,_that.spoiler);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? title,  String? role,  int? spoiler)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? title,  List<VnTitle> titles,  String? role,  int? spoiler)?  $default,) {final _that = this;
 switch (_that) {
 case _VnCharacterVn() when $default != null:
-return $default(_that.id,_that.title,_that.role,_that.spoiler);case _:
+return $default(_that.id,_that.title,_that.titles,_that.role,_that.spoiler);case _:
   return null;
 
 }
@@ -581,11 +582,18 @@ return $default(_that.id,_that.title,_that.role,_that.spoiler);case _:
 @JsonSerializable()
 
 class _VnCharacterVn extends VnCharacterVn {
-  const _VnCharacterVn({required this.id, this.title, this.role, this.spoiler}): super._();
+  const _VnCharacterVn({required this.id, this.title,  List<VnTitle> titles = const [], this.role, this.spoiler}): _titles = titles,super._();
   factory _VnCharacterVn.fromJson(Map<String, dynamic> json) => _$VnCharacterVnFromJson(json);
 
 @override final  String id;
 @override final  String? title;
+ final  List<VnTitle> _titles;
+@override@JsonKey() List<VnTitle> get titles {
+  if (_titles is EqualUnmodifiableListView) return _titles;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_titles);
+}
+
 @override final  String? role;
 @override final  int? spoiler;
 
@@ -602,18 +610,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VnCharacterVn&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.role, role) || other.role == role)&&(identical(other.spoiler, spoiler) || other.spoiler == spoiler));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VnCharacterVn&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&const DeepCollectionEquality().equals(other.titles, _titles)&&(identical(other.role, role) || other.role == role)&&(identical(other.spoiler, spoiler) || other.spoiler == spoiler));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,title,role,spoiler);
+    return Object.hash(runtimeType,id,title,const DeepCollectionEquality().hash(_titles),role,spoiler);
 }
 
 @override
 String toString() {
-    return 'VnCharacterVn(id: $id, title: $title, role: $role, spoiler: $spoiler)';
+    return 'VnCharacterVn(id: $id, title: $title, titles: $titles, role: $role, spoiler: $spoiler)';
 }
 
 
@@ -624,7 +632,7 @@ abstract mixin class _$VnCharacterVnCopyWith<$Res> implements $VnCharacterVnCopy
   factory _$VnCharacterVnCopyWith(_VnCharacterVn value, $Res Function(_VnCharacterVn) _then) = __$VnCharacterVnCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? title, String? role, int? spoiler
+ String id, String? title, List<VnTitle> titles, String? role, int? spoiler
 });
 
 
@@ -641,11 +649,12 @@ class __$VnCharacterVnCopyWithImpl<$Res>
 
 /// Create a copy of VnCharacterVn
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = freezed,Object? role = freezed,Object? spoiler = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = freezed,Object? titles = null,Object? role = freezed,Object? spoiler = freezed,}) {
   return _then(_VnCharacterVn(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: freezed == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
-as String?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as String?,titles: null == titles ? _self._titles : titles // ignore: cast_nullable_to_non_nullable
+as List<VnTitle>,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String?,spoiler: freezed == spoiler ? _self.spoiler : spoiler // ignore: cast_nullable_to_non_nullable
 as int?,
   ));

@@ -7,11 +7,16 @@ import 'package:visual_novel_observatory/vn/widgets/vndb_source_note.dart';
 
 import '../../../auth/providers/auth_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../vn/services/vn_release_notifications.dart';
+import 'layout_settings_card.dart';
+import 'release_notifications_tile.dart';
+import 'reminder_timing_tiles.dart';
 import 'settings_section_header.dart';
 import 'vndb_profile_card.dart';
 import 'vndb_connect_card.dart';
 import 'settings_card.dart';
 import 'theme_mode_tile.dart';
+import 'title_settings_card.dart';
 import 'true_black_tile.dart';
 import 'theme_tile.dart';
 import 'cover_color_scheme_tile.dart';
@@ -65,6 +70,26 @@ class SettingsScreen extends ConsumerWidget {
               const ThemeTile(),
               const Divider(height: 1),
               const CoverColorSchemeTile(),
+            ],
+          ),
+          const SizedBox(height: 32),
+          const SettingsSectionHeader(title: 'Visual Novel Titles'),
+          const SizedBox(height: 12),
+          const TitleSettingsCard(),
+          const SizedBox(height: 32),
+          const SettingsSectionHeader(title: 'Layout'),
+          const SizedBox(height: 12),
+          const LayoutSettingsCard(),
+          const SizedBox(height: 32),
+          const SettingsSectionHeader(title: 'Notifications'),
+          const SizedBox(height: 12),
+          SettingsCard(
+            children: [
+              const ReleaseNotificationsTile(),
+              if (VnReleaseNotifications.isSupported) ...[
+                const Divider(height: 1),
+                const ReminderTimingTiles(),
+              ],
             ],
           ),
           const SizedBox(height: 32),

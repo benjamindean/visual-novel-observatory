@@ -12,6 +12,7 @@ class LibraryStatusScrollView extends StatelessWidget {
     this.message,
     this.messageColor,
     this.child,
+    this.refreshSliver,
   });
 
   final ScrollPhysics physics;
@@ -20,6 +21,7 @@ class LibraryStatusScrollView extends StatelessWidget {
   final String? message;
   final Color? messageColor;
   final Widget? child;
+  final Widget? refreshSliver;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +29,7 @@ class LibraryStatusScrollView extends StatelessWidget {
       physics: physics,
       slivers: [
         const LibrarySliverAppBar(),
+        ?refreshSliver,
         SliverFillRemaining(
           hasScrollBody: false,
           child: Center(

@@ -18,7 +18,7 @@ class CharacterPreviewCard extends StatelessWidget {
   final String vnId;
   final bool shouldBlur;
 
-  static const _portraitSize = 112.0;
+  static const _portraitSize = CharacterPortrait.profileWidth;
   static const _nameFontSize = 13.0;
   static const _roleFontSize = 11.0;
   static const _lineHeight = 1.25;

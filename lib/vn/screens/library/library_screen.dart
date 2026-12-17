@@ -19,7 +19,7 @@ class LibraryScreen extends ConsumerWidget {
           return const LibraryAuthPlaceholder();
         }
 
-        return const LibraryContent();
+        return LibraryContent(userId: auth.userId!);
       },
       loading: () => const LibraryLoadingView(),
       error: (error, stackTrace) => const LibraryAuthPlaceholder(),

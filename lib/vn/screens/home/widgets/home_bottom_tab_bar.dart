@@ -4,13 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../theme/app_theme.dart';
 import '../../../providers/vn_providers.dart';
+import 'home_manage_tabs_sheet.dart';
 import 'home_tab_label.dart';
 
 class HomeBottomTabBar extends ConsumerWidget {
-  const HomeBottomTabBar({
-    super.key,
-    required this.tabs,
-  });
+  const HomeBottomTabBar({super.key, required this.tabs});
 
   final List<HomeTabDefinition> tabs;
 
@@ -63,7 +61,12 @@ class HomeBottomTabBar extends ConsumerWidget {
             }
           },
           tabs: [
-            for (final tab in tabs) HomeTabLabel(tab: tab),
+            for (final tab in tabs)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onLongPress: () => HomeManageTabsSheet.show(context, ref),
+                child: HomeTabLabel(tab: tab),
+              ),
           ],
         ),
       ),

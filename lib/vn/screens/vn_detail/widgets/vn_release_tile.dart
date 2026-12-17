@@ -12,10 +12,12 @@ class VnReleaseTile extends StatelessWidget {
     super.key,
     required this.vnId,
     required this.release,
+    this.trailing,
   });
 
   final String vnId;
   final VnRelease release;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +54,6 @@ class VnReleaseTile extends StatelessWidget {
                           color: context.appTextPrimary,
                           fontWeight: FontWeight.w700,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -65,6 +65,7 @@ class VnReleaseTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                ?trailing,
               ],
             ),
             if (chips.isNotEmpty) ...[
@@ -140,7 +141,7 @@ class VnReleaseTile extends StatelessWidget {
       );
     }
 
-    for (final language in release.languages.take(2)) {
+    for (final language in release.languages) {
       chips.add(
         AppChip(
           label: _languageLabel(language),
@@ -150,7 +151,7 @@ class VnReleaseTile extends StatelessWidget {
       );
     }
 
-    for (final platformCode in release.platforms.take(2)) {
+    for (final platformCode in release.platforms) {
       final platform = vndbPlatformById(platformCode.toLowerCase());
 
       chips.add(

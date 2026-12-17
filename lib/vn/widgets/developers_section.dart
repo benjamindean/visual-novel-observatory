@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/vn_developer.dart';
-import '../models/vndb_catalog.dart';
 import 'app_chip.dart';
 
 class DevelopersSection extends StatelessWidget {
@@ -46,10 +45,7 @@ class DevelopersSection extends StatelessWidget {
                   label: developer.name,
                   leadingIcon: Icons.business_rounded,
                   onTap: () {
-                    context.push(
-                      '/catalog-profile',
-                      extra: (kind: CatalogKind.producer, id: developer.id),
-                    );
+                    context.push('/catalog-profile', extra: developer);
                   },
                 ),
               )

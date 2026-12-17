@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:visual_novel_observatory/settings/providers/settings_provider.dart';
 import 'package:visual_novel_observatory/vn/models/visual_novel.dart';
 import 'package:visual_novel_observatory/vn/models/vn_tag.dart';
+import 'package:visual_novel_observatory/vn/models/vn_ulist_entry.dart';
 import 'package:visual_novel_observatory/vn/models/vndb_label.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_tags_providers.dart';
 import 'package:visual_novel_observatory/vn/providers/vn_ulist_providers.dart';
@@ -48,6 +49,50 @@ void main() {
     expect(find.text('Hidden tag'), findsNothing);
   });
 
+  testWidgets('tag searches follow visibility changes and trim whitespace', (
+    tester,
+  ) async {
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(
+          () => TestSettingsNotifier(SettingsState()),
+        ),
+        localTagsProvider.overrideWithBuild(
+          (_, _) => const LocalTagsState(
+            tags: [
+              VnTag(id: 'g1', name: 'Shared visible', category: 'cont'),
+              VnTag(id: 'g2', name: 'Shared hidden', category: 'ero'),
+              VnTag(id: 'g3', name: 'Other', category: 'cont'),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: TagFilterScreen(initialTags: [])),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '  SHARED  ');
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Shared visible'), findsOneWidget);
+    expect(find.text('Shared hidden'), findsNothing);
+    expect(find.text('Other'), findsNothing);
+
+    container.read(settingsProvider.notifier).state = SettingsState(
+      blurSexualContent: false,
+    );
+    await tester.pump();
+    expect(find.text('Shared hidden'), findsOneWidget);
+    expect(find.text('Other'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    expect(find.text('Other'), findsOneWidget);
+  });
+
   testWidgets('failed tag loading offers a retry and shows recovered tags', (
     tester,
   ) async {
@@ -63,10 +108,12 @@ void main() {
       ),
     );
     expect(find.text('Could not load tags.'), findsOneWidget);
+    expect(find.text('Save Tags'), findsNothing);
 
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.text('Recovered tag'), findsOneWidget);
+    expect(find.text('Save Tags'), findsOneWidget);
     expect(find.text('Could not load tags.'), findsNothing);
   });
 
@@ -121,40 +168,42 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(
+      tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+      isNull,
+    );
+    expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       isFalse,
     );
   });
 
-  testWidgets('label sheet retains main spacing around the Save button', (
-    tester,
+  Future<void> openLabels(
+    WidgetTester tester,
+    RecordingLabelsNotifier notifier,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          userUlistProvider.overrideWith(() => notifier),
           ulistLabelsProvider.overrideWith(
-            (ref) => const [VndbLabel(id: 1, label: 'Playing')],
+            (ref) => const [
+              VndbLabel(id: 1, label: 'Playing'),
+              VndbLabel(id: 2, label: 'Finished'),
+              VndbLabel(id: 3, label: 'Stalled'),
+              VndbLabel(id: 4, label: 'Dropped'),
+              VndbLabel(id: 5, label: 'Wishlist'),
+              VndbLabel(id: 10, label: 'Favorites'),
+            ],
           ),
-          vnUlistProvider.overrideWith((ref, id) => const VnUlistState()),
         ],
-        child: MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              padding: const EdgeInsets.only(bottom: 34),
-            ),
-            child: child!,
-          ),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showVnLabelsSheet(
-                  context,
-                  const VisualNovel(id: 'v1', title: 'Novel'),
-                ),
-                child: const Text('Open labels'),
+        child: testMaterialApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showVnLabelsSheet(
+                context,
+                const VisualNovel(id: 'v1', title: 'Novel'),
               ),
+              child: const Text('Open labels'),
             ),
           ),
         ),
@@ -162,13 +211,177 @@ void main() {
     );
     await tester.tap(find.text('Open labels'));
     await tester.pumpAndSettle();
-    final label = tester.getRect(find.byType(CheckboxListTile));
-    final save = tester.getRect(find.byType(ElevatedButton));
+  }
 
-    expect(save.top - label.bottom, 34);
-    expect(844 - save.bottom, 34 + 24);
-    expect(tester.takeException(), isNull);
+  testWidgets('changing status keeps unrelated labels and allows undo', (
+    tester,
+  ) async {
+    final notifier = RecordingLabelsNotifier([1, 5, 10]);
+    final save = find.widgetWithText(ElevatedButton, 'Save');
+    bool checked(String text) => tester
+        .widget<CheckboxListTile>(
+          find.widgetWithText(CheckboxListTile, text),
+        )
+        .value!;
+
+    await openLabels(tester, notifier);
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    const statuses = ['Playing', 'Finished', 'Stalled', 'Dropped'];
+
+    for (final status in statuses.skip(1)) {
+      await tester.tap(find.text(status));
+      await tester.pumpAndSettle();
+      expect(statuses.where(checked), [status]);
+      expect(checked('Wishlist'), isTrue);
+      expect(checked('Favorites'), isTrue);
+    }
+
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNotNull);
+    await tester.tap(find.text('Playing'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Playing'));
+    await tester.pumpAndSettle();
+    expect(statuses.where(checked), isEmpty);
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(notifier.writes, [
+      unorderedEquals([2, 5, 10]),
+    ]);
+    expect(find.byType(VnDetailLabelsSheet), findsNothing);
   });
+
+  testWidgets('a sync during editing preserves both sets of label changes', (
+    tester,
+  ) async {
+    final notifier = RecordingLabelsNotifier([1]);
+
+    await openLabels(tester, notifier);
+    await tester.tap(find.text('Wishlist'));
+    await tester.pumpAndSettle();
+    notifier.refreshLabels([2, 10]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(notifier.writes, [
+      unorderedEquals([2, 5, 10]),
+    ]);
+  });
+
+  testWidgets('conflicting saved statuses require an explicit choice', (
+    tester,
+  ) async {
+    final notifier = RecordingLabelsNotifier([1, 2, 10]);
+    final save = find.widgetWithText(ElevatedButton, 'Save');
+
+    await openLabels(tester, notifier);
+    expect(find.textContaining('Choose one reading status'), findsOneWidget);
+    await tester.tap(find.text('Wishlist'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Choose one reading status'), findsNothing);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(notifier.writes, [
+      unorderedEquals([2, 5, 10]),
+    ]);
+  });
+
+  testWidgets(
+    'My Labels keeps a fixed gap above Save for any bottom inset',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ulistLabelsProvider.overrideWith(
+              (ref) => const [VndbLabel(id: 1, label: 'Playing')],
+            ),
+            vnUlistProvider.overrideWith((ref, id) => const VnUlistState()),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showVnLabelsSheet(
+                    context,
+                    const VisualNovel(id: 'v1', title: 'Novel'),
+                  ),
+                  child: const Text('Open labels'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open labels'));
+
+      for (final inset in [0.0, 34.0]) {
+        tester.view.viewPadding = FakeViewPadding(bottom: inset);
+        tester.view.padding = FakeViewPadding(bottom: inset);
+        await tester.pumpAndSettle();
+        final label = tester.getRect(find.byType(CheckboxListTile));
+        final save = tester.getRect(find.byType(ElevatedButton));
+
+        expect(save.top - label.bottom, 16);
+        expect(844 - save.bottom, inset + 24);
+      }
+
+      await tester.tap(find.text('Playing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VnDetailLabelsSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+}
+
+class RecordingLabelsNotifier extends UserUlistNotifier {
+  RecordingLabelsNotifier(this.initialLabels);
+
+  final List<int> initialLabels;
+  final writes = <List<int>>[];
+
+  void refreshLabels(List<int> labels) {
+    state = AsyncData(
+      UserUlistState(
+        entries: {
+          'v1': VnUlistEntry(id: 'v1', labels: labels),
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<UserUlistState> build() async => UserUlistState(
+    entries: {
+      'v1': VnUlistEntry(id: 'v1', labels: initialLabels),
+    },
+  );
+
+  @override
+  Future<bool> updateLabels(
+    String vnId,
+    List<int> labels, {
+    VisualNovel? vn,
+  }) async {
+    writes.add(labels);
+
+    return true;
+  }
 }
 
 class RetryTagsNotifier extends LocalTagsNotifier {

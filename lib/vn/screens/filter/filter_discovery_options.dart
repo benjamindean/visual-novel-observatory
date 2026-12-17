@@ -4,6 +4,7 @@ import '../../../theme/app_theme.dart';
 import '../../providers/vn_filter_providers.dart';
 import 'filter_chip_row.dart';
 import 'filter_languages_tile.dart';
+import 'filter_platforms_tile.dart';
 
 class FilterDiscoveryOptions extends StatelessWidget {
   const FilterDiscoveryOptions({
@@ -25,6 +26,24 @@ class FilterDiscoveryOptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text('Language', style: labelStyle),
+        const SizedBox(height: 8),
+        FilterLanguagesTile(
+          selectedLanguages: filters.lang,
+          onLanguagesChanged: (languages) {
+            onChanged(filters.copyWith(lang: languages));
+          },
+        ),
+        const SizedBox(height: 16),
+        Text('Platform', style: labelStyle),
+        const SizedBox(height: 8),
+        FilterPlatformsTile(
+          selectedPlatforms: filters.platform,
+          onPlatformsChanged: (platforms) {
+            onChanged(filters.copyWith(platform: platforms));
+          },
+        ),
+        const SizedBox(height: 16),
         Text('Original Language', style: labelStyle),
         const SizedBox(height: 8),
         FilterLanguagesTile(
@@ -54,8 +73,9 @@ class FilterDiscoveryOptions extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: SwitchListTile(
             title: const Text('Match the same release'),
-            subtitle: const Text(
+            subtitle: Text(
               'Match release language, platform and type together.',
+              style: context.appTileSubtitle,
             ),
             value: filters.matchSameRelease,
             onChanged: (value) => onChanged(

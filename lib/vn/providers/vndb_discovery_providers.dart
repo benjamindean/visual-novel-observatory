@@ -62,6 +62,9 @@ final catalogDirectoryProvider = FutureProvider.autoDispose
                     id: character.id,
                     name: character.name,
                     original: character.original,
+                    imageUrl: character.imageUrl,
+                    imageSexual: character.imageSexual,
+                    imageViolence: character.imageViolence,
                   ),
               ],
               nextPage: page.hasMore ? sourcePage + 1 : null,
@@ -93,8 +96,8 @@ final catalogDirectoryProvider = FutureProvider.autoDispose
       );
     });
 
-final catalogProfileProvider = FutureProvider.autoDispose
-    .family<CatalogEntry?, CatalogProfileId>((ref, target) async {
+final catalogProfileProvider =
+    FutureProvider.family<CatalogEntry?, CatalogProfileId>((ref, target) async {
       final client = ref.watch(publicVndbClientProvider);
       final hideSexualContent = ref.watch(
         settingsProvider.select(
@@ -104,10 +107,13 @@ final catalogProfileProvider = FutureProvider.autoDispose
               settings.blurSexualContent,
         ),
       );
-      final result = await client.getCatalogEntries(
-        target.kind,
-        id: target.id,
-        hideSexualContent: hideSexualContent,
+      final result = await retryOnRevisit(
+        ref,
+        client.getCatalogEntries(
+          target.kind,
+          id: target.id,
+          hideSexualContent: hideSexualContent,
+        ),
       );
 
       return result.entries.firstOrNull;
@@ -152,8 +158,11 @@ final novelCastProvider = FutureProvider.autoDispose
       return characters;
     });
 
-final visibleCharacterAppearancesProvider = FutureProvider.autoDispose
-    .family<List<VnCharacterVn>, (String, String?)>((ref, request) async {
+final visibleCharacterAppearancesProvider =
+    FutureProvider.family<List<VnCharacterVn>, (String, String?)>((
+      ref,
+      request,
+    ) async {
       final (characterId, currentVnId) = request;
       final client = ref.watch(publicVndbClientProvider);
       final settings = ref.watch(
@@ -177,23 +186,28 @@ final visibleCharacterAppearancesProvider = FutureProvider.autoDispose
         }
       }
 
-      if (!settings.disableExplicitContent || !ref.mounted) {
-        return appearances.values.toList();
-      }
+      final visibleIds = settings.disableExplicitContent && ref.mounted
+          ? await retryOnRevisit(
+              ref,
+              client.getSafeNovelIds(appearances.keys.toList()),
+            )
+          : null;
 
-      final visibleIds = await client.getSafeNovelIds(
-        appearances.keys.toList(),
-      );
-
-      return appearances.values
-          .where((appearance) => visibleIds.contains(appearance.id))
-          .toList();
+      return [
+        for (final appearance in appearances.values)
+          if (visibleIds == null || visibleIds.contains(appearance.id))
+            appearance,
+      ];
     });
 
-final novelCreditsProvider = FutureProvider.autoDispose
-    .family<VnCredits, String>((ref, vnId) {
-      return ref.watch(publicVndbClientProvider).getCredits(vnId);
-    });
+final novelCreditsProvider = FutureProvider.family<VnCredits, String>((
+  ref,
+  vnId,
+) {
+  final client = ref.watch(publicVndbClientProvider);
+
+  return retryOnRevisit(ref, client.getCredits(vnId));
+});
 
 final novelQuotesProvider = FutureProvider.autoDispose
     .family<CatalogPage<VnQuote>, (String, int)>((ref, request) async {

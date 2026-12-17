@@ -38,7 +38,7 @@ class FilterTagsTile extends ConsumerWidget {
               .push<List<VnTag>>(
                 MaterialPageRoute(
                   builder: (context) =>
-                      TagFilterScreen(initialTags: visibleTags),
+                      TagFilterScreen(initialTags: selectedTags),
                 ),
               )
               .then((result) {

@@ -1,14 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../theme/app_theme.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
-import '../../../../core/widgets/content_bottom_padding.dart';
 import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_sheet_header.dart';
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/content_bottom_padding.dart';
+import '../../../../core/widgets/sheet_save_button.dart';
+import '../../../../theme/app_theme.dart';
 import '../../../models/visual_novel.dart';
 import '../../../providers/vn_providers.dart';
+import '../../../utils/library_label_utils.dart';
 
 Future<void> showVnLabelsSheet(
   BuildContext context,
@@ -38,46 +41,66 @@ class VnDetailLabelsSheet extends ConsumerStatefulWidget {
 }
 
 class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
-  List<int>? tempLabels;
+  final _edits = <int, bool>{};
+  bool _saving = false;
 
-  void _ensureTempLabels(VnUlistState ulistState) {
-    if (tempLabels != null) {
+  void _toggleLabel(int id, bool selected) {
+    HapticFeedback.lightImpact();
+    setState(() {
+      if (selected && readingStatusIds.contains(id)) {
+        for (final status in readingStatusIds) {
+          _edits[status] = false;
+        }
+      }
+
+      _edits[id] = selected;
+    });
+  }
+
+  Future<void> _save(List<int> labels) async {
+    setState(() => _saving = true);
+
+    final saved = await ref
+        .read(userUlistProvider.notifier)
+        .updateLabels(widget.vn.id, labels, vn: widget.vn);
+
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
 
-    if (ulistState.entry != null) {
-      tempLabels = List<int>.from(ulistState.entry!.labels);
-    } else if (!ulistState.isLoading) {
-      tempLabels = <int>[];
+    if (saved) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _saving = false);
+      showAppToast(
+        context,
+        ref.read(vnUlistProvider(widget.vn.id)).errorMessage ??
+            'Could not save labels.',
+        isError: true,
+      );
     }
-  }
-
-  void _save(VnUlistState ulistState) {
-    if (tempLabels != null) {
-      final originalLabels = ulistState.entry?.labels ?? const <int>[];
-      final hasChanged =
-          originalLabels.length != tempLabels!.length ||
-          !originalLabels.every(tempLabels!.contains);
-
-      if (hasChanged) {
-        ref
-            .read(userUlistProvider.notifier)
-            .updateLabels(widget.vn.id, tempLabels!, vn: widget.vn);
-      }
-    }
-
-    context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final labelsAsync = ref.watch(ulistLabelsProvider);
+    final filteredLabels = filterVisibleLibraryLabels(
+      ref.watch(ulistLabelsProvider),
+    );
     final ulistState = ref.watch(vnUlistProvider(widget.vn.id));
-    final theme = Theme.of(context);
-
-    _ensureTempLabels(ulistState);
-
-    final currentSelected = tempLabels ?? const <int>[];
+    final isBusy = _saving || ulistState.isLoading;
+    final originalLabels = ulistState.entry?.labels ?? const <int>[];
+    // Apply just the user's edits if a background sync finishes mid-edit.
+    final currentSelected = {
+      for (final id in originalLabels)
+        if (_edits[id] != false) id,
+      for (final edit in _edits.entries)
+        if (edit.value) edit.key,
+    };
+    final conflicting =
+        currentSelected.where(readingStatusIds.contains).length > 1;
+    final hasChanges =
+        currentSelected.length != originalLabels.length ||
+        !originalLabels.every(currentSelected.contains);
 
     return Material(
       color: context.appBackground,
@@ -88,123 +111,68 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsets.only(
-          top: 16,
           bottom: contentBottomPadding(context),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40.0,
-                height: 4.0,
-                decoration: BoxDecoration(
-                  color: context.colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2.0),
-                ),
-              ),
+            AppSheetHeader(
+              title: 'My Labels',
+              subtitle: conflicting
+                  ? 'Choose one reading status to keep.'
+                  : null,
             ),
-            const SizedBox(height: 16.0),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Text(
-                'My Labels',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16.0),
             Flexible(
-              child: () {
-                final filteredLabels = labelsAsync
-                    .where((label) {
-                      return label.label != null && label.label!.isNotEmpty;
-                    })
-                    .where((label) => label.id != 0 && label.id != 7)
-                    .where((label) {
-                      final lowerLabel = label.label!.toLowerCase();
+              child: filteredLabels.isEmpty
+                  ? const AppEmptyState(
+                      icon: Icons.label_outline_rounded,
+                      message: 'No labels found.',
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: filteredLabels.length,
+                      itemBuilder: (context, index) {
+                        final label = filteredLabels[index];
+                        final isSelected =
+                            currentSelected.contains(label.id) &&
+                            !(conflicting &&
+                                readingStatusIds.contains(label.id));
 
-                      return lowerLabel != 'no label' && lowerLabel != 'voted';
-                    })
-                    .toList();
-
-                if (filteredLabels.isEmpty) {
-                  return const AppEmptyState(
-                    icon: Icons.label_outline_rounded,
-                    message: 'No labels found.',
-                  );
-                }
-
-                return ListView.builder(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom,
-                  ),
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: filteredLabels.length,
-                  itemBuilder: (context, index) {
-                    final label = filteredLabels[index];
-                    final isSelected = currentSelected.contains(label.id);
-
-                    return CheckboxListTile(
-                      activeColor: context.appAccentTeal,
-                      checkColor: context.colorScheme.onPrimary,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20.0,
-                      ),
-                      title: Text(
-                        label.label ?? '',
-                        style: TextStyle(
-                          color: context.appTextPrimary,
-                          fontSize: 15,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                      ),
-                      value: isSelected,
-                      onChanged: ulistState.isLoading || tempLabels == null
-                          ? null
-                          : (val) {
-                              HapticFeedback.lightImpact();
-
-                              setState(() {
-                                if (val == true) {
-                                  tempLabels!.add(label.id);
-                                } else {
-                                  tempLabels!.remove(label.id);
-                                }
-                              });
-                            },
-                    );
-                  },
-                );
-              }(),
+                        return CheckboxListTile(
+                          activeColor: context.appAccentTeal,
+                          checkColor: context.colorScheme.onPrimary,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20.0,
+                          ),
+                          title: Text(
+                            label.label ?? '',
+                            style: TextStyle(
+                              color: context.appTextPrimary,
+                              fontSize: 15,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                          value: isSelected,
+                          onChanged: isBusy
+                              ? null
+                              : (value) =>
+                                    _toggleLabel(label.id, value == true),
+                        );
+                      },
+                    ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: context.appAccentTeal,
-                  foregroundColor: context.colorScheme.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 16.0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24.0),
-                  ),
-                  elevation: 0,
-                ),
-                onPressed: ulistState.isLoading
-                    ? null
-                    : () => _save(ulistState),
-                child: const Text(
-                  'Save',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16.0,
-                  ),
-                ),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: SheetSaveButton(
+                isLoading: isBusy,
+                onPressed: hasChanges && !conflicting
+                    ? () => _save(currentSelected.toList())
+                    : null,
               ),
             ),
           ],
