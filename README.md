@@ -105,3 +105,11 @@ Before submitting your changes, verify that your code compiles, formats, and ana
    ```bash
    dart run build_runner build
    ```
+
+## Support the Development
+
+This app is free and ad-free, and I intend to keep it that way for the foreseeable future. If you enjoy the app, please consider supporting it. Any amount is appreciated.
+
+**Please note that there are no additional features or benefits for supporters.**
+
+[!["Buy Me A Coffee"](https://cdn.buymeacoffee.com/buttons/default-orange.png)](https://www.buymeacoffee.com/benjaminabel)
