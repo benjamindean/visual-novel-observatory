@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/telemetry/app_telemetry.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_sheet_header.dart';
@@ -63,6 +64,10 @@ class VnDetailLabelsSheetState extends ConsumerState<VnDetailLabelsSheet> {
     final saved = await ref
         .read(userUlistProvider.notifier)
         .updateLabels(widget.vn.id, labels, vn: widget.vn);
+
+    if (saved) {
+      AppTelemetry.instance.record(AppInteraction.labelsSaved);
+    }
 
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
       return;

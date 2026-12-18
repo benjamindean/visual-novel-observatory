@@ -1,0 +1,37 @@
+name: Flutter checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Analyze and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Check package lockfile
+        run: git diff --exit-code -- pubspec.lock
+
+      - name: Analyze
+        if: ${{ !cancelled() }}
+        run: flutter analyze
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: flutter test

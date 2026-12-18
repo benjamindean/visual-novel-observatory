@@ -7,6 +7,8 @@ import 'theme/app_theme.dart';
 import 'settings/providers/settings_provider.dart';
 import 'core/storage/app_storage.dart';
 import 'core/navigation/router.dart';
+import 'core/telemetry/app_telemetry.dart';
+import 'core/updates/app_update_lifecycle.dart';
 import 'core/api/network_notice_provider.dart';
 import 'core/widgets/app_notice_host.dart';
 import 'core/widgets/app_scroll_behavior.dart';
@@ -19,10 +21,15 @@ void main() async {
   await Hive.initFlutter();
   await AppStorage.init();
 
+  if (AppStorage.mainBox.get(AppTelemetry.consentKey) == true) {
+    await AppTelemetry.instance.enable();
+    AppTelemetry.instance.record(AppInteraction.appOpened);
+  }
+
   runApp(
     const ProviderScope(
       retry: retryVndbProvider,
-      child: VisualNovelObservatoryApp(),
+      child: AppUpdateLifecycle(child: VisualNovelObservatoryApp()),
     ),
   );
 }

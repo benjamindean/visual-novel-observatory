@@ -66,6 +66,27 @@ Visual novel tracking and discovery client for Android and iOS syncing seamlessl
 
 ---
 
+## Updates and diagnostics
+
+Android checks recent published GitHub releases at launch and when the app returns to the foreground (at most once every six hours after a successful check). Settings → App Updates allows an immediate check, even when notifications are disabled. The update opens the official release page; installing an APK remains a user action.
+
+Diagnostics are disabled by default. In Settings → Privacy users may opt into anonymous interaction counters and crash reports. The counters contain only predefined action names, not VNDB IDs, account details, searches, filter names, ratings, or labels. Crash reporting excludes Dart exception messages, user and request metadata, screenshots, replay, and breadcrumbs; native reports can include diagnostic device and OS information. The Sentry mobile project should keep data scrubbing and IP-address scrubbing enabled.
+
+Release builds configure the mobile Sentry DSN through a Dart define:
+
+```bash
+flutter build apk --release --dart-define="SENTRY_DSN=$SENTRY_DSN"
+flutter build ipa --release --dart-define="SENTRY_DSN=$SENTRY_DSN"
+```
+
+Without a configured DSN diagnostics are unavailable, and debug builds never send them. For obfuscated builds, upload the generated debug symbols to the mobile Sentry project using an appropriately scoped CI credential (not the DSN). See [Sentry Flutter debug symbols](https://docs.sentry.io/platforms/dart/guides/flutter/debug-symbols/).
+
+For Sentry MCP, register the official scoped HTTP server at `https://mcp.sentry.dev/mcp/observatory/visual-novel-observatory` (OAuth), or with the authenticated Sentry CLI:
+
+```bash
+codex mcp add sentry -- sentry mcp observatory/visual-novel-observatory
+```
+
 ## Contribution Instructions
 
 We welcome contributions to Visual Novel Observatory! To maintain a premium user experience and clean code quality, please follow these guidelines:

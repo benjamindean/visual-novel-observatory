@@ -20,6 +20,8 @@ import '../../vn/models/vn_voice_actor.dart';
 import '../../vn/models/vn_tag.dart';
 import '../../vn/screens/vn_character/character_screen.dart';
 import '../../vn/providers/vn_providers.dart';
+import '../telemetry/app_telemetry.dart';
+import '../telemetry/telemetry_route_observer.dart';
 import 'app_navigation_scope.dart';
 import 'invalid_route_screen.dart';
 import '../../vn/widgets/return_to_vn_button.dart';
@@ -46,6 +48,14 @@ class AppNavigationShell extends ConsumerWidget {
 
           if (isCurrent && index == 1) {
             ref.read(searchDoubleTapProvider.notifier).increment();
+          }
+
+          if (!isCurrent) {
+            AppTelemetry.instance.record(switch (index) {
+              0 => AppInteraction.homeOpened,
+              1 => AppInteraction.searchOpened,
+              _ => AppInteraction.libraryOpened,
+            });
           }
 
           navigationShell.goBranch(index, initialLocation: isCurrent);
@@ -75,6 +85,7 @@ class AppNavigationShell extends ConsumerWidget {
 
 final goRouter = GoRouter(
   initialLocation: '/home',
+  observers: [TelemetryRouteObserver(novelRouteName: vnDetailRouteName)],
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/telemetry/app_telemetry.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_sheet_header.dart';
 import '../../../../core/widgets/app_toast.dart';
@@ -74,6 +75,10 @@ class VnDetailVoteSheetState extends ConsumerState<VnDetailVoteSheet> {
     final saved = await ref
         .read(userUlistProvider.notifier)
         .updateVote(widget.vn, vote);
+
+    if (saved) {
+      AppTelemetry.instance.record(AppInteraction.voteSaved);
+    }
 
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
       return;
