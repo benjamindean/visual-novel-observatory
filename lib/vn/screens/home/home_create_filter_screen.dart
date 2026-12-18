@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/telemetry/app_telemetry.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../theme/app_theme.dart';
@@ -71,6 +72,9 @@ class HomeCreateFilterScreenState
     final tabId = widget.tabId;
 
     await _save(
+      tabId == null
+          ? AppInteraction.filterTabAdded
+          : AppInteraction.filterTabEdited,
       () => tabId == null
           ? tabs.addCustomTab(
               name: name,
@@ -94,11 +98,15 @@ class HomeCreateFilterScreenState
     }
 
     await _save(
+      AppInteraction.filterTabRemoved,
       () => ref.read(homeTabsProvider.notifier).removeCustomTab(tab.id),
     );
   }
 
-  Future<void> _save(Future<void> Function() write) async {
+  Future<void> _save(
+    AppInteraction interaction,
+    Future<void> Function() write,
+  ) async {
     if (_saving) {
       return;
     }
@@ -107,6 +115,7 @@ class HomeCreateFilterScreenState
 
     try {
       await write();
+      AppTelemetry.instance.record(interaction);
 
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.of(context).pop();

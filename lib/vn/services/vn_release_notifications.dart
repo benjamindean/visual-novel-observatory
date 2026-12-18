@@ -9,6 +9,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/updates/app_update_release.dart';
 import '../models/visual_novel.dart';
 import '../models/vn_release.dart';
 
@@ -197,6 +198,54 @@ class VnReleaseNotifications {
     };
 
     return allowed == true;
+  }
+
+  Future<bool> showAppUpdate({
+    required String version,
+    required String tag,
+    required bool requestPermission,
+  }) async {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+
+    await _ensureInitialized();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+
+    if (android == null) {
+      return false;
+    }
+
+    final allowed =
+        await android.areNotificationsEnabled() == true ||
+        (requestPermission &&
+            await android.requestNotificationsPermission() == true);
+
+    if (!allowed) {
+      return false;
+    }
+
+    // ID zero is reserved for app updates; VN reminder IDs are nonzero.
+    await _plugin.show(
+      id: 0,
+      title: 'Observatory update available',
+      body: 'Version $version is available. Tap to view the release.',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'app_updates',
+          'App updates',
+          channelDescription:
+              'New Android versions of Visual Novel Observatory',
+          icon: _icon,
+        ),
+      ),
+      payload: '$appUpdatePayloadPrefix$tag',
+    );
+
+    return true;
   }
 
   Future<bool> schedule({

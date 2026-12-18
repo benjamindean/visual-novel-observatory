@@ -8,6 +8,9 @@ import 'package:visual_novel_observatory/vn/widgets/vndb_source_note.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../vn/services/vn_release_notifications.dart';
+import '../../../core/updates/app_update_provider.dart';
+import 'widgets/check_app_updates_tile.dart';
+import 'widgets/telemetry_consent_tile.dart';
 import 'layout_settings_card.dart';
 import 'release_notifications_tile.dart';
 import 'reminder_timing_tiles.dart';
@@ -106,6 +109,16 @@ class SettingsScreen extends ConsumerWidget {
               BlurViolentContentTile(),
             ],
           ),
+          const SizedBox(height: 32),
+          const SettingsSectionHeader(title: 'Privacy'),
+          const SizedBox(height: 12),
+          const SettingsCard(children: [TelemetryConsentTile()]),
+          if (AndroidUpdatesNotifier.isSupported) ...[
+            const SizedBox(height: 32),
+            const SettingsSectionHeader(title: 'App Updates'),
+            const SizedBox(height: 12),
+            const SettingsCard(children: [CheckAppUpdatesTile()]),
+          ],
           const SizedBox(height: 32),
           const Center(child: VndbSourceNote()),
           SizedBox(height: contentBottomPadding(context)),
